@@ -174,6 +174,7 @@ fn sdk_fixture(
     cap.produces = vec![SIDECAR_SCHEMA.into()];
     cap.cacheability = Cacheability::NotCacheable;
     cap.coverage.mode = DeclaredCoverage::PartialByDesign;
+    cap.coverage.dimensions = vec!["normalized_record_facts_only".into()];
     let document: serde_json::Value = serde_json::from_str(include_str!(
         "../../schemas/evidence-explanation-config-v1.schema.json"
     ))
