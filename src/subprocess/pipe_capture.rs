@@ -109,11 +109,22 @@ impl OwnedChild {
 
     #[cfg(target_os = "macos")]
     fn verify_darwin_zombie_group(&mut self) -> io::Result<()> {
+        self.verify_darwin_zombie_group_with(inspect_darwin_zombie_group)
+    }
+
+    #[cfg(target_os = "macos")]
+    fn verify_darwin_zombie_group_with<F>(&mut self, observe: F) -> io::Result<()>
+    where
+        F: FnOnce(u32, Instant) -> io::Result<()>,
+    {
         self.confirm_owned_exit_without_reaping()?;
-        inspect_darwin_zombie_group(self.child.id(), self.deadline)?;
-        // A competing reaper during observation invalidates the witness. Do
-        // not release or signal this identity before this second NOWAIT check.
-        self.confirm_owned_exit_without_reaping()?;
+        let observation = observe(self.child.id(), self.deadline);
+        // This recheck is unconditional, including on timeout or failed/partial
+        // observation. Observed ownership loss must prevent finish from retrying
+        // a group signal against an identity that may already have been reaped.
+        let ownership = self.confirm_owned_exit_without_reaping();
+        ownership?;
+        observation?;
         if Instant::now() >= self.deadline {
             return Err(io::Error::new(
                 io::ErrorKind::TimedOut,
@@ -950,6 +961,7 @@ mod tests {
     fn darwin_owned_exit_recheck_refuses_a_lost_wait_identity() {
         let deadline = Instant::now() + Duration::from_secs(2);
         let mut child = darwin_owned_shell("exit 0", deadline);
+        darwin_observe_owned_exit(&mut child, deadline);
         child.child.wait().unwrap();
         // Model a competing reaper with a real owned child. This performs only
         // the NOWAIT lookup after reap, never a process-group signal.
@@ -964,6 +976,77 @@ mod tests {
                 if error.raw_os_error() == Some(rustix::io::Errno::CHILD.raw_os_error())
         ));
         assert!(!ownership_after_lookup);
+    }
+
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn darwin_failed_observation_still_rechecks_ownership_before_returning() {
+        use std::cell::Cell;
+        use std::panic::{AssertUnwindSafe, catch_unwind};
+
+        let deadline = Instant::now() + Duration::from_secs(2);
+        let mut child = darwin_owned_shell("exit 0", deadline);
+        darwin_observe_owned_exit(&mut child, deadline);
+        let pid = child.pid;
+        let reaped = Cell::new(false);
+        // Keep OwnedChild outside the unwind boundary: even a future assertion
+        // or panic after the controlled reap must not make Drop signal that PID.
+        let attempt = catch_unwind(AssertUnwindSafe(|| {
+            child.verify_darwin_zombie_group_with(|_, _| {
+                let status = waitid(WaitId::Pid(pid), WaitIdOptions::EXITED)
+                    .map_err(io::Error::from)?;
+                reaped.set(status.is_some());
+                Err(io::Error::other("synthetic process-state observation failure"))
+            })
+        }));
+        let ownership_after_observation = child.wait_owned;
+        child.wait_owned = false;
+        let result = attempt.expect("verification unexpectedly panicked");
+        assert!(reaped.get(), "the controlled observer did not reap its owned leader");
+        assert!(matches!(
+            result,
+            Err(ref error)
+                if error.raw_os_error() == Some(rustix::io::Errno::CHILD.raw_os_error())
+        ));
+        assert!(!ownership_after_observation);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn darwin_failed_observation_is_not_accepted_when_ownership_remains_valid() {
+        let deadline = Instant::now() + Duration::from_secs(2);
+        let mut child = darwin_owned_shell("exit 0", deadline);
+        darwin_observe_owned_exit(&mut child, deadline);
+        let error = child
+            .verify_darwin_zombie_group_with(|_, _| {
+                Err(io::Error::other("synthetic process-state observation failure"))
+            })
+            .unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::Other);
+        assert_eq!(error.to_string(), "synthetic process-state observation failure");
+        assert!(child.wait_owned);
+        assert!(!child.group_cleanup_complete);
+        // The failed observation did not release identity. Ordinary cleanup
+        // now obtains its own complete witness before reaping this leader.
+        assert!(child.finish().unwrap().success());
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn darwin_zombie_witness_refuses_a_live_same_group_descendant() {
+        let deadline = Instant::now() + Duration::from_secs(2);
+        let mut child = darwin_owned_shell("/bin/sleep 10 & exit 0", deadline);
+        darwin_observe_owned_exit(&mut child, deadline);
+        let error = child.verify_darwin_zombie_group().unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
+        assert!(error.to_string().contains("live or unknown member"));
+        assert!(child.wait_owned);
+        assert!(!child.group_cleanup_complete);
+        // A real live descendant is still signalled by the ordinary group path;
+        // the owned leader remains unreaped until that request has completed.
+        assert!(child.finish().unwrap().success());
+        assert!(!child.wait_owned);
     }
 
 }
