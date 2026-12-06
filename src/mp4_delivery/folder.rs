@@ -1026,17 +1026,17 @@ mod tests {
         let t = tempfile::tempdir().unwrap();
         let root = t.path().canonicalize().unwrap();
         std::fs::write(root.join("keep.txt"), b"synthetic nonvideo").unwrap();
-        let batch = FolderLimits {
-            maximum_entries: 8,
-            maximum_files: 4,
-            maximum_actions: 1,
-            maximum_depth: 4,
-            maximum_total_input_bytes: 4096,
-            maximum_publication_bytes: 4096,
-            elapsed_ms: 10000,
-        };
         #[cfg(target_os = "linux")]
         {
+            let batch = FolderLimits {
+                maximum_entries: 8,
+                maximum_files: 4,
+                maximum_actions: 1,
+                maximum_depth: 4,
+                maximum_total_input_bytes: 4096,
+                maximum_publication_bytes: 4096,
+                elapsed_ms: 10000,
+            };
             let result = crate::video_folder::discover_mp4(
                 &root,
                 &batch,

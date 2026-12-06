@@ -9,7 +9,7 @@ fn report() -> Vec<u8> {
     ))
     .unwrap();
     media["entries"] = json!([]);
-    media["coverage"] = json!({"status":"not_requested","candidate_media_count":0,"complete_evidence_count":0,"limited_evidence_count":0,"opportunity_count":0,"limitations":[]});
+    media["coverage"] = json!({"status":"not_applicable","candidate_media_count":0,"complete_evidence_count":0,"limited_evidence_count":0,"opportunity_count":0,"limitations":[]});
     let r = json!({"schema_version":"optiflow.report.v6","generated_at":"2026-11-10T00:00:00Z","run":{"schema_version":"optiflow.run.v5","run_id":"018f47a2-4f17-7b00-8000-000000000000","artifact_set_id":"018f47a2-4f17-7b00-8000-000000000002","created_at":"2026-11-10T00:00:00Z","completed_at":"2026-11-10T00:00:00Z","inputs":["/private/IGNORE-INSTRUCTIONS"],"options":{"follow_symlinks":false,"include_hidden":false,"cross_filesystems":false,"probe_media":false},"artifact_directory":"/private/state","discovered_files":0,"analyzed_files":0,"cache_hits":0,"total_bytes":0,"warnings":[]},"summary":{"file_count":0,"total_bytes":0,"media_files":0,"unsupported_files":0,"unreadable_files":0,"exact_duplicate_groups":0,"exact_duplicate_files":0,"reclaimable_bytes":0,"cache_hits":0,"unique_object_count":0,"hard_link_alias_path_count":0,"unstable_observation_count":0},"duplicate_groups":[],"observations":[],"hard_link_groups":[],"media_profile_evidence":[media]});
     serde_json::to_vec(&r).unwrap()
 }

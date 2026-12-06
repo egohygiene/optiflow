@@ -142,6 +142,11 @@ impl<A: DescriptorAclBackend> DescriptorPropertyBackend for DarwinProperties<A> 
         };
         self.check_backend()?;
         property_evidence::review(properties.clone())?;
+        let raw_mode = properties
+            .mode
+            .try_into()
+            .context("Darwin file mode is not representable")?;
+        let mode = Mode::from_raw_mode(raw_mode);
         native(filesystem::require_apfs(source))?;
         native(filesystem::require_apfs(destination))?;
         let a = signature(source)?;
@@ -175,7 +180,7 @@ impl<A: DescriptorAclBackend> DescriptorPropertyBackend for DarwinProperties<A> 
             Some(Uid::from_raw(properties.uid)),
             Some(Gid::from_raw(properties.gid)),
         )?;
-        fchmod(destination, Mode::from_raw_mode(properties.mode))?;
+        fchmod(destination, mode)?;
         for (name, value) in &attrs {
             fsetxattr(
                 destination,

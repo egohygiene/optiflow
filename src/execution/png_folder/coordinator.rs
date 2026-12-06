@@ -1,13 +1,11 @@
 //! One-file coordinator source. No public mutation before native qualification.
-use super::super::{
-    journal::Journal,
-    replacement::{
-        self,
-        transaction::{self, ReplacementEvent},
-    },
-};
+#[cfg(target_os = "linux")]
+use super::super::journal::Journal;
+use super::super::replacement::{self, transaction};
 use super::*;
-use crate::{candidate_artifact as artifact, png_production};
+use crate::candidate_artifact as artifact;
+#[cfg(target_os = "linux")]
+use crate::png_production;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ItemResult {

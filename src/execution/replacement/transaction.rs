@@ -3,6 +3,7 @@
 use super::super::journal::Journal;
 use super::super::sqlite_integer::read_nonnegative;
 use super::*;
+#[cfg(target_os = "linux")]
 use std::fs::File;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
