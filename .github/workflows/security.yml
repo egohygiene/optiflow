@@ -37,8 +37,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Enforce Cargo dependency policy
-        # EmbarkStudios/cargo-deny-action v2.1.1
-        uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25
+        # EmbarkStudios/cargo-deny-action v2.1.5; runs cargo-deny 0.22.2.
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa
         env:
           # The action input installs Rust 1.89.0. The
           # matching override then selects it instead of the checkout's
@@ -59,8 +59,8 @@ jobs:
 
     steps:
       - name: Review dependency changes
-        # actions/dependency-review-action v4.9.0
-        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294
+        # actions/dependency-review-action v5.0.1
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec
         with:
           fail-on-severity: high
           fail-on-scopes: runtime,development
@@ -80,8 +80,8 @@ jobs:
           fetch-depth: 0
 
       - name: Scan changed history for secrets
-        # trufflesecurity/trufflehog v3.97.4
-        uses: trufflesecurity/trufflehog@ea68ca03c865c5f324e86e849ced20ed3cf9dbbb
+        # trufflesecurity/trufflehog action v3.100.1; scanner remains v3.97.4.
+        uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71
         with:
           version: "3.97.4"
           extra_args: "--results=verified,unknown"

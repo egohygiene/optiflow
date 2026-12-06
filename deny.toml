@@ -9,6 +9,8 @@ targets = [
 [advisories]
 version = 2
 yanked = "deny"
+# Preserve transitive unmaintained-advisory coverage when cargo-deny 0.22 changes its default.
+unmaintained = "all"
 ignore = []
 
 [licenses]
