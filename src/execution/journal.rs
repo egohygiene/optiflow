@@ -11,9 +11,8 @@ use super::mutation::{MutationRun, MutationStatus};
 use super::recovery::RecoveryEvent;
 #[cfg(target_os = "linux")]
 use super::replacement::transaction::ReplacementEvent;
-use super::sqlite_integer::read_nonnegative;
 #[cfg(target_os = "linux")]
-use super::sqlite_integer::write_nonnegative;
+use super::sqlite_integer::{read_nonnegative, write_nonnegative};
 use super::{Result, failure};
 use crate::contracts::{self, Contract};
 use crate::outcome::DiagnosticCode as Code;
