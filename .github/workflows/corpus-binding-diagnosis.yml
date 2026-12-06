@@ -1,0 +1,80 @@
+# Copyright 2026 Ego Hygiene
+# SPDX-License-Identifier: MIT
+# Temporary source-authoring and failure-diagnosis probe; never merge.
+name: Review corpus proof bindings and recovery
+on: create
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+env:
+  CARGO_BUILD_JOBS: "2"
+  CARGO_NET_RETRY: "2"
+  CARGO_HTTP_TIMEOUT: "30"
+  PYTHONDONTWRITEBYTECODE: "1"
+jobs:
+  diagnose:
+    if: ${{ github.repository == 'egohygiene/optiflow' && github.event.ref_type == 'branch' && github.event.ref == 'agent/optiflow-corpus-binding-diagnosis-20261206-75a8d5c3' && github.ref == 'refs/heads/agent/optiflow-corpus-binding-diagnosis-20261206-75a8d5c3' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out immutable repair source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 75a8d5c3747a1d585a93b403a7615ed789372d72
+          persist-credentials: false
+      - name: Generate and constrain the reviewed source-binding update
+        id: index
+        run: |
+          python3 -I - <<'PY'
+          import base64
+          import hashlib
+          import json
+          from pathlib import Path
+          import subprocess
+          assert subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() == "75a8d5c3747a1d585a93b403a7615ed789372d72"
+          assert not subprocess.check_output(["git", "status", "--porcelain"], text=True).strip()
+          path = Path("tests/fixtures/filesystem/index.json")
+          old = json.loads(path.read_bytes())
+          subprocess.run(["python3", "-B", "scripts/filesystem-corpus.py", "--write-index"], check=True)
+          content = path.read_bytes()
+          new = json.loads(content)
+          assert set(old) == set(new)
+          assert {k:v for k,v in old.items() if k != "cases"} == {k:v for k,v in new.items() if k != "cases"}
+          assert len(old["cases"]) == len(new["cases"])
+          changed = []
+          for a, b in zip(old["cases"], new["cases"]):
+              assert a["id"] == b["id"]
+              assert {k:v for k,v in a.items() if k != "proof_source_sha256"} == {k:v for k,v in b.items() if k != "proof_source_sha256"}
+              if a != b:
+                  changed.append(a["id"])
+                  print("OPTIFLOW_REVIEWED_PROOF_BINDING", a["id"], a["proof_source_sha256"], b["proof_source_sha256"], flush=True)
+          assert set(changed) == {"fs88-boundary", "fs88-cache-signature"}, changed
+          assert subprocess.check_output(["git", "diff", "--name-only"], text=True).splitlines() == [str(path)]
+          identity = hashlib.sha1(b"blob " + str(len(content)).encode() + b"\0" + content).hexdigest()
+          print("OPTIFLOW_BASELINE_INDEX_SNAPSHOT", json.dumps({"path": str(path), "bytes": len(content), "git_blob_sha1": identity, "sha256": hashlib.sha256(content).hexdigest(), "base64": base64.b64encode(content).decode()}, sort_keys=True), flush=True)
+          PY
+      - name: Install stable compiler
+        id: rust
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: stable
+      - name: Diagnose the original exact recovery proof
+        if: ${{ !cancelled() && steps.index.outcome == 'success' && steps.rust.outcome == 'success' }}
+        run: cargo +stable test --locked --test cli_outcomes committed_scan_set_recovers_a_running_database_row -- --exact --nocapture
+      - name: Diagnose the existing bounded synthetic PR corpus
+        if: ${{ !cancelled() && steps.index.outcome == 'success' && steps.rust.outcome == 'success' }}
+        run: |
+          python3 -I - <<'PY'
+          from pathlib import Path
+          import subprocess
+          import sys
+          result = subprocess.run(["python3", "-B", "scripts/filesystem-corpus.py", "--check", "--tier", "pr"])
+          if result.returncode:
+              paths = sorted(Path("target/adversarial-evidence/filesystem").glob("*/*.log"), key=lambda p: p.stat().st_mtime, reverse=True)
+              for path in paths[:3]:
+                  print("OPTIFLOW_BOUNDED_RECOVERY_DIAGNOSTIC", path, flush=True)
+                  print(path.read_bytes()[-20000:].decode("utf-8", errors="replace"), flush=True)
+          sys.exit(result.returncode)
+          PY
