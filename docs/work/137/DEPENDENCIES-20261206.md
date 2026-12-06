@@ -9,22 +9,35 @@ It adds no SVGO feature, runtime role, publication or source-media authority.
 
 ## Actual Cargo source generation
 
-[Bounded public probe 47638320782](https://github.com/egohygiene/optiflow/actions/runs/47638320782)
-used Cargo/Rust 1.89.0 on standard Linux with no artifact or cache upload.
-It generated both isolated locks with targeted updates. Runtime snapshots
-retained Proptest 1.11.0; a second phase selected Proptest 1.12.0. Fuzz does
-not consume the root's dev dependency, and its second lock stayed identical.
+[Initial dependency probe 47638320782](https://github.com/egohygiene/optiflow/actions/runs/47638320782)
+generated the runtime and separate Proptest snapshots with actual Cargo 1.89.
+The initial selected comparison later failed baseline platform/fixture defects
+and Chrono's unmaintained advisory; those failures remain in the pull request.
 
-| Source snapshot | SHA-256 |
+Separate baseline repairs (#239) and the private timestamp adapter (#240)
+provide the source prerequisites for this reconciliation. [Combined graph
+generation 47648945352](https://github.com/egohygiene/optiflow/actions/runs/47648945352)
+checked exact timestamp source `74cc571611397c1fd83d872222b637517d2dea53`,
+selected only the approved three manifest constraints and targeted package
+versions, and used Cargo 1.89 for both root and isolated fuzz locks. Both
+canonical locked metadata commands passed; neither graph contains Chrono.
+
+| Reconciled actual source | SHA-256 |
 | --- | --- |
-| Runtime root lock | `932bc4c54e94189807080587fce96efa373ee2f3a71f381128f6aafeaf8eb116` |
-| Final root lock | `bfc64f49264fd3bdaabb87d28dbdf2fa4b4921507f9db1bf3a04bff299c19f1d` |
-| Isolated fuzz lock | `b9ba242a04f171e6fcef4b4d1d0ed0762031f82541237e1fea44b46864c7a818` |
+| Root lock | `9b7a95ec1908b324151a57cb9806d9b889843008a1a3e382fff7dd1a0166f7fd` |
+| Isolated fuzz lock | `8f681539b8da45c0e983fc39eefc82c4d9d5199d4542dd7952330d510c108eb7` |
 
-Exact emitted bytes were imported as Git blobs and read back with matching
-Cargo-probe Git object identities. No package checksum or dependency lock was
-guessed or manually reconstructed. The existing lock-only corpus authoring
-helper changed only `cargo_lock_sha256`; every other index byte was preserved.
+Exact emitted bytes were imported and read back with matching full Git object
+identities. Compared with the original dependency candidate, every retained
+package record is byte-identical except Optiflow's Chrono-to-Time dependency
+line; the six reviewed Time-family records replace eleven Chrono-only records.
+Compared with the timestamp prerequisite, only the approved dependency updates
+change the graph. No lock or package checksum was guessed.
+
+The existing lock-only corpus helper refreshed only `cargo_lock_sha256`
+relative to the timestamp prerequisite. All source proof bindings, recipes,
+payloads and expected outcomes stayed unchanged. No Proptest enters the
+isolated fuzz graph. Graph authoring is separate from runtime qualification.
 
 Selected versions are jsonschema 0.61.2, rusqlite 0.42.0, crc32fast 1.5.5 and
 uuid 1.29.2, plus root-only Proptest 1.12.0. Product/fuzz Rust 1.89 remains
@@ -51,7 +64,7 @@ as an upgrade of those explicit binaries. No release workflow is dispatched.
 
 ## Qualification boundary
 
-The probe also passed the exact e009 baseline's Linux Rust-1.89 locked metadata
+The initial probe also passed the exact e009 baseline's Linux Rust-1.89 locked metadata
 and all-target/all-feature compiler check. That is baseline evidence only;
 Cargo generation and metadata do not compile or qualify this new graph.
 Final committed candidate results are recorded in the pull request after

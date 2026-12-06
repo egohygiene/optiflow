@@ -1,8 +1,9 @@
 //! A distinct restorable video action reuses the replacement lock/journal and
 //! namespace engine. PNG limits, approvals and legacy event meanings are intact.
+use super::super::replacement::transaction::{self as engine, ReplacementEvent};
+#[cfg(target_os = "linux")]
 use super::super::replacement::transaction::{
-    self as engine, ReplacementEvent, TransactionBody, TransactionLimits, TransactionView,
-    VideoAction,
+    TransactionBody, TransactionLimits, TransactionView, VideoAction,
 };
 use super::*;
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -81,7 +82,7 @@ impl Approval {
                 && !self.approved_by.trim().is_empty()
                 && self.approved_by.len() <= 128
                 && !self.approved_by.chars().any(char::is_control)
-                && chrono::DateTime::parse_from_rfc3339(&self.approved_at).is_ok(),
+                && crate::timestamp::is_rfc3339(&self.approved_at),
             "video replacement approval differs"
         );
         Ok(())
@@ -111,12 +112,13 @@ pub fn approve(plan: &Plan, approved_by: String) -> Result<Approval> {
         plan_fingerprint: plan.fingerprint.clone(),
         authority: "restorable_video_replacement_only".into(),
         approved_by,
-        approved_at: chrono::Utc::now().to_rfc3339(),
+        approved_at: crate::timestamp::now_rfc3339(),
     };
     a.authorization_id = hash(&a)?;
     a.validate(plan)?;
     Ok(a)
 }
+#[cfg(target_os = "linux")]
 fn view(
     plan: &Plan,
     approval: &Approval,

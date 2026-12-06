@@ -87,7 +87,7 @@ pub fn prepare(request: &Request, signals: &SignalState) -> Result<Prepared> {
         extension_id: "optiflow.local-evidence-explanation".into(),
         version: "1.0.0".into(),
         publisher: Publisher {
-            id: "egohygiene".into(),
+            id: "egohygiene.optiflow".into(),
             display_name: "Ego Hygiene".into(),
         },
         sdk_contract: EXTENSION_SDK_CONTRACT.into(),

@@ -19,16 +19,14 @@ pub(super) fn run(
             | ReplacementCommand::ApplyVideo(_)
             | ReplacementCommand::RestoreVideo(_)
     );
-    if mutation {
-        if let Err(e) = transaction::require_qualification() {
-            return Execution::failure(Diagnostic::new(
-                DiagnosticCode::ExecutionUnsupported,
-                DiagnosticSeverity::Error,
-                DiagnosticClassification::Capability,
-                DiagnosticImpact::BlocksCommand,
-                e.to_string(),
-            ));
-        }
+    if mutation && let Err(e) = transaction::require_qualification() {
+        return Execution::failure(Diagnostic::new(
+            DiagnosticCode::ExecutionUnsupported,
+            DiagnosticSeverity::Error,
+            DiagnosticClassification::Capability,
+            DiagnosticImpact::BlocksCommand,
+            e.to_string(),
+        ));
     }
     let outcome = (|| -> Result<serde_json::Value> {
         let read_plan = |path: &Path| {

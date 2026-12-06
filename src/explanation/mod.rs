@@ -89,7 +89,7 @@ impl Packet {
         ensure!(
             self.schema == PACKET_SCHEMA
                 && self.packet_fingerprint == packet_fingerprint(self)?
-                && self.sources.len() >= 1
+                && !self.sources.is_empty()
                 && self.sources.len() <= 2
                 && self.facts.len() <= 20
                 && !self.facts.is_empty()
@@ -127,7 +127,7 @@ impl Packet {
         contracts::validate(Contract::ExplanationPacket, self)
     }
 }
-fn checked_source<'a>(s: &'a SourceRecord<'_>) -> Result<serde_json::Value> {
+fn checked_source(s: &SourceRecord<'_>) -> Result<serde_json::Value> {
     ensure!(
         !s.bytes.is_empty()
             && s.bytes.len() <= 4_194_304

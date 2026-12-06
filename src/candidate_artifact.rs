@@ -10,7 +10,6 @@ use std::io::{Read, Write};
 use std::path::{Component, Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
-use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use uuid::Uuid;
@@ -172,7 +171,7 @@ pub fn publish(
         let manifest = Manifest {
             schema: SCHEMA.to_owned(),
             set_id: set_id.to_string(),
-            created_at: Utc::now().to_rfc3339(),
+            created_at: crate::timestamp::now_rfc3339(),
             state: "committed".to_owned(),
             members: vec![
                 candidate_member,
@@ -569,8 +568,10 @@ fn validate_manifest(manifest: &Manifest, set_id: Uuid) -> Result<()> {
         manifest.set_id == set_id.to_string(),
         "candidate set identity mismatch"
     );
-    chrono::DateTime::parse_from_rfc3339(&manifest.created_at)
-        .context("candidate marker timestamp is invalid")?;
+    ensure!(
+        crate::timestamp::is_rfc3339(&manifest.created_at),
+        "candidate marker timestamp is invalid"
+    );
     ensure!(
         manifest.members.len() == 2
             && manifest.members[0].kind == "candidate_png"
@@ -1166,5 +1167,94 @@ mod tests {
         assert_eq!(recover(root.path(), id).status, Status::Incompatible);
         assert!(work.exists());
         assert!(directory.exists());
+    }
+
+    // Existing synthetic byte/evidence fixtures exercise marker readback only.
+    // These cases do not decode PNG media or qualify a native replacement.
+    fn timestamp_marker_fixture() -> (TempDir, PathBuf) {
+        let root = private_root();
+        let id = Uuid::now_v7();
+        let candidate = b"synthetic timestamp marker fixture";
+        let directory = publish(
+            root.path(),
+            id,
+            candidate,
+            &evidence(id, candidate),
+            limits(),
+            || Ok(()),
+        )
+        .unwrap();
+        (root, directory)
+    }
+
+    fn write_marker_timestamp(directory: &Path, timestamp: &str) {
+        let path = directory.join(MARKER_NAME);
+        let mut manifest: Manifest = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        manifest.created_at = timestamp.to_owned();
+        let mut bytes = serde_json::to_vec_pretty(&manifest).unwrap();
+        bytes.push(b'\n');
+        fs::write(path, bytes).unwrap();
+    }
+
+    fn timestamp_marker_snapshot(directory: &Path) -> Vec<(std::ffi::OsString, Vec<u8>)> {
+        let mut members = fs::read_dir(directory)
+            .unwrap()
+            .map(|entry| {
+                let entry = entry.unwrap();
+                (entry.file_name(), fs::read(entry.path()).unwrap())
+            })
+            .collect::<Vec<_>>();
+        members.sort();
+        members
+    }
+
+    #[test]
+    fn legacy_marker_timestamps_are_read_without_rewriting_members() {
+        let (_root, directory) = timestamp_marker_fixture();
+        for timestamp in [
+            "0000-01-01T00:00:00+23:59",
+            "2000-02-29t23:59:60z",
+            "2026-12-06 01:02:03.12345678901234567890\u{2212}23:59",
+            "9999-12-31T23:59:60-23:59",
+        ] {
+            write_marker_timestamp(&directory, timestamp);
+            let before = timestamp_marker_snapshot(&directory);
+            let inspection = inspect(&directory);
+            assert_eq!(inspection.status, Status::Committed, "{timestamp:?}");
+            assert_eq!(inspection.manifest.unwrap().created_at, timestamp);
+            assert_eq!(timestamp_marker_snapshot(&directory), before);
+        }
+    }
+
+    #[test]
+    fn invalid_marker_timestamps_stay_incompatible_and_readback_preserves_bytes() {
+        let (root, directory) = timestamp_marker_fixture();
+        let id = Uuid::parse_str(directory.file_name().unwrap().to_str().unwrap()).unwrap();
+        for timestamp in [
+            "2026-12-06_01:02:03Z",
+            "2026-12-06T01:02:61Z",
+            "1900-02-29T01:02:03Z",
+            "2026-12-06T01:02:03.Z",
+            "2026-12-06T01:02:03+24:00",
+            "2026-12-06T01:02:03+00:00:00",
+            "+2026-12-06T01:02:03Z",
+            "2026-12-06T01:02:03Z\n",
+        ] {
+            write_marker_timestamp(&directory, timestamp);
+            let before = timestamp_marker_snapshot(&directory);
+            let inspection = inspect(&directory);
+            assert_eq!(inspection.status, Status::Incompatible, "{timestamp:?}");
+            assert!(inspection.manifest.is_none());
+            assert!(
+                inspection
+                    .detail
+                    .contains("candidate marker timestamp is invalid"),
+                "{timestamp:?}: {}",
+                inspection.detail
+            );
+            assert_eq!(recover(root.path(), id).status, Status::Incompatible);
+            assert_eq!(timestamp_marker_snapshot(&directory), before);
+            assert!(!root.path().join(staging_name(id)).exists());
+        }
     }
 }

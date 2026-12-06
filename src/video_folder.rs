@@ -4,17 +4,21 @@ use crate::domain::{EvidenceDigest, NativePath};
 use crate::video_candidate::{RequestedLimits, VideoOperation};
 pub use crate::video_io::FileSnapshot;
 use crate::video_production::{VideoProductionOutcome, VideoProductionRequest};
-use anyhow::{Context, Result, ensure};
+#[cfg(target_os = "linux")]
+use anyhow::Context;
+use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
-use std::{
-    path::{Path, PathBuf},
-    time::{Duration, Instant},
-};
+use std::path::{Path, PathBuf};
+#[cfg(target_os = "linux")]
+use std::time::{Duration, Instant};
+#[cfg(target_os = "linux")]
 const JOURNAL_BYTES: usize = 16_777_216;
 use crate::video_profile::Profile;
+#[cfg(target_os = "linux")]
 const INVENTORY_BYTES: usize = 4_194_304;
 mod preview;
 pub use preview::{Preview, PreviewProfile, PreviewRequest, preview, profiles};
+#[cfg(target_os = "linux")]
 struct Discovery {
     source_root: PathBuf,
     batch: FolderLimits,
@@ -24,6 +28,7 @@ struct Discovery {
     request_fingerprint: EvidenceDigest,
     inventory_schema: String,
 }
+#[cfg(target_os = "linux")]
 impl Discovery {
     fn for_run(request: &VideoFolderRequest) -> Result<Self> {
         Ok(Self {
@@ -45,6 +50,7 @@ pub(crate) fn discover_mp4(
     fingerprint: EvidenceDigest,
     cancel: &impl Fn() -> bool,
 ) -> Result<FolderInventory> {
+    #[cfg(target_os = "linux")]
     let scope = Discovery {
         source_root: root.into(),
         batch: batch.clone(),
@@ -54,6 +60,7 @@ pub(crate) fn discover_mp4(
         request_fingerprint: fingerprint,
         inventory_schema: "optiflow.mp4-folder-inventory.v1".into(),
     };
+    #[cfg(target_os = "linux")]
     let budget = BatchBudget::new(batch.elapsed_ms)?;
     #[cfg(target_os = "linux")]
     {
@@ -61,7 +68,7 @@ pub(crate) fn discover_mp4(
     }
     #[cfg(not(target_os = "linux"))]
     {
-        let _ = (scope, budget, cancel);
+        let _ = (root, batch, recursive, input_bytes, fingerprint, cancel);
         anyhow::bail!("MP4 folder discovery requires the existing Linux owner")
     }
 }
@@ -136,6 +143,7 @@ impl VideoFolderRequest {
             crate::contracts::Contract::VideoFolderProtocolV2
         })
     }
+    #[cfg(target_os = "linux")]
     fn document_schema(&self, kind: &str) -> Result<String> {
         Ok(format!(
             "optiflow.video-folder-{kind}.v{}",
@@ -146,6 +154,7 @@ impl VideoFolderRequest {
             }
         ))
     }
+    #[cfg(target_os = "linux")]
     fn overhead(&self) -> Result<u64> {
         Ok(self.profile()?.publication_overhead())
     }
@@ -271,6 +280,7 @@ pub struct FolderCounts {
     pub skipped_entries: u64,
     pub failed_files: u64,
 }
+#[cfg(target_os = "linux")]
 fn counts(inventory: &FolderInventory, records: &[FolderRecord]) -> FolderCounts {
     FolderCounts {
         inspected_files: inventory
@@ -331,6 +341,7 @@ pub struct FolderRecovery {
     pub replay_authority: bool,
     pub source_freshness: String,
 }
+#[cfg(target_os = "linux")]
 fn digest<T: Serialize>(value: &T) -> Result<EvidenceDigest> {
     Ok(EvidenceDigest {
         algorithm: "blake3-256".into(),
@@ -339,10 +350,12 @@ fn digest<T: Serialize>(value: &T) -> Result<EvidenceDigest> {
             .to_string(),
     })
 }
+#[cfg(target_os = "linux")]
 struct BatchBudget {
     started: Instant,
     deadline: Instant,
 }
+#[cfg(target_os = "linux")]
 impl BatchBudget {
     fn new(ms: u64) -> Result<Self> {
         let started = Instant::now();
@@ -375,6 +388,7 @@ pub fn discover(
     cancel: impl Fn() -> bool,
 ) -> Result<FolderInventory> {
     request.validate()?;
+    #[cfg(target_os = "linux")]
     let budget = BatchBudget::new(request.batch.elapsed_ms)?;
     #[cfg(target_os = "linux")]
     {
@@ -382,12 +396,13 @@ pub fn discover(
     }
     #[cfg(not(target_os = "linux"))]
     {
-        let _ = (budget, cancel);
+        let _ = cancel;
         anyhow::bail!("video folder lane currently requires Linux");
     }
 }
 pub fn run(request: &VideoFolderRequest, cancel: impl Fn() -> bool) -> Result<FolderReport> {
     request.validate()?;
+    #[cfg(target_os = "linux")]
     let budget = BatchBudget::new(request.batch.elapsed_ms)?;
     #[cfg(target_os = "linux")]
     {
@@ -395,7 +410,7 @@ pub fn run(request: &VideoFolderRequest, cancel: impl Fn() -> bool) -> Result<Fo
     }
     #[cfg(not(target_os = "linux"))]
     {
-        let _ = (budget, cancel);
+        let _ = cancel;
         anyhow::bail!("video folder lane currently requires Linux");
     }
 }
@@ -403,6 +418,7 @@ pub fn run(request: &VideoFolderRequest, cancel: impl Fn() -> bool) -> Result<Fo
 /// reconciliation. An uncertain start or failed publication is never replayed.
 pub fn resume(request: &VideoFolderRequest, cancel: impl Fn() -> bool) -> Result<FolderReport> {
     request.validate()?;
+    #[cfg(target_os = "linux")]
     let budget = BatchBudget::new(request.batch.elapsed_ms)?;
     #[cfg(target_os = "linux")]
     {
@@ -410,7 +426,7 @@ pub fn resume(request: &VideoFolderRequest, cancel: impl Fn() -> bool) -> Result
     }
     #[cfg(not(target_os = "linux"))]
     {
-        let _ = (budget, cancel);
+        let _ = cancel;
         anyhow::bail!("video folder continuation currently requires Linux");
     }
 }
@@ -942,28 +958,42 @@ mod native {
             &inventory,
             budget,
             cancel,
-            &journal,
-            &store,
-            &source_root,
-            report,
-            Vec::new(),
-            &[],
-            "report.json",
+            AdvanceState {
+                journal: &journal,
+                store: &store,
+                source_root: &source_root,
+                report,
+                known: Vec::new(),
+                prior: &[],
+                report_name: "report.json",
+            },
         )
+    }
+    struct AdvanceState<'a> {
+        journal: &'a File,
+        store: &'a File,
+        source_root: &'a File,
+        report: FolderReport,
+        known: Vec<String>,
+        prior: &'a [FolderRecord],
+        report_name: &'a str,
     }
     fn advance(
         request: &VideoFolderRequest,
         inventory: &FolderInventory,
         budget: &BatchBudget,
         cancel: &impl Fn() -> bool,
-        journal: &File,
-        store: &File,
-        source_root: &File,
-        mut report: FolderReport,
-        mut known: Vec<String>,
-        prior: &[FolderRecord],
-        report_name: &str,
+        state: AdvanceState<'_>,
     ) -> Result<FolderReport> {
+        let AdvanceState {
+            journal,
+            store,
+            source_root,
+            mut report,
+            mut known,
+            prior,
+            report_name,
+        } = state;
         for (index, entry) in inventory.entries.iter().enumerate() {
             if let Some(record) = prior.iter().find(|r| r.index == index as u64) {
                 report.records.push(record.clone());
@@ -1006,8 +1036,8 @@ mod native {
                 continue;
             }
             // Namespace, capacity and source checks precede the immutable start.
-            same(&request.source_root, &source_root)?;
-            same(&request.artifact_root, &store)?;
+            same(&request.source_root, source_root)?;
+            same(&request.artifact_root, store)?;
             store_members(request, &known)?;
             require_components(request, inventory, budget, cancel)?;
             let source = entry_path(&request.source_root, &entry.relative_path)?;
@@ -1051,7 +1081,7 @@ mod native {
             )?;
             write(
                 &request.run_directory,
-                &journal,
+                journal,
                 &format!("{index:04}-start.json"),
                 &serde_json::to_vec(
                     &serde_json::json!({"schema":request.document_schema("start")?,"index":index,"request_fingerprint":report.request_fingerprint,"inventory_fingerprint":report.inventory_fingerprint,"source":entry.source,"effective_limits":production.limits}),
@@ -1106,14 +1136,13 @@ mod native {
                 && !budget.cancelled_or_expired(cancel)
                 && require_components(request, inventory, budget, cancel).is_err()
             {
-                if record.status == "accepted" {
-                    if let Some(VideoProductionOutcome::Accepted {
+                if record.status == "accepted"
+                    && let Some(VideoProductionOutcome::Accepted {
                         encoded_bytes_saved,
                         ..
                     }) = &record.production
-                    {
-                        report.encoded_bytes_saved -= encoded_bytes_saved;
-                    }
+                {
+                    report.encoded_bytes_saved -= encoded_bytes_saved;
                 }
                 record.status = "failed".into();
                 record.reason = "tool_binding_changed_after_candidate".into();
@@ -1121,7 +1150,7 @@ mod native {
             }
             write(
                 &request.run_directory,
-                &journal,
+                journal,
                 &format!("{index:04}-result.json"),
                 &serde_json::to_vec(&record)?,
             )?;
@@ -1145,7 +1174,7 @@ mod native {
         if report.stop_reason.is_some() {
             report.state = "stopped".into();
         }
-        report.counts = counts(&inventory, &report.records);
+        report.counts = counts(inventory, &report.records);
         report.elapsed_ms = budget
             .started
             .elapsed()
@@ -1153,7 +1182,7 @@ mod native {
             .min(u128::from(u64::MAX)) as u64;
         write(
             &request.run_directory,
-            &journal,
+            journal,
             report_name,
             &serde_json::to_vec(&report)?,
         )?;
@@ -1167,14 +1196,14 @@ mod native {
     }
     fn inspect_locked(root: &Path, bound: &File) -> Result<FolderRecovery> {
         journal_size(root)?;
-        let request: VideoFolderRequest = read(&bound, "request.json")?;
+        let request: VideoFolderRequest = read(bound, "request.json")?;
         request.batch.validate_for(request.profile()?)?;
         crate::contracts::validate(request.contract()?, &request)?;
         ensure!(
             request.run_directory == root,
             "folder recovery locator differs"
         );
-        let inventory: FolderInventory = read(&bound, "inventory.json")?;
+        let inventory: FolderInventory = read(bound, "inventory.json")?;
         crate::contracts::validate(request.contract()?, &inventory)?;
         ensure!(
             inventory.schema == request.document_schema("inventory")?
@@ -1220,7 +1249,7 @@ mod native {
                     entry.disposition == EntryDisposition::Eligible,
                     "attempt names an ineligible entry"
                 );
-                let start: serde_json::Value = read(&bound, &start_name)?;
+                let start: serde_json::Value = read(bound, &start_name)?;
                 crate::contracts::validate(request.contract()?, &start)?;
                 let effective: RequestedLimits =
                     serde_json::from_value(start["effective_limits"].clone())?;
@@ -1245,7 +1274,7 @@ mod native {
                 );
                 allowed.insert(start_name.into());
                 if has_result {
-                    let record: FolderRecord = read(&bound, &result_name)?;
+                    let record: FolderRecord = read(bound, &result_name)?;
                     ensure!(
                         record.index == index as u64 && record.relative_path == entry.relative_path,
                         "folder result subject differs"
@@ -1390,7 +1419,7 @@ mod native {
                 "folder journal exceeds aggregate bound"
             );
         }
-        same(root, &bound)?;
+        same(root, bound)?;
         Ok(FolderRecovery {schema:request.document_schema("recovery")?,request_fingerprint:digest(&request)?,recorded_results:results,unfinished_attempts:unfinished,unstarted_eligible:pending,completed_report:report,replay_authority:false,
             source_freshness:"historical source binding only; current source is not revalidated by journal inspection".into()})
     }
@@ -1441,16 +1470,15 @@ mod native {
         same(&request.source_root, &source_root)?;
         same(&request.artifact_root, &store)?;
         store_members(request, &known)?;
-        if let Some(report) = &recovery.completed_report {
-            if report.actions_started == recovery.recorded_results.len() as u64
-                && (recovery.unstarted_eligible == 0
-                    || report.actions_started >= request.batch.maximum_actions
-                    || publication
-                        .checked_add(request.limits.candidate_bytes + request.overhead()?)
-                        .is_none_or(|n| n > request.batch.maximum_publication_bytes))
-            {
-                return Ok(report.clone());
-            }
+        if let Some(report) = &recovery.completed_report
+            && report.actions_started == recovery.recorded_results.len() as u64
+            && (recovery.unstarted_eligible == 0
+                || report.actions_started >= request.batch.maximum_actions
+                || publication
+                    .checked_add(request.limits.candidate_bytes + request.overhead()?)
+                    .is_none_or(|n| n > request.batch.maximum_publication_bytes))
+        {
+            return Ok(report.clone());
         }
         let sequence = recovery
             .completed_report
@@ -1503,13 +1531,15 @@ mod native {
             &inventory,
             budget,
             cancel,
-            &journal,
-            &store,
-            &source_root,
-            report,
-            known,
-            &recovery.recorded_results,
-            &format!("report-{sequence:04}.json"),
+            AdvanceState {
+                journal: &journal,
+                store: &store,
+                source_root: &source_root,
+                report,
+                known,
+                prior: &recovery.recorded_results,
+                report_name: &format!("report-{sequence:04}.json"),
+            },
         )
     }
 }
@@ -1648,7 +1678,7 @@ mod tests {
             inventory
                 .entries
                 .iter()
-                .any(|e| e.relative_path.to_path_buf() == PathBuf::from("z")
+                .any(|e| e.relative_path.to_path_buf() == Path::new("z")
                     && e.reason == "batch_input_read_byte_limit")
         );
     }

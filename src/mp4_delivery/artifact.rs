@@ -1,6 +1,7 @@
 //! Private digest-pinned candidate commitment over existing no-follow/fsync/
 //! no-replace primitives. Readback never reruns the native codec or original.
 use super::*;
+#[cfg(target_os = "linux")]
 use anyhow::Context;
 use std::fs::File;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

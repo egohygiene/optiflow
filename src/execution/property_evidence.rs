@@ -297,7 +297,9 @@ fn review_xattrs(attributes: &[ExtendedAttribute]) -> Result<(), PropertyError> 
             || attribute
                 .name_hex
                 .as_bytes()
-                .chunks_exact(2)
+                .as_chunks::<2>()
+                .0
+                .iter()
                 .any(|pair| pair == b"00")
         {
             return Err(PropertyError::NonCanonical(
@@ -369,7 +371,7 @@ fn review_hex(value: &str, maximum_bytes: usize, name: &str) -> Result<usize, Pr
             "{name} exceeds its decoded byte bound"
         )));
     }
-    if value.len() % 2 != 0
+    if !value.len().is_multiple_of(2)
         || !value
             .bytes()
             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))

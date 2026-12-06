@@ -3,7 +3,6 @@ use std::fs::File;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
-use chrono::Utc;
 use serde::{Serialize, de::DeserializeOwned};
 use uuid::Uuid;
 
@@ -150,7 +149,7 @@ pub fn create_plan(
         actions.push(action);
     }
     let body = PlanBody {
-        created_at: Utc::now().to_rfc3339(),
+        created_at: crate::timestamp::now_rfc3339(),
         producer_version: env!("CARGO_PKG_VERSION").to_owned(),
         selection: "explicit_operator_paths".to_owned(),
         evidence_policy_fingerprint: policy.fingerprints.evidence_policy.value.clone(),
@@ -188,7 +187,7 @@ pub fn approve(plan: &ExecutionPlan, fingerprint: &str, approved_by: &str) -> Re
         plan_fingerprint: plan.fingerprint.clone(),
         authority: "quarantine_exact_duplicates".to_owned(),
         approved_by: approved_by.to_owned(),
-        approved_at: Utc::now().to_rfc3339(),
+        approved_at: crate::timestamp::now_rfc3339(),
     };
     let approval = Approval {
         schema: APPROVAL_SCHEMA.to_owned(),
@@ -787,7 +786,7 @@ where
         Status::Rejected
     };
     run.validation.status = run.status;
-    run.completed_at = Some(Utc::now().to_rfc3339());
+    run.completed_at = Some(crate::timestamp::now_rfc3339());
     journal.save(&run)?;
     Ok(run)
 }
@@ -803,7 +802,7 @@ fn new_run(
         .iter()
         .try_fold(0, |n, a| add(n, a.candidate.size_bytes))?;
     Ok(ExecutionRun { schema: RUN_SCHEMA.to_owned(), run_id: Uuid::now_v7().to_string(), plan_fingerprint: plan.fingerprint.clone(), authorization_id: approval.authorization_id.clone(),
-        started_at: Utc::now().to_rfc3339(), completed_at: None, dry_run: true, status: Status::Validating, attempts: Vec::new(),
+        started_at: crate::timestamp::now_rfc3339(), completed_at: None, dry_run: true, status: Status::Validating, attempts: Vec::new(),
         validation: ValidationRecord { schema: VALIDATION_SCHEMA.to_owned(), status: Status::Validating, diagnostics: Vec::new() },
         commit: CommitRecord { schema: COMMIT_SCHEMA.to_owned(), status: "not_started".to_owned(), source_mutated: false, committed_actions: 0 },
         recovery: RecoveryRecord { schema: RECOVERY_SCHEMA.to_owned(), status: "not_needed".to_owned(), guarantee: "no_source_mutation".to_owned(), resume_requires_fresh_validation: true },

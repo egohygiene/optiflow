@@ -9,6 +9,7 @@ pub(super) fn read_nonnegative(row: &Row<'_>, column: usize) -> rusqlite::Result
         .map_err(|error| Error::FromSqlConversionFailure(column, Type::Integer, Box::new(error)))
 }
 
+#[cfg(any(target_os = "linux", test))]
 pub(super) fn write_nonnegative(value: u64) -> rusqlite::Result<i64> {
     i64::try_from(value).map_err(|error| Error::ToSqlConversionFailure(Box::new(error)))
 }

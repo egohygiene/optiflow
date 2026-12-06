@@ -1112,10 +1112,10 @@ pub(crate) fn validate_invocation(
     let Some(selected_mode) = extension.selected_execution_mode() else {
         return Err("the locked execution mode is unavailable".to_owned());
     };
-    if let ExecutionModeDeclaration::Process { limits, .. } = selected_mode {
-        if invocation.limits != *limits {
-            return Err("invocation limits do not match the pinned process limits".to_owned());
-        }
+    if let ExecutionModeDeclaration::Process { limits, .. } = selected_mode
+        && invocation.limits != *limits
+    {
+        return Err("invocation limits do not match the pinned process limits".to_owned());
     }
     let locked = extension
         .lock

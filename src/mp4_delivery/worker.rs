@@ -1,15 +1,18 @@
 //! Closed worker inside the existing observed cgroup/tmpfs guard. Two passes
 //! share scratch; no arbitrary argv or original host source path is accepted.
 use super::*;
+#[cfg(target_os = "linux")]
 use crate::subprocess::{SubprocessCommand, SubprocessLimits, SubprocessRunner};
 use crate::video_sandbox::PinnedLauncher;
 use anyhow::Context;
-use planning::{Allocation, INPUT_FILE, OUTPUT_FILE, encode_argv};
+#[cfg(target_os = "linux")]
+use planning::OUTPUT_FILE;
+use planning::{Allocation, INPUT_FILE, encode_argv};
+use std::{collections::BTreeMap, ffi::OsString, io::Write};
+#[cfg(target_os = "linux")]
 use std::{
-    collections::BTreeMap,
-    ffi::OsString,
     fs::{self, OpenOptions},
-    io::{Read, Write},
+    io::Read,
     time::{Duration, Instant},
 };
 pub(crate) const FLAG: &str = "__optiflow-mp4-worker-v1";
@@ -86,7 +89,7 @@ impl Job {
         ensure!(
             (134_217_728..=2_147_483_648).contains(&self.provider_memory_bytes)
                 && (16_777_216..=2_147_483_648).contains(&self.scratch_bytes)
-                && self.scratch_bytes % 4096 == 0
+                && self.scratch_bytes.is_multiple_of(4096)
                 && self
                     .scratch_bytes
                     .checked_add(67_108_864)
@@ -180,211 +183,213 @@ fn operate(job: &Job) -> Result<()> {
     #[cfg(target_os = "linux")]
     {
         crate::video_sandbox::observe_guard(job.provider_memory_bytes, job.scratch_bytes)?;
+        let started = Instant::now();
+        let limit = Duration::from_millis(job.elapsed_ms);
+        let guard = || {
+            ensure!(started.elapsed() < limit, "MP4 worker deadline exhausted");
+            Ok(())
+        };
+        let mut pins = vec![];
+        for pin in [&job.ffmpeg, &job.ffprobe] {
+            let f = BoundedFileObservation::open_guarded(&pin.path, 134_217_728, &guard)?;
+            ensure!(
+                f.digest() == &pin.digest
+                    && f.snapshot().mode & 0o111 != 0
+                    && f.snapshot().mode & 0o6000 == 0,
+                "worker tool differs from selected safe pin"
+            );
+            pins.push(f);
+        }
+        let mut options = OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        let mut file = options.open(INPUT_FILE)?;
+        let mut input = std::io::stdin().lock().take(
+            job.input_bytes
+                .checked_add(1)
+                .context("worker input bound overflow")?,
+        );
+        let mut total = 0u64;
+        let mut hasher = blake3::Hasher::new();
+        let mut buffer = [0u8; 65536];
+        loop {
+            guard()?;
+            let count = input.read(&mut buffer)?;
+            if count == 0 {
+                break;
+            }
+            total += count as u64;
+            ensure!(
+                total <= job.input_bytes,
+                "worker input exceeds exact selected length"
+            );
+            hasher.update(&buffer[..count]);
+            file.write_all(&buffer[..count])?;
+        }
+        file.sync_all()?;
+        drop(file);
+        ensure!(
+            total == job.input_bytes
+                && hasher.finalize().to_hex().as_str() == job.input_digest.value,
+            "worker input content differs"
+        );
+        let actual = super::inspect(Path::new(INPUT_FILE), job.input_bytes, || {
+            started.elapsed() >= limit
+        })?;
+        ensure!(
+            actual.media == job.media,
+            "worker container/source clock declaration differs"
+        );
+        let mut children = vec![];
+        let mut invoke = |tool: &Path, args: Vec<String>, maximum: usize| -> Result<Vec<u8>> {
+            guard()?;
+            for pin in &pins {
+                pin.verify_current_guarded(&guard)?;
+            }
+            let remaining = limit
+                .checked_sub(started.elapsed())
+                .filter(|d| !d.is_zero())
+                .context("MP4 child allowance exhausted")?;
+            let runner = SubprocessRunner::new(SubprocessLimits {
+                timeout: remaining,
+                poll_interval: Duration::from_millis(10),
+                max_stdout_bytes: maximum,
+                max_stderr_bytes: 65536,
+                max_concurrent_children: 1,
+            })?;
+            let output = runner.run_with_bounded_pipes_and_cancel(
+                &SubprocessCommand::new(tool.as_os_str().to_owned())
+                    .args(&args)
+                    .clear_environment()
+                    .current_directory("/tmp"),
+                &[],
+                || false,
+            )?;
+            ensure!(
+                output.exit_code == Some(0) && output.stderr.is_empty(),
+                "MP4 child refused or emitted diagnostics"
+            );
+            guard()?;
+            children.push(Child {
+                tool: tool.to_string_lossy().into(),
+                argv: args,
+                stdout_digest: hash(&output.stdout),
+                stdout_bytes: output.stdout.len() as u64,
+                stderr_bytes: 0,
+                exit_code: 0,
+                elapsed_ms: output.elapsed.as_millis().try_into()?,
+            });
+            Ok(output.stdout)
+        };
+        let mut logs = BTreeMap::new();
+        let bytes = match job.operation {
+            Operation::Probe => invoke(
+                &job.ffprobe.path,
+                [
+                    "-v",
+                    "error",
+                    "-show_streams",
+                    "-show_format",
+                    "-of",
+                    "json",
+                    INPUT_FILE,
+                ]
+                .into_iter()
+                .map(str::to_owned)
+                .collect(),
+                2_097_152,
+            )?,
+            Operation::DecodeVideo => invoke(
+                &job.ffmpeg.path,
+                decoder_args(false, job.media.video.timescale),
+                TRACE_BYTES,
+            )?,
+            Operation::DecodeAudio => invoke(
+                &job.ffmpeg.path,
+                decoder_args(true, job.media.video.timescale),
+                TRACE_BYTES,
+            )?,
+            Operation::Encode => {
+                for args in encode_argv(
+                    &job.control,
+                    &job.allocation,
+                    job.media.video.timescale,
+                    job.media.movie_timescale,
+                )? {
+                    ensure!(
+                        invoke(&job.ffmpeg.path, args, 4096)?.is_empty(),
+                        "encoder emitted unexpected stdout"
+                    );
+                }
+                let mut used = 0u64;
+                for e in fs::read_dir("/tmp")? {
+                    let e = e?;
+                    let name = e
+                        .file_name()
+                        .into_string()
+                        .map_err(|_| anyhow::anyhow!("unexpected worker member encoding"))?;
+                    if name.starts_with("delivery-pass") {
+                        ensure!(
+                            ["delivery-pass-0.log", "delivery-pass-0.log.mbtree"]
+                                .contains(&name.as_str())
+                                && e.file_type()?.is_file(),
+                            "unknown pass-log member refused"
+                        );
+                        let f =
+                            BoundedFileObservation::open_guarded(&e.path(), 33_554_432, &guard)?;
+                        used = used
+                            .checked_add(f.snapshot().logical_bytes)
+                            .context("pass-log size overflow")?;
+                        ensure!(used <= 67_108_864, "pass-log byte allowance exceeded");
+                        logs.insert(name, f.digest().clone());
+                    }
+                }
+                if matches!(job.control, RateControl::TargetSize { .. }) {
+                    ensure!(
+                        logs.contains_key("delivery-pass-0.log"),
+                        "two-pass statistics absent"
+                    );
+                }
+                let candidate = BoundedFileObservation::open_mp4(
+                    Path::new(OUTPUT_FILE),
+                    job.allocation.maximum_candidate_bytes,
+                    &guard,
+                )?;
+                candidate.read_mp4_bytes(&guard)?
+            }
+        };
+        for pin in &pins {
+            pin.verify_current_guarded(&guard)?;
+        }
+        guard()?;
+        let report = Report {
+            schema: "optiflow.mp4-worker-report.v1".into(),
+            job_digest: digest(job)?,
+            output_digest: hash(&bytes),
+            output_bytes: bytes.len() as u64,
+            children,
+            pass_log_digests: logs,
+            runtime_qualified: false,
+            source_mutation: false,
+        };
+        let header = serde_json::to_vec(&report)?;
+        ensure!(header.len() <= REPORT_BYTES, "worker report exceeds bound");
+        let mut output = std::io::stdout().lock();
+        output.write_all(MAGIC)?;
+        output.write_all(&(header.len() as u32).to_be_bytes())?;
+        output.write_all(&header)?;
+        output.write_all(&bytes)?;
+        output.flush()?;
+        Ok(())
     }
     #[cfg(not(target_os = "linux"))]
     {
         anyhow::bail!("MP4 internal worker requires the observed Linux guard");
     }
-    let started = Instant::now();
-    let limit = Duration::from_millis(job.elapsed_ms);
-    let guard = || {
-        ensure!(started.elapsed() < limit, "MP4 worker deadline exhausted");
-        Ok(())
-    };
-    let mut pins = vec![];
-    for pin in [&job.ffmpeg, &job.ffprobe] {
-        let f = BoundedFileObservation::open_guarded(&pin.path, 134_217_728, &guard)?;
-        ensure!(
-            f.digest() == &pin.digest
-                && f.snapshot().mode & 0o111 != 0
-                && f.snapshot().mode & 0o6000 == 0,
-            "worker tool differs from selected safe pin"
-        );
-        pins.push(f);
-    }
-    let mut options = OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
-    }
-    let mut file = options.open(INPUT_FILE)?;
-    let mut input = std::io::stdin().lock().take(
-        job.input_bytes
-            .checked_add(1)
-            .context("worker input bound overflow")?,
-    );
-    let mut total = 0u64;
-    let mut hasher = blake3::Hasher::new();
-    let mut buffer = [0u8; 65536];
-    loop {
-        guard()?;
-        let count = input.read(&mut buffer)?;
-        if count == 0 {
-            break;
-        }
-        total += count as u64;
-        ensure!(
-            total <= job.input_bytes,
-            "worker input exceeds exact selected length"
-        );
-        hasher.update(&buffer[..count]);
-        file.write_all(&buffer[..count])?;
-    }
-    file.sync_all()?;
-    drop(file);
-    ensure!(
-        total == job.input_bytes && hasher.finalize().to_hex().as_str() == job.input_digest.value,
-        "worker input content differs"
-    );
-    let actual = super::inspect(Path::new(INPUT_FILE), job.input_bytes, || {
-        started.elapsed() >= limit
-    })?;
-    ensure!(
-        actual.media == job.media,
-        "worker container/source clock declaration differs"
-    );
-    let mut children = vec![];
-    let mut invoke = |tool: &Path, args: Vec<String>, maximum: usize| -> Result<Vec<u8>> {
-        guard()?;
-        for pin in &pins {
-            pin.verify_current_guarded(&guard)?;
-        }
-        let remaining = limit
-            .checked_sub(started.elapsed())
-            .filter(|d| !d.is_zero())
-            .context("MP4 child allowance exhausted")?;
-        let runner = SubprocessRunner::new(SubprocessLimits {
-            timeout: remaining,
-            poll_interval: Duration::from_millis(10),
-            max_stdout_bytes: maximum,
-            max_stderr_bytes: 65536,
-            max_concurrent_children: 1,
-        })?;
-        let output = runner.run_with_bounded_pipes_and_cancel(
-            &SubprocessCommand::new(tool.as_os_str().to_owned())
-                .args(&args)
-                .clear_environment()
-                .current_directory("/tmp"),
-            &[],
-            || false,
-        )?;
-        ensure!(
-            output.exit_code == Some(0) && output.stderr.is_empty(),
-            "MP4 child refused or emitted diagnostics"
-        );
-        guard()?;
-        children.push(Child {
-            tool: tool.to_string_lossy().into(),
-            argv: args,
-            stdout_digest: hash(&output.stdout),
-            stdout_bytes: output.stdout.len() as u64,
-            stderr_bytes: 0,
-            exit_code: 0,
-            elapsed_ms: output.elapsed.as_millis().try_into()?,
-        });
-        Ok(output.stdout)
-    };
-    let mut logs = BTreeMap::new();
-    let bytes = match job.operation {
-        Operation::Probe => invoke(
-            &job.ffprobe.path,
-            [
-                "-v",
-                "error",
-                "-show_streams",
-                "-show_format",
-                "-of",
-                "json",
-                INPUT_FILE,
-            ]
-            .into_iter()
-            .map(str::to_owned)
-            .collect(),
-            2_097_152,
-        )?,
-        Operation::DecodeVideo => invoke(
-            &job.ffmpeg.path,
-            decoder_args(false, job.media.video.timescale),
-            TRACE_BYTES,
-        )?,
-        Operation::DecodeAudio => invoke(
-            &job.ffmpeg.path,
-            decoder_args(true, job.media.video.timescale),
-            TRACE_BYTES,
-        )?,
-        Operation::Encode => {
-            for args in encode_argv(
-                &job.control,
-                &job.allocation,
-                job.media.video.timescale,
-                job.media.movie_timescale,
-            )? {
-                ensure!(
-                    invoke(&job.ffmpeg.path, args, 4096)?.is_empty(),
-                    "encoder emitted unexpected stdout"
-                );
-            }
-            let mut used = 0u64;
-            for e in fs::read_dir("/tmp")? {
-                let e = e?;
-                let name = e
-                    .file_name()
-                    .into_string()
-                    .map_err(|_| anyhow::anyhow!("unexpected worker member encoding"))?;
-                if name.starts_with("delivery-pass") {
-                    ensure!(
-                        ["delivery-pass-0.log", "delivery-pass-0.log.mbtree"]
-                            .contains(&name.as_str())
-                            && e.file_type()?.is_file(),
-                        "unknown pass-log member refused"
-                    );
-                    let f = BoundedFileObservation::open_guarded(&e.path(), 33_554_432, &guard)?;
-                    used = used
-                        .checked_add(f.snapshot().logical_bytes)
-                        .context("pass-log size overflow")?;
-                    ensure!(used <= 67_108_864, "pass-log byte allowance exceeded");
-                    logs.insert(name, f.digest().clone());
-                }
-            }
-            if matches!(job.control, RateControl::TargetSize { .. }) {
-                ensure!(
-                    logs.contains_key("delivery-pass-0.log"),
-                    "two-pass statistics absent"
-                );
-            }
-            let candidate = BoundedFileObservation::open_mp4(
-                Path::new(OUTPUT_FILE),
-                job.allocation.maximum_candidate_bytes,
-                &guard,
-            )?;
-            candidate.read_mp4_bytes(&guard)?
-        }
-    };
-    for pin in &pins {
-        pin.verify_current_guarded(&guard)?;
-    }
-    guard()?;
-    let report = Report {
-        schema: "optiflow.mp4-worker-report.v1".into(),
-        job_digest: digest(job)?,
-        output_digest: hash(&bytes),
-        output_bytes: bytes.len() as u64,
-        children,
-        pass_log_digests: logs,
-        runtime_qualified: false,
-        source_mutation: false,
-    };
-    let header = serde_json::to_vec(&report)?;
-    ensure!(header.len() <= REPORT_BYTES, "worker report exceeds bound");
-    let mut output = std::io::stdout().lock();
-    output.write_all(MAGIC)?;
-    output.write_all(&(header.len() as u32).to_be_bytes())?;
-    output.write_all(&header)?;
-    output.write_all(&bytes)?;
-    output.flush()?;
-    Ok(())
 }
 pub fn internal_worker(args: &[OsString]) -> Option<std::process::ExitCode> {
     if args.get(1).is_none_or(|v| v != FLAG) {

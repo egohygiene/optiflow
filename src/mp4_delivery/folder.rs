@@ -253,8 +253,8 @@ fn write<T: Serialize>(root: &Path, bound: &File, name: &str, value: &T) -> Resu
     same(root, bound)?;
     let bytes = serde_json::to_vec(value)?;
     let used = std::fs::read_dir(root)?.try_fold(0u64, |n, e| -> Result<u64> {
-        Ok(n.checked_add(e?.metadata()?.len())
-            .context("journal byte overflow")?)
+        n.checked_add(e?.metadata()?.len())
+            .context("journal byte overflow")
     })?;
     ensure!(
         used.checked_add(bytes.len() as u64)
@@ -637,14 +637,14 @@ fn reconcile(root: &Path, bound: &File) -> Result<Basis> {
         let prefix = &results[..r.result_count];
         let actions = starts.iter().filter(|s| s.index < r.result_count).count() as u64;
         let saved = prefix.iter().try_fold(0u64, |n, v| -> Result<u64> {
-            Ok(n.checked_add(match &v.outcome {
+            n.checked_add(match &v.outcome {
                 Some(Outcome::Accepted {
                     encoded_bytes_saved,
                     ..
                 }) => *encoded_bytes_saved,
                 _ => 0,
             })
-            .context("retained report savings overflow")?)
+            .context("retained report savings overflow")
         })?;
         let state = if prefix.iter().any(|v| v.status == "failed") {
             "reconciliation_required"
@@ -696,14 +696,14 @@ fn summary(b: &Basis) -> Result<Status> {
         "cumulative MP4 action/publication budget exceeded"
     );
     let saved = b.results.iter().try_fold(0u64, |n, r| -> Result<u64> {
-        Ok(n.checked_add(match &r.outcome {
+        n.checked_add(match &r.outcome {
             Some(Outcome::Accepted {
                 encoded_bytes_saved,
                 ..
             }) => *encoded_bytes_saved,
             _ => 0,
         })
-        .context("MP4 savings overflow")?)
+        .context("MP4 savings overflow")
     })?;
     let uncertain = !b.unfinished.is_empty() || b.results.iter().any(|r| r.status == "failed");
     let state = if uncertain {
@@ -926,7 +926,7 @@ fn run_inner(
     let started = Instant::now();
     let stop = || cancel() || started.elapsed() >= Duration::from_millis(request.batch.elapsed_ms);
     observer.phase(Phase::FolderDiscovery, Transition::Started, None);
-    let inventory = preview(request, &stop)?;
+    let inventory = preview(request, stop)?;
     let tools = planning::bind_tools(&request.template, &|| {
         ensure!(!stop(), "MP4 folder cancelled");
         Ok(())
@@ -991,7 +991,7 @@ fn resume_inner(
         "MP4 continuation blocked by {continuation}; cumulative limits cannot reset"
     );
     let stop = || cancel() || started.elapsed() >= Duration::from_millis(request.batch.elapsed_ms);
-    let current_inventory = preview(request, &stop)?;
+    let current_inventory = preview(request, stop)?;
     ensure!(
         digest(&current_inventory)? == digest(&basis.inventory)?,
         "current MP4 inventory/source identities differ"
@@ -1026,17 +1026,17 @@ mod tests {
         let t = tempfile::tempdir().unwrap();
         let root = t.path().canonicalize().unwrap();
         std::fs::write(root.join("keep.txt"), b"synthetic nonvideo").unwrap();
-        let batch = FolderLimits {
-            maximum_entries: 8,
-            maximum_files: 4,
-            maximum_actions: 1,
-            maximum_depth: 4,
-            maximum_total_input_bytes: 4096,
-            maximum_publication_bytes: 4096,
-            elapsed_ms: 10000,
-        };
         #[cfg(target_os = "linux")]
         {
+            let batch = FolderLimits {
+                maximum_entries: 8,
+                maximum_files: 4,
+                maximum_actions: 1,
+                maximum_depth: 4,
+                maximum_total_input_bytes: 4096,
+                maximum_publication_bytes: 4096,
+                elapsed_ms: 10000,
+            };
             let result = crate::video_folder::discover_mp4(
                 &root,
                 &batch,

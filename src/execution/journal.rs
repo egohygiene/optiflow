@@ -1,7 +1,6 @@
 use std::fs::File;
 use std::path::Path;
 
-use chrono::Utc;
 use rusqlite::{OptionalExtension, params};
 
 use super::filesystem as fs;
@@ -9,7 +8,9 @@ use super::finalization::FinalizationEvent;
 use super::model::*;
 use super::mutation::{MutationRun, MutationStatus};
 use super::recovery::RecoveryEvent;
+#[cfg(target_os = "linux")]
 use super::replacement::transaction::ReplacementEvent;
+#[cfg(target_os = "linux")]
 use super::sqlite_integer::{read_nonnegative, write_nonnegative};
 use super::{Result, failure};
 use crate::contracts::{self, Contract};
@@ -54,7 +55,7 @@ impl Journal {
         Self::open_state(&plan.body.state, mutation, true)
     }
 
-    #[cfg(unix)]
+    #[cfg(target_os = "linux")]
     pub(super) fn open_replacement(state: &DirectoryBinding) -> Result<Self> {
         Self::open_state(state, true, false)
     }
@@ -215,6 +216,7 @@ impl Journal {
         Ok(journal)
     }
 
+    #[cfg(target_os = "linux")]
     pub(super) fn replacement_events(&self, fingerprint: &str) -> Result<Vec<ReplacementEvent>> {
         let (count,total):(u64,u64)=self.store.connection.query_row(
             "SELECT COUNT(*),COALESCE(SUM(length(CAST(document_json AS BLOB))),0) FROM execution_replacement_events WHERE plan_fingerprint=?1",
@@ -237,6 +239,7 @@ impl Journal {
         }
         Ok(out)
     }
+    #[cfg(target_os = "linux")]
     pub(super) fn append_replacement(
         &mut self,
         event: &ReplacementEvent,
@@ -311,7 +314,7 @@ impl Journal {
                 }
             }
             run.recovery.status = "interrupted_dry_run".to_owned();
-            run.completed_at = Some(Utc::now().to_rfc3339());
+            run.completed_at = Some(crate::timestamp::now_rfc3339());
             self.save(&run)?;
         }
         Ok(())
@@ -335,7 +338,7 @@ impl Journal {
                 )
             })?;
             run.status = MutationStatus::Interrupted;
-            run.completed_at = Some(Utc::now().to_rfc3339());
+            run.completed_at = Some(crate::timestamp::now_rfc3339());
             run.diagnostics.push(*failure(Code::OperationInterrupted,
                 "prior mutation stopped without terminal evidence; inspect the recorded source, temporary and destination paths before manual recovery"));
             self.save_mutation(&run)?;

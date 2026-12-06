@@ -3,7 +3,6 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
-use chrono::Utc;
 use rusqlite::{Connection, OptionalExtension, params};
 
 use crate::artifact_set::{self, ArtifactSetStatus};
@@ -383,7 +382,7 @@ impl StateStore {
                 analysis.probe_signature,
                 serde_json::to_string(&analysis.status)?,
                 serde_json::to_string(&analysis.warnings)?,
-                Utc::now().to_rfc3339(),
+                crate::timestamp::now_rfc3339(),
                 identity.filesystem_id,
                 identity.file_id,
                 changed_unix_ns,
@@ -735,6 +734,21 @@ fn to_database_integer(value: u64, label: &str) -> Result<i64> {
     i64::try_from(value).with_context(|| format!("{label} exceeds SQLite's integer range"))
 }
 
+fn apply_migration_0010(connection: &mut Connection) -> Result<()> {
+    if connection.query_row(
+        "SELECT COUNT(*) FROM schema_migrations WHERE version=10",
+        [],
+        |r| r.get::<_, i64>(0),
+    )? > 0
+    {
+        return Ok(());
+    }
+    let transaction = connection.transaction()?;
+    transaction.execute_batch(include_str!("../migrations/0010_replacement.sql"))?;
+    transaction.commit()?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -948,19 +962,4 @@ mod tests {
             )
             .expect("migration count")
     }
-}
-
-fn apply_migration_0010(connection: &mut Connection) -> Result<()> {
-    if connection.query_row(
-        "SELECT COUNT(*) FROM schema_migrations WHERE version=10",
-        [],
-        |r| r.get::<_, i64>(0),
-    )? > 0
-    {
-        return Ok(());
-    }
-    let transaction = connection.transaction()?;
-    transaction.execute_batch(include_str!("../migrations/0010_replacement.sql"))?;
-    transaction.commit()?;
-    Ok(())
 }

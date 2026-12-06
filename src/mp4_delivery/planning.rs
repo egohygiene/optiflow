@@ -195,7 +195,7 @@ pub(crate) fn validate_sandbox(s: &LinuxVideoSandbox) -> Result<()> {
         s.schema == SANDBOX_SCHEMA
             && (134_217_728..=2_147_483_648).contains(&s.provider_subtree_memory_bytes)
             && (16_777_216..=2_147_483_648).contains(&s.provider_scratch_bytes)
-            && s.provider_scratch_bytes % 4096 == 0
+            && s.provider_scratch_bytes.is_multiple_of(4096)
             && s.minimum_free_bytes <= 1_099_511_627_776,
         "separate bounded MP4 Linux resource policy required"
     );

@@ -1,4 +1,3 @@
-use chrono::Utc;
 use uuid::Uuid;
 
 use crate::domain::{
@@ -94,7 +93,7 @@ pub fn exact_duplicate_plan(report: &ScanReport) -> Plan {
         plan_id: Uuid::now_v7().to_string(),
         source_run_id: report.run.run_id.clone(),
         source_artifact_set_id: report.run.artifact_set_id.clone(),
-        created_at: Utc::now().to_rfc3339(),
+        created_at: crate::timestamp::now_rfc3339(),
         mode: "exact_duplicates_review".to_owned(),
         safety: PlanSafety {
             mutates_files: false,

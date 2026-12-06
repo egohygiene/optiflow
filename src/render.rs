@@ -44,7 +44,7 @@ fn render_human(result: &CommandResult) -> Result<()> {
             artifact.path.display()
         )?;
     }
-    if result.command.starts_with("explain ")
+    if (result.command.starts_with("explain ")
         || result.command.starts_with("video-folder ")
         || result.command == "candidate video"
         || result.command.starts_with("optimize ")
@@ -56,16 +56,15 @@ fn render_human(result: &CommandResult) -> Result<()> {
             && result
                 .result
                 .as_ref()
-                .is_some_and(|v| v.get("schema").is_some()))
+                .is_some_and(|v| v.get("schema").is_some())))
+        && let Some(value) = &result.result
     {
-        if let Some(value) = &result.result {
-            writeln!(
-                stdout,
-                "{}",
-                serde_json::to_string_pretty(value)
-                    .context("failed to render the configuration result")?
-            )?;
-        }
+        writeln!(
+            stdout,
+            "{}",
+            serde_json::to_string_pretty(value)
+                .context("failed to render the configuration result")?
+        )?;
     }
     stdout.flush()?;
 

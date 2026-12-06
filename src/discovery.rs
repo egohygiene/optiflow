@@ -216,12 +216,12 @@ fn should_descend(
         return false;
     }
 
-    if !options.cross_filesystems && entry.file_type().is_dir() {
-        if let Ok(metadata) = entry.metadata() {
-            if !device_boundary_allows(false, root_device, device_id(&metadata)) {
-                return false;
-            }
-        }
+    if !options.cross_filesystems
+        && entry.file_type().is_dir()
+        && let Ok(metadata) = entry.metadata()
+        && !device_boundary_allows(false, root_device, device_id(&metadata))
+    {
+        return false;
     }
 
     true

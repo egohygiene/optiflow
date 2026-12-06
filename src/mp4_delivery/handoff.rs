@@ -291,7 +291,7 @@ pub fn produce(
         Some(&expected),
         Some(&prepared.plan.payload.tools),
         Some(&prepared.plan.plan_digest),
-        &stop,
+        stop,
         observer,
         None,
     )?;
@@ -307,7 +307,7 @@ pub fn produce(
             UnchangedPolicy::Refuse => ("unchanged_not_selected", None),
             UnchangedPolicy::KeepOriginal => {
                 if prepared.input.byte_count <= prepared.consumer.maximum_bytes
-                    && current_original(prepared, &stop).is_ok()
+                    && current_original(prepared, stop).is_ok()
                 {
                     (
                         "unchanged_original_explicitly_selected",

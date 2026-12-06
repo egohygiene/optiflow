@@ -630,8 +630,19 @@ fn newer_state_schema_is_not_modified_or_opened_for_execution() {
     let p = f.plan();
     let _store = optiflow::state::StateStore::open(&f.state).unwrap();
     let connection = rusqlite::Connection::open(f.state.join("state.sqlite3")).unwrap();
+    let current_version: i64 = connection
+        .query_row("SELECT MAX(version) FROM schema_migrations", [], |row| {
+            row.get(0)
+        })
+        .unwrap();
+    let future_version = current_version
+        .checked_add(1)
+        .expect("future migration version must be representable");
     connection
-        .execute("INSERT INTO schema_migrations VALUES (10,'future')", [])
+        .execute(
+            "INSERT INTO schema_migrations VALUES (?1,'future')",
+            [future_version],
+        )
         .unwrap();
     drop(connection);
     let before = fs::read(f.state.join("state.sqlite3")).unwrap();
@@ -1866,7 +1877,7 @@ fn pending_finalization_never_retries_or_claims_removal() {
         preview_fingerprint: preview.fingerprint.clone(),
         authorization_id: auth.authorization_id.clone(),
         manifest_digest: preview.body.quarantine_manifest_digest.clone(),
-        recorded_at: chrono::Utc::now().to_rfc3339(),
+        recorded_at: "2026-12-06T00:00:00+00:00".to_owned(),
         binary_version: env!("CARGO_PKG_VERSION").to_owned(),
         configuration_fingerprint: f.policy.fingerprints.effective_configuration.value.clone(),
         policy_fingerprint: f.policy.fingerprints.evidence_policy.value.clone(),

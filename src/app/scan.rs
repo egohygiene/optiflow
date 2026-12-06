@@ -1,7 +1,6 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use chrono::Utc;
 use uuid::Uuid;
 
 use crate::adapters::ffprobe;
@@ -78,7 +77,7 @@ pub(super) fn run(
         }
     };
     let run_id = Uuid::now_v7().to_string();
-    let created_at = Utc::now().to_rfc3339();
+    let created_at = crate::timestamp::now_rfc3339();
     if let Err(error) = store.begin_scan(&run_id, &created_at) {
         return internal_failure_with_code(
             DiagnosticCode::StateTransactionFailed,
@@ -143,19 +142,18 @@ pub(super) fn run(
 
         // Only write to the cache when the observation is stable.  An unstable
         // result must not pollute the cache and be returned on a future scan.
-        if analysis.evidence_validity == EvidenceValidity::Current {
-            if let Some(signature) = observed.signature.as_ref() {
-                if let Err(error) = store.upsert_cache(&file.path, signature, &analysis) {
-                    return fail_active_scan(
-                        &store,
-                        &run_id,
-                        DiagnosticCode::StateTransactionFailed,
-                        DiagnosticClassification::Internal,
-                        "failed to commit analysis cache state",
-                        &error,
-                    );
-                }
-            }
+        if analysis.evidence_validity == EvidenceValidity::Current
+            && let Some(signature) = observed.signature.as_ref()
+            && let Err(error) = store.upsert_cache(&file.path, signature, &analysis)
+        {
+            return fail_active_scan(
+                &store,
+                &run_id,
+                DiagnosticCode::StateTransactionFailed,
+                DiagnosticClassification::Internal,
+                "failed to commit analysis cache state",
+                &error,
+            );
         }
 
         // Identity and allocation evidence come from the same opened handle as
@@ -374,7 +372,7 @@ pub(super) fn run(
 
     let artifact_directory = state_directory.join("runs").join(&run_id);
     let artifact_set_id = Uuid::now_v7().to_string();
-    let completed_at = Utc::now().to_rfc3339();
+    let completed_at = crate::timestamp::now_rfc3339();
     let run = ScanRun {
         schema_version: RUN_SCHEMA_VERSION.to_owned(),
         run_id: run_id.clone(),
@@ -449,7 +447,7 @@ pub(super) fn run(
 
     let report = ScanReport {
         schema_version: REPORT_SCHEMA_VERSION.to_owned(),
-        generated_at: Utc::now().to_rfc3339(),
+        generated_at: crate::timestamp::now_rfc3339(),
         run: run.clone(),
         summary,
         duplicate_groups: duplicate_groups.clone(),
@@ -715,7 +713,7 @@ fn fail_active_scan(
     message: &str,
     error: &dyn std::fmt::Display,
 ) -> Execution {
-    let completed_at = Utc::now().to_rfc3339();
+    let completed_at = crate::timestamp::now_rfc3339();
     let _ = store.mark_scan_failed(run_id, &completed_at);
     let mut execution = Execution::failure(Diagnostic::new(
         code,
@@ -758,7 +756,7 @@ fn interrupt_active_scan(
     run_id: &str,
     interruption: Option<Interruption>,
 ) -> Execution {
-    let completed_at = Utc::now().to_rfc3339();
+    let completed_at = crate::timestamp::now_rfc3339();
     if let Err(error) = store.mark_scan_interrupted(run_id, &completed_at) {
         return internal_failure("failed to record interrupted scan state", &error);
     }

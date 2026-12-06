@@ -482,7 +482,7 @@ fn produce_inner(
     observer.phase(Phase::Planning, Transition::Started, entry);
     let started = Instant::now();
     let stop = || cancel() || started.elapsed() >= Duration::from_millis(request.limits.elapsed_ms);
-    let planned = planning::plan(request, &stop)?;
+    let planned = planning::plan(request, stop)?;
     if let Some(expected) = expected {
         ensure!(
             planned.payload.source.snapshot == expected.snapshot
