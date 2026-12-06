@@ -25,8 +25,9 @@ fn decorate(
         && tty
         && !no_color
         && known_term
-        && columns
-            .is_some_and(|n| n >= 72 && n <= 1000 && WORDMARK.lines().all(|line| line.len() <= n))
+        && columns.is_some_and(|n| {
+            (72..=1000).contains(&n) && WORDMARK.lines().all(|line| line.len() <= n)
+        })
 }
 pub(super) fn selected(args: &[OsString]) -> Option<&'static str> {
     let term = std::env::var("TERM").ok();

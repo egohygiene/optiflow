@@ -43,7 +43,7 @@ impl<'a, F: Fn() -> bool> Session<'a, F> {
         );
         let stop =
             || cancel() || started.elapsed() >= Duration::from_millis(request.limits.elapsed_ms);
-        let plan = planning::plan(request, &stop)?;
+        let plan = planning::plan(request, stop)?;
         crate::candidate_artifact::validate_private_root(&request.private_workdir)?;
         crate::candidate_artifact::validate_private_root(&request.artifact_root)?;
         let guard = || {

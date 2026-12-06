@@ -1006,8 +1006,8 @@ mod native {
                 continue;
             }
             // Namespace, capacity and source checks precede the immutable start.
-            same(&request.source_root, &source_root)?;
-            same(&request.artifact_root, &store)?;
+            same(&request.source_root, source_root)?;
+            same(&request.artifact_root, store)?;
             store_members(request, &known)?;
             require_components(request, inventory, budget, cancel)?;
             let source = entry_path(&request.source_root, &entry.relative_path)?;
@@ -1051,7 +1051,7 @@ mod native {
             )?;
             write(
                 &request.run_directory,
-                &journal,
+                journal,
                 &format!("{index:04}-start.json"),
                 &serde_json::to_vec(
                     &serde_json::json!({"schema":request.document_schema("start")?,"index":index,"request_fingerprint":report.request_fingerprint,"inventory_fingerprint":report.inventory_fingerprint,"source":entry.source,"effective_limits":production.limits}),
@@ -1106,14 +1106,13 @@ mod native {
                 && !budget.cancelled_or_expired(cancel)
                 && require_components(request, inventory, budget, cancel).is_err()
             {
-                if record.status == "accepted" {
-                    if let Some(VideoProductionOutcome::Accepted {
+                if record.status == "accepted"
+                    && let Some(VideoProductionOutcome::Accepted {
                         encoded_bytes_saved,
                         ..
                     }) = &record.production
-                    {
-                        report.encoded_bytes_saved -= encoded_bytes_saved;
-                    }
+                {
+                    report.encoded_bytes_saved -= encoded_bytes_saved;
                 }
                 record.status = "failed".into();
                 record.reason = "tool_binding_changed_after_candidate".into();
@@ -1121,7 +1120,7 @@ mod native {
             }
             write(
                 &request.run_directory,
-                &journal,
+                journal,
                 &format!("{index:04}-result.json"),
                 &serde_json::to_vec(&record)?,
             )?;
@@ -1145,7 +1144,7 @@ mod native {
         if report.stop_reason.is_some() {
             report.state = "stopped".into();
         }
-        report.counts = counts(&inventory, &report.records);
+        report.counts = counts(inventory, &report.records);
         report.elapsed_ms = budget
             .started
             .elapsed()
@@ -1153,7 +1152,7 @@ mod native {
             .min(u128::from(u64::MAX)) as u64;
         write(
             &request.run_directory,
-            &journal,
+            journal,
             report_name,
             &serde_json::to_vec(&report)?,
         )?;
@@ -1167,14 +1166,14 @@ mod native {
     }
     fn inspect_locked(root: &Path, bound: &File) -> Result<FolderRecovery> {
         journal_size(root)?;
-        let request: VideoFolderRequest = read(&bound, "request.json")?;
+        let request: VideoFolderRequest = read(bound, "request.json")?;
         request.batch.validate_for(request.profile()?)?;
         crate::contracts::validate(request.contract()?, &request)?;
         ensure!(
             request.run_directory == root,
             "folder recovery locator differs"
         );
-        let inventory: FolderInventory = read(&bound, "inventory.json")?;
+        let inventory: FolderInventory = read(bound, "inventory.json")?;
         crate::contracts::validate(request.contract()?, &inventory)?;
         ensure!(
             inventory.schema == request.document_schema("inventory")?
@@ -1220,7 +1219,7 @@ mod native {
                     entry.disposition == EntryDisposition::Eligible,
                     "attempt names an ineligible entry"
                 );
-                let start: serde_json::Value = read(&bound, &start_name)?;
+                let start: serde_json::Value = read(bound, &start_name)?;
                 crate::contracts::validate(request.contract()?, &start)?;
                 let effective: RequestedLimits =
                     serde_json::from_value(start["effective_limits"].clone())?;
@@ -1245,7 +1244,7 @@ mod native {
                 );
                 allowed.insert(start_name.into());
                 if has_result {
-                    let record: FolderRecord = read(&bound, &result_name)?;
+                    let record: FolderRecord = read(bound, &result_name)?;
                     ensure!(
                         record.index == index as u64 && record.relative_path == entry.relative_path,
                         "folder result subject differs"
@@ -1390,7 +1389,7 @@ mod native {
                 "folder journal exceeds aggregate bound"
             );
         }
-        same(root, &bound)?;
+        same(root, bound)?;
         Ok(FolderRecovery {schema:request.document_schema("recovery")?,request_fingerprint:digest(&request)?,recorded_results:results,unfinished_attempts:unfinished,unstarted_eligible:pending,completed_report:report,replay_authority:false,
             source_freshness:"historical source binding only; current source is not revalidated by journal inspection".into()})
     }
@@ -1441,16 +1440,15 @@ mod native {
         same(&request.source_root, &source_root)?;
         same(&request.artifact_root, &store)?;
         store_members(request, &known)?;
-        if let Some(report) = &recovery.completed_report {
-            if report.actions_started == recovery.recorded_results.len() as u64
-                && (recovery.unstarted_eligible == 0
-                    || report.actions_started >= request.batch.maximum_actions
-                    || publication
-                        .checked_add(request.limits.candidate_bytes + request.overhead()?)
-                        .is_none_or(|n| n > request.batch.maximum_publication_bytes))
-            {
-                return Ok(report.clone());
-            }
+        if let Some(report) = &recovery.completed_report
+            && report.actions_started == recovery.recorded_results.len() as u64
+            && (recovery.unstarted_eligible == 0
+                || report.actions_started >= request.batch.maximum_actions
+                || publication
+                    .checked_add(request.limits.candidate_bytes + request.overhead()?)
+                    .is_none_or(|n| n > request.batch.maximum_publication_bytes))
+        {
+            return Ok(report.clone());
         }
         let sequence = recovery
             .completed_report
@@ -1648,7 +1646,7 @@ mod tests {
             inventory
                 .entries
                 .iter()
-                .any(|e| e.relative_path.to_path_buf() == PathBuf::from("z")
+                .any(|e| e.relative_path.to_path_buf() == *"z"
                     && e.reason == "batch_input_read_byte_limit")
         );
     }

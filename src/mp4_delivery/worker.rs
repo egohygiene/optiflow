@@ -89,7 +89,7 @@ impl Job {
         ensure!(
             (134_217_728..=2_147_483_648).contains(&self.provider_memory_bytes)
                 && (16_777_216..=2_147_483_648).contains(&self.scratch_bytes)
-                && self.scratch_bytes % 4096 == 0
+                && self.scratch_bytes.is_multiple_of(4096)
                 && self
                     .scratch_bytes
                     .checked_add(67_108_864)
@@ -233,7 +233,8 @@ fn operate(job: &Job) -> Result<()> {
         file.sync_all()?;
         drop(file);
         ensure!(
-            total == job.input_bytes && hasher.finalize().to_hex().as_str() == job.input_digest.value,
+            total == job.input_bytes
+                && hasher.finalize().to_hex().as_str() == job.input_digest.value,
             "worker input content differs"
         );
         let actual = super::inspect(Path::new(INPUT_FILE), job.input_bytes, || {
@@ -338,7 +339,8 @@ fn operate(job: &Job) -> Result<()> {
                                 && e.file_type()?.is_file(),
                             "unknown pass-log member refused"
                         );
-                        let f = BoundedFileObservation::open_guarded(&e.path(), 33_554_432, &guard)?;
+                        let f =
+                            BoundedFileObservation::open_guarded(&e.path(), 33_554_432, &guard)?;
                         used = used
                             .checked_add(f.snapshot().logical_bytes)
                             .context("pass-log size overflow")?;

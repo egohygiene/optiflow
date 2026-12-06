@@ -147,7 +147,7 @@ fn journal_never_skips_retention_or_replays_a_pending_phase() {
     let mut forged = first.clone();
     forged.sequence = 1;
     forged.phase = "committed".into();
-    assert!(forged.validate_after(&[first.clone()]).is_err());
+    assert!(forged.validate_after(std::slice::from_ref(&first)).is_err());
     forged.phase = "planned".into();
     assert!(forged.validate_after(&[first]).is_err());
 }

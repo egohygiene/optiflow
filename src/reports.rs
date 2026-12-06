@@ -105,13 +105,13 @@ pub fn print_scan_report(report: &ScanReport) {
 
     // Surface hard-link group warnings.
     for group in &report.hard_link_groups {
-        if let Some(unobserved) = group.unobserved_link_count {
-            if unobserved > 0 {
-                println!(
-                    "  Warning: filesystem object {} has {unobserved} link(s) outside the scanned inputs",
-                    group.identity.file_id
-                );
-            }
+        if let Some(unobserved) = group.unobserved_link_count
+            && unobserved > 0
+        {
+            println!(
+                "  Warning: filesystem object {} has {unobserved} link(s) outside the scanned inputs",
+                group.identity.file_id
+            );
         }
         for warning in &group.warnings {
             println!("  Warning: {warning}");

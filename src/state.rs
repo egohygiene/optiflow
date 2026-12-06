@@ -735,6 +735,21 @@ fn to_database_integer(value: u64, label: &str) -> Result<i64> {
     i64::try_from(value).with_context(|| format!("{label} exceeds SQLite's integer range"))
 }
 
+fn apply_migration_0010(connection: &mut Connection) -> Result<()> {
+    if connection.query_row(
+        "SELECT COUNT(*) FROM schema_migrations WHERE version=10",
+        [],
+        |r| r.get::<_, i64>(0),
+    )? > 0
+    {
+        return Ok(());
+    }
+    let transaction = connection.transaction()?;
+    transaction.execute_batch(include_str!("../migrations/0010_replacement.sql"))?;
+    transaction.commit()?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -948,19 +963,4 @@ mod tests {
             )
             .expect("migration count")
     }
-}
-
-fn apply_migration_0010(connection: &mut Connection) -> Result<()> {
-    if connection.query_row(
-        "SELECT COUNT(*) FROM schema_migrations WHERE version=10",
-        [],
-        |r| r.get::<_, i64>(0),
-    )? > 0
-    {
-        return Ok(());
-    }
-    let transaction = connection.transaction()?;
-    transaction.execute_batch(include_str!("../migrations/0010_replacement.sql"))?;
-    transaction.commit()?;
-    Ok(())
 }

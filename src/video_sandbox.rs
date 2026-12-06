@@ -54,7 +54,7 @@ impl LinuxVideoSandbox {
         } else {
             ensure!(
                 (1_048_576..=134_217_728).contains(&self.provider_scratch_bytes)
-                    && self.provider_scratch_bytes % 4096 == 0,
+                    && self.provider_scratch_bytes.is_multiple_of(4096),
                 "unsupported aggregate scratch limit"
             );
         }
@@ -126,7 +126,7 @@ impl SandboxSession {
             )?
             .uid();
             ensure!(
-                policy.user_bus == PathBuf::from(format!("/run/user/{owner}/bus")),
+                policy.user_bus == format!("/run/user/{owner}/bus"),
                 "only the explicit local user bus is supported"
             );
         }

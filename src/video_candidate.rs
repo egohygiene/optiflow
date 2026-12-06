@@ -222,8 +222,8 @@ pub fn prepare_candidate(
         || media.height > profile.height()
         || media.frame_count == 0
         || media.frame_count > profile.frames() as u64
-        || media.width % 2 != 0
-        || media.height % 2 != 0
+        || !media.width.is_multiple_of(2)
+        || !media.height.is_multiple_of(2)
         || media.pixel_format != "yuv420p"
         || media.field_order != "progressive"
         || media.color_range != "tv"
