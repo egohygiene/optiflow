@@ -19,9 +19,9 @@ use std::time::Instant;
 use rustix::fs::{OFlags, fcntl_getfl, fcntl_setfl};
 use rustix::process::{Pid, Signal, WaitId, WaitIdOptions, kill_process_group, waitid};
 
-use super::{OutputStream, SubprocessCommand, SubprocessError, SubprocessLimits, SubprocessOutput};
 #[cfg(target_os = "macos")]
 use super::SubprocessRunner;
+use super::{OutputStream, SubprocessCommand, SubprocessError, SubprocessLimits, SubprocessOutput};
 
 const IO_CHUNK: usize = 8192;
 // Keep continuously readable/writable pipes from starving cancellation checks.
@@ -202,17 +202,13 @@ impl Drop for OwnedChild {
     }
 }
 
-
 #[cfg(any(target_os = "macos", test))]
 const GROUP_INSPECTION_STDOUT_LIMIT: usize = 1024 * 1024;
 #[cfg(any(target_os = "macos", test))]
 const GROUP_INSPECTION_STDERR_LIMIT: usize = 16 * 1024;
 
 #[cfg(any(target_os = "macos", test))]
-fn darwin_group_inspection_limits(
-    deadline: Instant,
-    now: Instant,
-) -> io::Result<SubprocessLimits> {
+fn darwin_group_inspection_limits(deadline: Instant, now: Instant) -> io::Result<SubprocessLimits> {
     let remaining = deadline
         .checked_duration_since(now)
         .filter(|remaining| !remaining.is_zero())
@@ -235,8 +231,8 @@ fn darwin_group_inspection_limits(
 #[cfg(target_os = "macos")]
 fn inspect_darwin_zombie_group(owned_pid: u32, deadline: Instant) -> io::Result<()> {
     let limits = darwin_group_inspection_limits(deadline, Instant::now())?;
-    let runner = SubprocessRunner::new(limits)
-        .map_err(|error| io::Error::other(error.to_string()))?;
+    let runner =
+        SubprocessRunner::new(limits).map_err(|error| io::Error::other(error.to_string()))?;
     // Use only the existing legacy backend: recursively using nonblocking
     // capture would require the same denied-group cleanup for ps itself.
     // This fixed observation carries no provider argv/input or inherited env.
@@ -978,7 +974,6 @@ mod tests {
         assert!(!ownership_after_lookup);
     }
 
-
     #[cfg(target_os = "macos")]
     #[test]
     fn darwin_failed_observation_still_rechecks_ownership_before_returning() {
@@ -994,16 +989,21 @@ mod tests {
         // or panic after the controlled reap must not make Drop signal that PID.
         let attempt = catch_unwind(AssertUnwindSafe(|| {
             child.verify_darwin_zombie_group_with(|_, _| {
-                let status = waitid(WaitId::Pid(pid), WaitIdOptions::EXITED)
-                    .map_err(io::Error::from)?;
+                let status =
+                    waitid(WaitId::Pid(pid), WaitIdOptions::EXITED).map_err(io::Error::from)?;
                 reaped.set(status.is_some());
-                Err(io::Error::other("synthetic process-state observation failure"))
+                Err(io::Error::other(
+                    "synthetic process-state observation failure",
+                ))
             })
         }));
         let ownership_after_observation = child.wait_owned;
         child.wait_owned = false;
         let result = attempt.expect("verification unexpectedly panicked");
-        assert!(reaped.get(), "the controlled observer did not reap its owned leader");
+        assert!(
+            reaped.get(),
+            "the controlled observer did not reap its owned leader"
+        );
         assert!(matches!(
             result,
             Err(ref error)
@@ -1020,11 +1020,16 @@ mod tests {
         darwin_observe_owned_exit(&mut child, deadline);
         let error = child
             .verify_darwin_zombie_group_with(|_, _| {
-                Err(io::Error::other("synthetic process-state observation failure"))
+                Err(io::Error::other(
+                    "synthetic process-state observation failure",
+                ))
             })
             .unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::Other);
-        assert_eq!(error.to_string(), "synthetic process-state observation failure");
+        assert_eq!(
+            error.to_string(),
+            "synthetic process-state observation failure"
+        );
         assert!(child.wait_owned);
         assert!(!child.group_cleanup_complete);
         // The failed observation did not release identity. Ordinary cleanup
@@ -1048,5 +1053,4 @@ mod tests {
         assert!(child.finish().unwrap().success());
         assert!(!child.wait_owned);
     }
-
 }

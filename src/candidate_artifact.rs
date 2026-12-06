@@ -1246,7 +1246,9 @@ mod tests {
             assert_eq!(inspection.status, Status::Incompatible, "{timestamp:?}");
             assert!(inspection.manifest.is_none());
             assert!(
-                inspection.detail.contains("candidate marker timestamp is invalid"),
+                inspection
+                    .detail
+                    .contains("candidate marker timestamp is invalid"),
                 "{timestamp:?}: {}",
                 inspection.detail
             );
