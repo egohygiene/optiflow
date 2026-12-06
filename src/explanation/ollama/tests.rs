@@ -172,7 +172,9 @@ fn local_http_body_limit_refuses_larger_declared_response() {
 #[cfg(unix)]
 fn setup_fixture() -> (tempfile::TempDir, setup::Request, std::path::PathBuf) {
     use std::os::unix::fs::PermissionsExt;
-    let temp = tempfile::tempdir().unwrap();
+    let temp = tempfile::Builder::new()
+        .tempdir_in(std::env::temp_dir().canonicalize().unwrap())
+        .unwrap();
     let root = temp.path();
     let binary = root.join("inert-provider");
     std::fs::write(&binary, b"inert bytes; never executed").unwrap();

@@ -602,7 +602,9 @@ mod broader_retained_tests {
     use super::*;
     #[test]
     fn retained_read_above_legacy_cap_is_explicit_and_source_stays_unchanged() {
-        let root = tempfile::tempdir().unwrap();
+        let root = tempfile::Builder::new()
+        .tempdir_in(std::env::temp_dir().canonicalize().unwrap())
+        .unwrap();
         let path = root.path().join("synthetic bytes");
         let bytes = vec![0x5a; 16_777_217];
         std::fs::write(&path, &bytes).unwrap();

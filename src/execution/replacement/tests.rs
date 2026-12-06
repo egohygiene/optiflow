@@ -233,7 +233,9 @@ fn valid_saved_png_declaration_still_cannot_bypass_native_qualification() {
 #[test]
 fn read_only_status_on_an_unused_private_state_directory_creates_nothing() {
     use std::os::unix::fs::PermissionsExt;
-    let temp = tempfile::tempdir().unwrap();
+    let temp = tempfile::Builder::new()
+        .tempdir_in(std::env::temp_dir().canonicalize().unwrap())
+        .unwrap();
     std::fs::set_permissions(temp.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
     let mut p = plan();
     p.body.state = diag(fs::directory(temp.path())).unwrap();
