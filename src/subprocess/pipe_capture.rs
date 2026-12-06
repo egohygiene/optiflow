@@ -84,12 +84,14 @@ impl OwnedChild {
                         Instant::now(),
                     )?;
                     self.denied_group_deadline = Some(deadline);
-                    await_darwin_owned_exit(
-                        deadline,
-                        || self.observe_owned_exit_without_reaping(),
-                        Instant::now,
-                        thread::sleep,
-                    )?;
+                    self.await_darwin_owned_exit_with(|child| {
+                        await_darwin_owned_exit(
+                            deadline,
+                            || child.observe_owned_exit_without_reaping(),
+                            Instant::now,
+                            thread::sleep,
+                        )
+                    })?;
                     self.verify_darwin_zombie_group(deadline)?;
                     self.group_cleanup_complete = true;
                     return Ok(());
@@ -97,6 +99,20 @@ impl OwnedChild {
                 Err(error.into())
             }
         }
+    }
+
+    #[cfg(target_os = "macos")]
+    fn await_darwin_owned_exit_with<F>(&mut self, poll: F) -> io::Result<()>
+    where
+        F: FnOnce(&mut Self) -> io::Result<()>,
+    {
+        let polling = poll(self);
+        // Even an expired deadline or failed poll must refresh wait ownership
+        // before finish/Drop may attempt further cleanup. A still-live child
+        // preserves the original polling error; observed loss takes priority.
+        let ownership = self.observe_owned_exit_without_reaping();
+        ownership?;
+        polling
     }
 
     #[cfg(target_os = "macos")]
@@ -1165,6 +1181,74 @@ mod tests {
                 Err(error) => panic!("owned exit observation failed: {error}"),
             }
         }
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn darwin_expired_exit_poll_still_detects_a_reap_during_its_final_pause() {
+        use std::cell::Cell;
+        use std::panic::{AssertUnwindSafe, catch_unwind};
+
+        let deadline = Instant::now() + Duration::from_secs(2);
+        let mut child = darwin_owned_shell("exit 0", deadline);
+        darwin_observe_owned_exit(&mut child, deadline);
+        let pid = child.pid;
+        let clock = Cell::new(Instant::now());
+        let poll_deadline = clock.get() + Duration::from_millis(1);
+        let reaped = Cell::new(false);
+        // Keep the owner outside the unwind boundary. The simulated last
+        // pending observation pauses while a real owned wait status is reaped,
+        // then reaches its deadline before the poll can observe ownership loss.
+        let attempt = catch_unwind(AssertUnwindSafe(|| {
+            child.await_darwin_owned_exit_with(|_| {
+                await_darwin_owned_exit(
+                    poll_deadline,
+                    || Ok(false),
+                    || clock.get(),
+                    |_| {
+                        let status = waitid(WaitId::Pid(pid), WaitIdOptions::EXITED);
+                        reaped.set(matches!(status, Ok(Some(_))));
+                        clock.set(poll_deadline);
+                    },
+                )
+            })
+        }));
+        let ownership_after_poll = child.wait_owned;
+        // This child was already exited before the control. In particular,
+        // never let assertion unwinding signal the controlled reaped identity.
+        child.wait_owned = false;
+        let result = attempt.expect("failed polling unexpectedly panicked");
+        assert!(reaped.get(), "the controlled final pause did not reap its leader");
+        assert!(matches!(
+            result,
+            Err(ref error)
+                if error.raw_os_error() == Some(rustix::io::Errno::CHILD.raw_os_error())
+        ));
+        assert!(!ownership_after_poll);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn darwin_failed_exit_poll_preserves_its_error_while_the_child_is_still_owned() {
+        let deadline = Instant::now() + Duration::from_secs(2);
+        let mut child = darwin_owned_shell("while :; do :; done", deadline);
+        let error = child
+            .await_darwin_owned_exit_with(|_| {
+                Err(io::Error::new(
+                    io::ErrorKind::TimedOut,
+                    "synthetic owned-exit polling timeout",
+                ))
+            })
+            .unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::TimedOut);
+        assert_eq!(error.to_string(), "synthetic owned-exit polling timeout");
+        assert!(child.wait_owned);
+        assert!(!child.exit_observed);
+        assert!(!child.group_cleanup_complete);
+        // Raw NOWAIT None is an owned live child, not cleanup success. Its
+        // original polling failure survives until ordinary kill-before-reap.
+        assert!(!child.finish().unwrap().success());
+        assert!(!child.wait_owned);
     }
 
     #[cfg(target_os = "macos")]
