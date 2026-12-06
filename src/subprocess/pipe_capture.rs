@@ -1,20 +1,27 @@
 //! Opt-in nonblocking capture for the initially supported Unix targets.
 //!
-//! Keep the direct child waitable until its process group has been signalled.
-//! `Child::try_wait` would reap it and make a later group signal unsafe under
-//! PID reuse. No background worker retains input bytes or pipe handles.
+//! Keep the direct child waitable until its process group has been signalled
+//! or independently observed as zombie-only on Darwin. `Child::try_wait` would
+//! reap it and make a later group signal unsafe under PID reuse. No background
+//! worker retains provider input bytes or provider pipe handles.
 
+#[cfg(any(target_os = "macos", test))]
+use std::collections::BTreeSet;
 use std::io::{self, Read, Write};
 use std::os::fd::AsFd;
 use std::os::unix::process::CommandExt;
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::thread;
+#[cfg(any(target_os = "macos", test))]
+use std::time::Duration;
 use std::time::Instant;
 
 use rustix::fs::{OFlags, fcntl_getfl, fcntl_setfl};
 use rustix::process::{Pid, Signal, WaitId, WaitIdOptions, kill_process_group, waitid};
 
 use super::{OutputStream, SubprocessCommand, SubprocessError, SubprocessLimits, SubprocessOutput};
+#[cfg(target_os = "macos")]
+use super::SubprocessRunner;
 
 const IO_CHUNK: usize = 8192;
 // Keep continuously readable/writable pipes from starving cancellation checks.
@@ -25,22 +32,28 @@ struct OwnedChild {
     pid: Pid,
     wait_owned: bool,
     exit_observed: bool,
-    group_signalled: bool,
+    group_cleanup_complete: bool,
+    #[cfg(target_os = "macos")]
+    deadline: Instant,
 }
 
 impl OwnedChild {
-    fn new(child: Child) -> Self {
+    fn new(child: Child, deadline: Instant) -> Self {
+        #[cfg(not(target_os = "macos"))]
+        let _ = deadline;
         Self {
             pid: Pid::from_child(&child),
             child,
             wait_owned: true,
             exit_observed: false,
-            group_signalled: false,
+            group_cleanup_complete: false,
+            #[cfg(target_os = "macos")]
+            deadline,
         }
     }
 
     fn signal_group(&mut self) -> io::Result<()> {
-        if self.group_signalled || !self.wait_owned {
+        if self.group_cleanup_complete || !self.wait_owned {
             return Ok(());
         }
         // This PID belongs to an unreaped child created with process_group(0).
@@ -50,11 +63,64 @@ impl OwnedChild {
         }
         match kill_process_group(self.pid, Signal::KILL) {
             Ok(()) | Err(rustix::io::Errno::SRCH) => {
-                self.group_signalled = true;
+                self.group_cleanup_complete = true;
                 Ok(())
             }
-            Err(error) => Err(error.into()),
+            Err(error) => {
+                #[cfg(target_os = "macos")]
+                if error == rustix::io::Errno::PERM {
+                    // Darwin excludes zombies from group-signal targets. Keep
+                    // our leader unreaped while independently verifying that
+                    // the complete observed group has no live member.
+                    self.verify_darwin_zombie_group()?;
+                    self.group_cleanup_complete = true;
+                    return Ok(());
+                }
+                Err(error.into())
+            }
         }
+    }
+
+    #[cfg(target_os = "macos")]
+    fn confirm_owned_exit_without_reaping(&mut self) -> io::Result<()> {
+        if !self.wait_owned {
+            return Err(io::Error::other("subprocess wait ownership was lost"));
+        }
+        match waitid(
+            WaitId::Pid(self.pid),
+            WaitIdOptions::EXITED | WaitIdOptions::NOHANG | WaitIdOptions::NOWAIT,
+        ) {
+            Ok(Some(_)) => {
+                self.exit_observed = true;
+                Ok(())
+            }
+            Ok(None) => Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "denied group signal has a leader not observed exited",
+            )),
+            Err(error) => {
+                if error == rustix::io::Errno::CHILD {
+                    self.wait_owned = false;
+                }
+                Err(error.into())
+            }
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    fn verify_darwin_zombie_group(&mut self) -> io::Result<()> {
+        self.confirm_owned_exit_without_reaping()?;
+        inspect_darwin_zombie_group(self.child.id(), self.deadline)?;
+        // A competing reaper during observation invalidates the witness. Do
+        // not release or signal this identity before this second NOWAIT check.
+        self.confirm_owned_exit_without_reaping()?;
+        if Instant::now() >= self.deadline {
+            return Err(io::Error::new(
+                io::ErrorKind::TimedOut,
+                "Darwin group observation exceeded the original deadline",
+            ));
+        }
+        Ok(())
     }
 
     fn poll_exited(&mut self) -> io::Result<bool> {
@@ -89,6 +155,14 @@ impl OwnedChild {
             return Err(io::Error::other("subprocess wait ownership was lost"));
         }
         let signal_result = self.signal_group();
+        if !self.wait_owned {
+            // The Darwin recheck can detect a competing reaper. Never wait or
+            // signal a PID whose ownership is now known to have been lost.
+            return match signal_result {
+                Err(error) => Err(error),
+                Ok(()) => Err(io::Error::other("subprocess wait ownership was lost")),
+            };
+        }
         if !self.exit_observed {
             // Direct-child fallback if the group signal failed. No reaping has
             // occurred yet. This does not promise descendant containment.
@@ -115,6 +189,168 @@ impl Drop for OwnedChild {
             let _ = self.finish();
         }
     }
+}
+
+
+#[cfg(any(target_os = "macos", test))]
+const GROUP_INSPECTION_STDOUT_LIMIT: usize = 1024 * 1024;
+#[cfg(any(target_os = "macos", test))]
+const GROUP_INSPECTION_STDERR_LIMIT: usize = 16 * 1024;
+
+#[cfg(any(target_os = "macos", test))]
+fn darwin_group_inspection_limits(
+    deadline: Instant,
+    now: Instant,
+) -> io::Result<SubprocessLimits> {
+    let remaining = deadline
+        .checked_duration_since(now)
+        .filter(|remaining| !remaining.is_zero())
+        .ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::TimedOut,
+                "no original deadline remains for Darwin group observation",
+            )
+        })?;
+    let timeout = remaining.min(Duration::from_secs(2));
+    Ok(SubprocessLimits {
+        timeout,
+        poll_interval: timeout.min(Duration::from_millis(2)),
+        max_stdout_bytes: GROUP_INSPECTION_STDOUT_LIMIT,
+        max_stderr_bytes: GROUP_INSPECTION_STDERR_LIMIT,
+        max_concurrent_children: 1,
+    })
+}
+
+#[cfg(target_os = "macos")]
+fn inspect_darwin_zombie_group(owned_pid: u32, deadline: Instant) -> io::Result<()> {
+    let limits = darwin_group_inspection_limits(deadline, Instant::now())?;
+    let runner = SubprocessRunner::new(limits)
+        .map_err(|error| io::Error::other(error.to_string()))?;
+    // Use only the existing legacy backend: recursively using nonblocking
+    // capture would require the same denied-group cleanup for ps itself.
+    // This fixed observation carries no provider argv/input or inherited env.
+    // It is a bounded observation, not an atomic or escaped-descendant proof.
+    let observation = runner.run(
+        &SubprocessCommand::new("/bin/ps")
+            .args(["-axo", "pid=,pgid=,stat="])
+            .clear_environment()
+            .env("LC_ALL", "C")
+            .current_directory("/"),
+    );
+    if Instant::now() >= deadline {
+        return Err(io::Error::new(
+            io::ErrorKind::TimedOut,
+            "Darwin group observation exceeded the original deadline",
+        ));
+    }
+    verify_darwin_group_observation(observation, owned_pid)
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn verify_darwin_group_observation(
+    observation: Result<SubprocessOutput, SubprocessError>,
+    owned_pid: u32,
+) -> io::Result<()> {
+    let output = observation.map_err(|error| {
+        io::Error::other(format!("Darwin group-state observation failed: {error}"))
+    })?;
+    if output.exit_code != Some(0)
+        || !output.stderr.is_empty()
+        || output.stdout.len() > GROUP_INSPECTION_STDOUT_LIMIT
+    {
+        return Err(io::Error::other(
+            "Darwin group-state observation was incomplete or reported diagnostics",
+        ));
+    }
+    verify_darwin_zombie_snapshot(&output.stdout, owned_pid)
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn valid_darwin_zombie_state(state: &str) -> bool {
+    let Some((first, modifiers)) = state.as_bytes().split_first() else {
+        return false;
+    };
+    if *first != b'Z' || (modifiers.contains(&b'<') && modifiers.contains(&b'N')) {
+        return false;
+    }
+    // BSD ps emits these state modifiers in this order. Unknown, duplicate or
+    // reordered modifiers are not a trusted zombie-state observation.
+    let mut previous = None;
+    for modifier in modifiers {
+        let Some(position) = b"<NXEVLs+".iter().position(|known| known == modifier) else {
+            return false;
+        };
+        if previous.is_some_and(|previous| position <= previous) {
+            return false;
+        }
+        previous = Some(position);
+    }
+    true
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn verify_darwin_zombie_snapshot(snapshot: &[u8], owned_pid: u32) -> io::Result<()> {
+    let malformed = || {
+        io::Error::new(
+            io::ErrorKind::InvalidData,
+            "Darwin process-state observation is malformed",
+        )
+    };
+    if owned_pid <= 1
+        || snapshot.len() > GROUP_INSPECTION_STDOUT_LIMIT
+        || !snapshot.ends_with(b"\n")
+    {
+        return Err(malformed());
+    }
+    let text = std::str::from_utf8(snapshot).map_err(|_| malformed())?;
+    let mut leader_present = false;
+    let mut members = BTreeSet::new();
+    for line in text.lines() {
+        let mut fields = line.split_ascii_whitespace();
+        let (Some(pid), Some(group), Some(state), None) =
+            (fields.next(), fields.next(), fields.next(), fields.next())
+        else {
+            return Err(malformed());
+        };
+        let parse_pid = |value: &str| -> io::Result<u32> {
+            if value.is_empty() || !value.bytes().all(|byte| byte.is_ascii_digit()) {
+                return Err(malformed());
+            }
+            let value = value.parse::<u32>().map_err(|_| malformed())?;
+            if value > i32::MAX as u32 {
+                return Err(malformed());
+            }
+            Ok(value)
+        };
+        let pid = parse_pid(pid)?;
+        let group = parse_pid(group)?;
+        if !state.bytes().all(|byte| byte.is_ascii_graphic()) {
+            return Err(malformed());
+        }
+        if pid == owned_pid && group != owned_pid {
+            return Err(malformed());
+        }
+        if group != owned_pid {
+            continue;
+        }
+        if pid <= 1 || !members.insert(pid) {
+            return Err(malformed());
+        }
+        if !valid_darwin_zombie_state(state) {
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "denied group signal still has a live or unknown member",
+            ));
+        }
+        leader_present |= pid == owned_pid;
+    }
+    if !leader_present {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "owned zombie process-group leader is absent from observation",
+        ));
+    }
+    Ok(())
 }
 
 pub(super) fn run<F>(
@@ -148,7 +384,7 @@ where
         program: program.clone(),
         message: error.to_string(),
     })?;
-    let mut child = OwnedChild::new(child);
+    let mut child = OwnedChild::new(child, deadline);
     let result = pump(&mut child, input, &program, limits, deadline, cancelled);
     // pump owns the IO handles, so they are closed before kill/reap on failure.
     // Kernel scheduling/spawn/reaping are not a hard real-time guarantee.
@@ -532,4 +768,202 @@ mod tests {
             .unwrap_err();
         assert!(matches!(error, SubprocessError::Cancelled { .. }));
     }
+
+    #[test]
+    fn darwin_group_inspection_budget_never_extends_the_original_deadline() {
+        let now = Instant::now();
+        for deadline in [now, now - Duration::from_millis(1)] {
+            assert!(darwin_group_inspection_limits(deadline, now).is_err());
+        }
+        let short = darwin_group_inspection_limits(now + Duration::from_millis(75), now).unwrap();
+        assert_eq!(short.timeout, Duration::from_millis(75));
+        assert_eq!(short.max_stdout_bytes, 1024 * 1024);
+        assert_eq!(short.max_stderr_bytes, 16 * 1024);
+        assert_eq!(short.max_concurrent_children, 1);
+        let long = darwin_group_inspection_limits(now + Duration::from_secs(30), now).unwrap();
+        assert_eq!(long.timeout, Duration::from_secs(2));
+    }
+
+    #[test]
+    fn darwin_group_snapshot_requires_an_owned_zombie_only_group() {
+        for snapshot in [
+            b"42 42 Z\n".as_slice(),
+            b"0 0 S\n42 42 Z<\n43 42 Z+\n77 77 R\n".as_slice(),
+            b"42 42 ZNXVLs+\n43 42 Z<\n".as_slice(),
+        ] {
+            verify_darwin_zombie_snapshot(snapshot, 42).unwrap();
+        }
+    }
+
+    #[test]
+    fn darwin_group_snapshot_refuses_live_missing_unknown_or_malformed_members() {
+        let snapshots: &[&[u8]] = &[
+            b"",
+            b"\n",
+            b"43 42 Z\n",
+            b"42 77 Z\n",
+            b"42 42 Z",
+            b"42 77 S\n42 42 Z\n",
+            b"42 42 Z\n42 77 S\n",
+            b"42 42 R\n",
+            b"42 42 Z\n43 42 S<\n",
+            b"42 42 ?\n",
+            b"42 42 ZZ\n",
+            b"42 42 Z?\n",
+            b"42 42 Z<<\n",
+            b"42 42 ZN<\n",
+            b"42 42 Z\0\n",
+            b"42 42 Z\n42 42 Z\n",
+            b"pid pgid stat\n",
+            b"-42 42 Z\n",
+            b"42 +42 Z\n",
+            b"4294967296 42 Z\n",
+            b"42 42\n",
+            b"42 42 Z extra\n",
+            b"42 42 \xff\n",
+        ];
+        for snapshot in snapshots {
+            assert!(
+                verify_darwin_zombie_snapshot(snapshot, 42).is_err(),
+                "incomplete state was accepted: {snapshot:?}"
+            );
+        }
+        assert!(verify_darwin_zombie_snapshot(b"1 1 Z\n", 1).is_err());
+        let mut excessive = b"42 42 Z\n".to_vec();
+        excessive.resize(1024 * 1024 + 1, b' ');
+        assert!(verify_darwin_zombie_snapshot(&excessive, 42).is_err());
+    }
+
+    #[test]
+    fn darwin_group_observation_refuses_failed_partial_or_diagnostic_output() {
+        let valid = SubprocessOutput {
+            stdout: b"42 42 Z<\n".to_vec(),
+            stderr: Vec::new(),
+            exit_code: Some(0),
+            elapsed: Duration::ZERO,
+        };
+        verify_darwin_group_observation(Ok(valid.clone()), 42).unwrap();
+        for failure in [
+            SubprocessError::Timeout {
+                program: "/bin/ps".to_owned(),
+                timeout: Duration::from_millis(1),
+            },
+            SubprocessError::Truncated {
+                program: "/bin/ps".to_owned(),
+                stream: OutputStream::Stdout,
+                limit_bytes: 1024 * 1024,
+                observed_bytes: 1024 * 1024 + 1,
+            },
+            SubprocessError::Exit {
+                program: "/bin/ps".to_owned(),
+                code: Some(1),
+                stderr: "observation denied".to_owned(),
+            },
+            SubprocessError::Spawn {
+                program: "/bin/ps".to_owned(),
+                message: "unavailable".to_owned(),
+            },
+        ] {
+            assert!(verify_darwin_group_observation(Err(failure), 42).is_err());
+        }
+        for exit_code in [None, Some(1)] {
+            let mut output = valid.clone();
+            output.exit_code = exit_code;
+            assert!(verify_darwin_group_observation(Ok(output), 42).is_err());
+        }
+        let mut warning = valid.clone();
+        warning.stderr = b"partial observation\n".to_vec();
+        assert!(verify_darwin_group_observation(Ok(warning), 42).is_err());
+        let mut excessive = valid;
+        excessive.stdout = vec![b' '; 1024 * 1024 + 1];
+        assert!(verify_darwin_group_observation(Ok(excessive), 42).is_err());
+    }
+
+    #[cfg(target_os = "macos")]
+    fn darwin_owned_shell(script: &str, deadline: Instant) -> OwnedChild {
+        let mut command = Command::new("/bin/sh");
+        command
+            .args(["-c", script])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .process_group(0);
+        OwnedChild::new(command.spawn().unwrap(), deadline)
+    }
+
+    #[cfg(target_os = "macos")]
+    fn darwin_observe_owned_exit(child: &mut OwnedChild, deadline: Instant) {
+        loop {
+            match child.confirm_owned_exit_without_reaping() {
+                Ok(()) => return,
+                Err(error) if error.kind() == io::ErrorKind::PermissionDenied => {
+                    assert!(Instant::now() < deadline, "owned child did not exit");
+                    thread::sleep(Duration::from_millis(2));
+                }
+                Err(error) => panic!("owned exit observation failed: {error}"),
+            }
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn darwin_native_zombie_group_is_verified_before_its_leader_is_reaped() {
+        let deadline = Instant::now() + Duration::from_secs(2);
+        let mut child = darwin_owned_shell("exit 0", deadline);
+        darwin_observe_owned_exit(&mut child, deadline);
+        inspect_darwin_zombie_group(child.child.id(), deadline).unwrap();
+        assert_eq!(
+            kill_process_group(child.pid, Signal::KILL),
+            Err(rustix::io::Errno::PERM)
+        );
+        child.signal_group().unwrap();
+        assert!(child.group_cleanup_complete);
+        assert!(child.wait_owned);
+        assert!(
+            waitid(
+                WaitId::Pid(child.pid),
+                WaitIdOptions::EXITED | WaitIdOptions::NOHANG | WaitIdOptions::NOWAIT,
+            )
+            .unwrap()
+            .is_some()
+        );
+        assert!(child.finish().unwrap().success());
+        assert!(!child.wait_owned);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn darwin_permission_fallback_refuses_a_live_owned_leader() {
+        let deadline = Instant::now() + Duration::from_secs(2);
+        let mut child = darwin_owned_shell("while :; do :; done", deadline);
+        assert!(child.verify_darwin_zombie_group().is_err());
+        assert!(!child.exit_observed);
+        assert!(!child.group_cleanup_complete);
+        assert!(child.wait_owned);
+        // This real owned live group still uses the ordinary signal path.
+        assert!(!child.finish().unwrap().success());
+        assert!(!child.wait_owned);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn darwin_owned_exit_recheck_refuses_a_lost_wait_identity() {
+        let deadline = Instant::now() + Duration::from_secs(2);
+        let mut child = darwin_owned_shell("exit 0", deadline);
+        child.child.wait().unwrap();
+        // Model a competing reaper with a real owned child. This performs only
+        // the NOWAIT lookup after reap, never a process-group signal.
+        let result = child.confirm_owned_exit_without_reaping();
+        let ownership_after_lookup = child.wait_owned;
+        // Guard the test's unwind path even if a future regression forgets to
+        // clear ownership; Drop must never signal this already-reaped PID.
+        child.wait_owned = false;
+        assert!(matches!(
+            result,
+            Err(ref error)
+                if error.raw_os_error() == Some(rustix::io::Errno::CHILD.raw_os_error())
+        ));
+        assert!(!ownership_after_lookup);
+    }
+
 }
