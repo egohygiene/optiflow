@@ -1,0 +1,163 @@
+# Copyright 2026 Ego Hygiene
+# SPDX-License-Identifier: MIT
+# Temporary operator-selected dependency source probe. Never merge to main.
+# The maintained workflow guards, artifact/cache policy and release paths are unchanged.
+name: Generate reviewed Optiflow dependency locks
+on: create
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: "2"
+  CARGO_NET_RETRY: "2"
+  CARGO_HTTP_TIMEOUT: "30"
+  OPTIFLOW_BASE_SHA: e009dba5a1b67b44ecb4f13e680de3d6179c3d7a
+jobs:
+  baseline-msrv:
+    if: ${{ github.repository == 'egohygiene/optiflow' && github.event.ref_type == 'branch' && github.event.ref == 'agent/optiflow-dependency-locks-20261206-e009dba5' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out exact reviewed baseline
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: e009dba5a1b67b44ecb4f13e680de3d6179c3d7a
+          persist-credentials: false
+      - name: Install the existing minimum supported Rust compiler
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: "1.89.0"
+      - name: Record exact source and baseline compiler result
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$OPTIFLOW_BASE_SHA" ]]
+          [[ -z "$(git status --porcelain)" ]]
+          rustc +1.89.0 --version
+          cargo +1.89.0 --version
+          uname -a
+          sha256sum Cargo.lock fuzz/Cargo.lock
+          cargo +1.89.0 update --workspace --locked
+          cargo +1.89.0 update --manifest-path fuzz/Cargo.toml --workspace --locked
+          cargo +1.89.0 check --all-targets --all-features --locked --jobs 2
+          [[ -z "$(git status --porcelain)" ]]
+          printf 'OPTIFLOW_BASELINE_MSRV_COMPLETE %s\n' "$OPTIFLOW_BASE_SHA"
+  generate-locks:
+    if: ${{ github.repository == 'egohygiene/optiflow' && github.event.ref_type == 'branch' && github.event.ref == 'agent/optiflow-dependency-locks-20261206-e009dba5' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out exact reviewed baseline
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: e009dba5a1b67b44ecb4f13e680de3d6179c3d7a
+          persist-credentials: false
+      - name: Install the existing minimum supported Rust compiler
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: "1.89.0"
+      - name: Prepare only the approved runtime constraints
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$OPTIFLOW_BASE_SHA" ]]
+          [[ -z "$(git status --porcelain)" ]]
+          rustc +1.89.0 --version
+          cargo +1.89.0 --version
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          path = Path("Cargo.toml")
+          source = path.read_text()
+          replacements = {
+              'jsonschema = { version = "0.60", default-features = false }':
+              'jsonschema = { version = "0.61", default-features = false }',
+              'rusqlite = { version = "=0.41.1", features = ["bundled"] }':
+              'rusqlite = { version = "=0.42.0", features = ["bundled"] }',
+          }
+          for before, after in replacements.items():
+              if source.count(before) != 1:
+                  raise SystemExit("unexpected runtime manifest baseline")
+              source = source.replace(before, after)
+          if source.count('proptest = "=1.11.0"') != 1:
+              raise SystemExit("runtime phase must retain the old Proptest graph")
+          path.write_text(source)
+          PYTHON
+          cat >"$RUNNER_TEMP/optiflow-lock-snapshot.py" <<'PYTHON'
+          import base64
+          import hashlib
+          import json
+          from pathlib import Path
+          import subprocess
+          import sys
+          import textwrap
+          
+          stage = sys.argv[1]
+          expected = {"jsonschema": "0.61.2", "rusqlite": "0.42.0", "uuid": "1.29.2", "crc32fast": "1.5.5"}
+          for manifest, suffix in [("Cargo.toml", "root"), ("fuzz/Cargo.toml", "fuzz")]:
+              metadata = json.loads(subprocess.check_output(
+                  ["cargo", "+1.89.0", "metadata", "--manifest-path", manifest,
+                   "--locked", "--all-features", "--format-version", "1"], text=True))
+              selected = {}
+              for name, version in expected.items():
+                  found = sorted({item["version"] for item in metadata["packages"] if item["name"] == name})
+                  if found != [version]:
+                      raise SystemExit(f"{stage} {manifest}: unexpected {name} versions {found}")
+                  selected[name] = found
+              proptest = sorted({item["version"] for item in metadata["packages"] if item["name"] == "proptest"})
+              wanted = ["1.11.0" if stage == "runtime" else "1.12.0"] if suffix == "root" else []
+              if proptest != wanted:
+                  raise SystemExit(f"{stage} {manifest}: unexpected proptest versions {proptest}")
+              selected["proptest"] = proptest
+              print("OPTIFLOW_RESOLVED_GRAPH " + json.dumps({"stage": stage, "manifest": manifest, "selected": selected}, sort_keys=True))
+          allowed = {"Cargo.toml", "Cargo.lock", "fuzz/Cargo.lock", "tests/fixtures/filesystem/index.json"}
+          changed = set(subprocess.check_output(["git", "diff", "--name-only"], text=True).splitlines())
+          if not changed <= allowed:
+              raise SystemExit("unexpected source changes: " + repr(changed - allowed))
+          index = json.loads(Path("tests/fixtures/filesystem/index.json").read_text())
+          if index["cargo_lock_sha256"] != hashlib.sha256(Path("Cargo.lock").read_bytes()).hexdigest():
+              raise SystemExit("corpus lock binding does not match actual generated root lock")
+          for name in sorted(allowed):
+              data = Path(name).read_bytes()
+              if not data or len(data) > 524288:
+                  raise SystemExit("snapshot is missing or exceeds 512 KiB: " + name)
+              blob = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+              receipt = {"stage": stage, "path": name, "bytes": len(data),
+                         "sha256": hashlib.sha256(data).hexdigest(), "git_blob_sha1": blob}
+              print("OPTIFLOW_SNAPSHOT_BEGIN " + json.dumps(receipt, sort_keys=True), flush=True)
+              for line in textwrap.wrap(base64.b64encode(data).decode("ascii"), 120):
+                  print(line)
+              print("OPTIFLOW_SNAPSHOT_END", flush=True)
+          print("OPTIFLOW_STAGE_COMPLETE " + stage, flush=True)
+          PYTHON
+      - name: Generate both runtime locks with actual Cargo
+        shell: bash
+        run: |
+          set -euo pipefail
+          for manifest in Cargo.toml fuzz/Cargo.toml; do
+            cargo +1.89.0 update --manifest-path "$manifest" -p jsonschema --precise 0.61.2
+            cargo +1.89.0 update --manifest-path "$manifest" -p rusqlite --precise 0.42.0
+            cargo +1.89.0 update --manifest-path "$manifest" -p uuid --precise 1.29.2
+            cargo +1.89.0 update --manifest-path "$manifest" -p crc32fast --precise 1.5.5
+          done
+          cargo +1.89.0 update --workspace --locked
+          cargo +1.89.0 update --manifest-path fuzz/Cargo.toml --workspace --locked
+          python3 scripts/update-filesystem-corpus-lock.py --write
+          python3 "$RUNNER_TEMP/optiflow-lock-snapshot.py" runtime
+      - name: Select Proptest separately and generate its actual graph
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          path = Path("Cargo.toml")
+          source = path.read_text()
+          before = 'proptest = "=1.11.0"'
+          after = 'proptest = "=1.12.0"'
+          if source.count(before) != 1:
+              raise SystemExit("unexpected Proptest baseline")
+          path.write_text(source.replace(before, after))
+          PYTHON
+          cargo +1.89.0 update --manifest-path Cargo.toml -p proptest --precise 1.12.0
+          cargo +1.89.0 update --workspace --locked
+          cargo +1.89.0 update --manifest-path fuzz/Cargo.toml --workspace --locked
+          python3 scripts/update-filesystem-corpus-lock.py --write
+          python3 "$RUNNER_TEMP/optiflow-lock-snapshot.py" proptest
