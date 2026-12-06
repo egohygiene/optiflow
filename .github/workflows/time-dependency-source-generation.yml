@@ -1,0 +1,97 @@
+# Copyright 2026 Ego Hygiene
+# SPDX-License-Identifier: MIT
+# Temporary actual Cargo source generation only; never merge.
+name: Generate Time and approved dependency lock graphs
+on: create
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+env:
+  CARGO_BUILD_JOBS: "2"
+  CARGO_NET_RETRY: "2"
+  CARGO_HTTP_TIMEOUT: "30"
+  PYTHONDONTWRITEBYTECODE: "1"
+jobs:
+  generate:
+    if: ${{ github.repository == 'egohygiene/optiflow' && github.event.ref_type == 'branch' && github.event.ref == 'agent/optiflow-time-dependency-locks-20261206-74cc5716' && github.ref == 'refs/heads/agent/optiflow-time-dependency-locks-20261206-74cc5716' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out exact reviewed Time source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 74cc571611397c1fd83d872222b637517d2dea53
+          persist-credentials: false
+      - name: Install existing Rust minimum
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: "1.89.0"
+      - name: Generate both graphs and emit authenticated Git source identities
+        run: |
+          python3 -I - <<'PY'
+          import base64
+          import hashlib
+          import json
+          from pathlib import Path
+          import subprocess
+          import textwrap
+          
+          expected = "74cc571611397c1fd83d872222b637517d2dea53"
+          assert subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() == expected
+          assert not subprocess.check_output(["git", "status", "--porcelain"], text=True).strip()
+          manifest_path = Path("Cargo.toml")
+          original_manifest = manifest_path.read_text()
+          source = original_manifest
+          for before, after in {
+              'jsonschema = { version = "0.60", default-features = false }': 'jsonschema = { version = "0.61", default-features = false }',
+              'rusqlite = { version = "=0.41.1", features = ["bundled"] }': 'rusqlite = { version = "=0.42.0", features = ["bundled"] }',
+              'proptest = "=1.11.0"': 'proptest = "=1.12.0"',
+          }.items():
+              assert source.count(before) == 1, before
+              source = source.replace(before, after)
+          assert 'time = { version = "=0.3.55", default-features = false, features = ["std", "formatting", "parsing"] }' in source
+          manifest_path.write_text(source)
+          index_path = Path("tests/fixtures/filesystem/index.json")
+          original_index = json.loads(index_path.read_bytes())
+          adapter = Path("src/timestamp.rs").read_bytes()
+          assert hashlib.sha1(b"blob " + str(len(adapter)).encode() + b"\0" + adapter).hexdigest() == "43d7e9ee9a1bf53a1184852b28777b74b82edec5"
+          selected = {"jsonschema": "0.61.2", "rusqlite": "0.42.0", "uuid": "1.29.2", "crc32fast": "1.5.5"}
+          for manifest in ["Cargo.toml", "fuzz/Cargo.toml"]:
+              for name, version in selected.items():
+                  subprocess.run(["cargo", "+1.89.0", "update", "--manifest-path", manifest, "-p", name, "--precise", version], check=True)
+          subprocess.run(["cargo", "+1.89.0", "update", "--manifest-path", "Cargo.toml", "-p", "proptest", "--precise", "1.12.0"], check=True)
+          for manifest in ["Cargo.toml", "fuzz/Cargo.toml"]:
+              subprocess.run(["cargo", "+1.89.0", "update", "--manifest-path", manifest, "--workspace", "--locked"], check=True)
+              metadata = json.loads(subprocess.check_output(["cargo", "+1.89.0", "metadata", "--manifest-path", manifest, "--locked", "--all-features", "--format-version", "1"], text=True))
+              for name, version in dict(selected, time="0.3.55").items():
+                  actual = sorted({item["version"] for item in metadata["packages"] if item["name"] == name})
+                  assert actual == [version], (manifest, name, actual)
+              proptest = sorted({item["version"] for item in metadata["packages"] if item["name"] == "proptest"})
+              assert proptest == (["1.12.0"] if manifest == "Cargo.toml" else []), (manifest, proptest)
+              assert not any(item["name"] == "chrono" for item in metadata["packages"])
+              print("OPTIFLOW_TIME_DEPENDENCY_GRAPH", manifest, json.dumps(dict(selected, time="0.3.55", proptest=proptest)), flush=True)
+          subprocess.run(["python3", "-B", "scripts/update-filesystem-corpus-lock.py", "--write"], check=True)
+          subprocess.run(["python3", "-B", "scripts/filesystem-corpus.py", "--check"], check=True)
+          generated_index = json.loads(index_path.read_bytes())
+          assert {k:v for k,v in original_index.items() if k != "cargo_lock_sha256"} == {k:v for k,v in generated_index.items() if k != "cargo_lock_sha256"}
+          assert generated_index["cargo_lock_sha256"] == hashlib.sha256(Path("Cargo.lock").read_bytes()).hexdigest()
+          assert Path("src/timestamp.rs").read_bytes() == adapter
+          allowed = {"Cargo.toml", "Cargo.lock", "fuzz/Cargo.lock", str(index_path)}
+          changed = set(subprocess.check_output(["git", "diff", "--name-only"], text=True).splitlines())
+          assert changed <= allowed, changed
+          for name in sorted(allowed):
+              path = Path(name)
+              assert path.is_file() and not path.is_symlink()
+              content = path.read_bytes()
+              assert 0 < len(content) <= 524288
+              identity = hashlib.sha1(b"blob " + str(len(content)).encode() + b"\0" + content).hexdigest()
+              receipt = {"stage": "time-dependencies", "path": name, "bytes": len(content), "sha256": hashlib.sha256(content).hexdigest(), "git_blob_sha1": identity}
+              print("OPTIFLOW_SNAPSHOT_BEGIN " + json.dumps(receipt, sort_keys=True), flush=True)
+              for line in textwrap.wrap(base64.b64encode(content).decode(), 120):
+                  print(line)
+              print("OPTIFLOW_SNAPSHOT_END", flush=True)
+          print("OPTIFLOW_TIME_DEPENDENCY_GENERATION_COMPLETE", expected, flush=True)
+          print("Source generation only; final combined product qualification remains required.", flush=True)
+          PY
