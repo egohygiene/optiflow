@@ -46,12 +46,23 @@ confirmed Darwin 25.6 arm64 behavior: an owned unreaped zombie-only group
 returns EPERM; an exited leader with a live descendant and a live control
 still signal successfully.
 
-The macOS-only fallback keeps the owned leader unreaped, confirms its exit
-with fresh NOWAIT observations before and after a bounded fixed /bin/ps
-snapshot, and requires that leader plus every matching group member to be a
-recognized zombie. It uses the existing legacy subprocess backend to avoid
-recursive cleanup, clears inherited environment, fixes locale/cwd/argv, and
-caps observation by both two seconds and the original remaining deadline.
+[Repeated native diagnosis 47647427756](https://github.com/egohygiene/optiflow/actions/runs/47647427756)
+retained 16 failures in 128 exact stdout-overflow controls: capture detected
+the expected 17-byte limit and 18th byte, but Darwin denied the group signal
+before NOWAIT could observe the exiting leader. These failures exposed an exit
+visibility transition; the capture limit and expected error remain unchanged.
+
+Only an actual macOS group-signal EPERM starts a bounded non-reaping exit poll.
+Raw pending/interrupt observations may retry; lost ownership and other errors
+refuse immediately. The first fallback stores one deadline capped by two
+seconds and the original deadline. Retries, snapshot observation, finish and
+Drop share that allowance. Late exit observations cannot start a snapshot.
+
+After the poll, fresh NOWAIT observations bracket a bounded fixed /bin/ps
+snapshot, requiring the owned leader plus every matching group member to be a
+recognized zombie. Direct verification of a live leader still refuses
+immediately. The existing legacy subprocess backend avoids recursive cleanup;
+inherited environment is cleared and locale/cwd/argv are fixed.
 
 EPERM alone is never success. Missing, contradictory, live, unknown,
 malformed, truncated, timed-out, diagnostic or nonzero observations and lost
