@@ -7,10 +7,11 @@ use crate::video_io::BoundedFileObservation;
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::ffi::OsString;
-use std::fs::{self, File};
-use std::io::Read;
+use std::fs;
 #[cfg(target_os = "linux")]
-use std::io::Write;
+use std::fs::File;
+#[cfg(target_os = "linux")]
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -390,6 +391,7 @@ pub(crate) fn check_receipt(value: &SandboxReceipt, memory: u64, scratch: u64) -
     Ok(())
 }
 
+#[cfg(target_os = "linux")]
 fn bounded_text(path: &Path) -> Result<String> {
     let mut text = String::new();
     File::open(path)?.take(65_537).read_to_string(&mut text)?;

@@ -81,7 +81,9 @@ impl PreviewRequest {
 }
 pub fn preview(request: &PreviewRequest, cancel: impl Fn() -> bool) -> Result<Preview> {
     request.validate()?;
+    #[cfg(target_os = "linux")]
     let budget = BatchBudget::new(request.batch.elapsed_ms)?;
+    #[cfg(target_os = "linux")]
     let scope = Discovery {
         source_root: request.source_root.clone(),
         batch: request.batch.clone(),
@@ -95,7 +97,7 @@ pub fn preview(request: &PreviewRequest, cancel: impl Fn() -> bool) -> Result<Pr
     let inventory = native::discover(&scope, &budget, &cancel)?;
     #[cfg(not(target_os = "linux"))]
     {
-        let _ = (scope, budget, cancel);
+        let _ = cancel;
         anyhow::bail!(
             "video preview uses the existing Linux discovery owner; this host remains unsupported"
         );

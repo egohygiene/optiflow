@@ -4,17 +4,21 @@ use crate::domain::{EvidenceDigest, NativePath};
 use crate::video_candidate::{RequestedLimits, VideoOperation};
 pub use crate::video_io::FileSnapshot;
 use crate::video_production::{VideoProductionOutcome, VideoProductionRequest};
-use anyhow::{Context, Result, ensure};
+#[cfg(target_os = "linux")]
+use anyhow::Context;
+use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
-use std::{
-    path::{Path, PathBuf},
-    time::{Duration, Instant},
-};
+use std::path::{Path, PathBuf};
+#[cfg(target_os = "linux")]
+use std::time::{Duration, Instant};
+#[cfg(target_os = "linux")]
 const JOURNAL_BYTES: usize = 16_777_216;
 use crate::video_profile::Profile;
+#[cfg(target_os = "linux")]
 const INVENTORY_BYTES: usize = 4_194_304;
 mod preview;
 pub use preview::{Preview, PreviewProfile, PreviewRequest, preview, profiles};
+#[cfg(target_os = "linux")]
 struct Discovery {
     source_root: PathBuf,
     batch: FolderLimits,
@@ -24,6 +28,7 @@ struct Discovery {
     request_fingerprint: EvidenceDigest,
     inventory_schema: String,
 }
+#[cfg(target_os = "linux")]
 impl Discovery {
     fn for_run(request: &VideoFolderRequest) -> Result<Self> {
         Ok(Self {
@@ -45,6 +50,7 @@ pub(crate) fn discover_mp4(
     fingerprint: EvidenceDigest,
     cancel: &impl Fn() -> bool,
 ) -> Result<FolderInventory> {
+    #[cfg(target_os = "linux")]
     let scope = Discovery {
         source_root: root.into(),
         batch: batch.clone(),
@@ -54,6 +60,7 @@ pub(crate) fn discover_mp4(
         request_fingerprint: fingerprint,
         inventory_schema: "optiflow.mp4-folder-inventory.v1".into(),
     };
+    #[cfg(target_os = "linux")]
     let budget = BatchBudget::new(batch.elapsed_ms)?;
     #[cfg(target_os = "linux")]
     {
@@ -61,7 +68,7 @@ pub(crate) fn discover_mp4(
     }
     #[cfg(not(target_os = "linux"))]
     {
-        let _ = (scope, budget, cancel);
+        let _ = (root, batch, recursive, input_bytes, fingerprint, cancel);
         anyhow::bail!("MP4 folder discovery requires the existing Linux owner")
     }
 }
@@ -136,6 +143,7 @@ impl VideoFolderRequest {
             crate::contracts::Contract::VideoFolderProtocolV2
         })
     }
+    #[cfg(target_os = "linux")]
     fn document_schema(&self, kind: &str) -> Result<String> {
         Ok(format!(
             "optiflow.video-folder-{kind}.v{}",
@@ -146,6 +154,7 @@ impl VideoFolderRequest {
             }
         ))
     }
+    #[cfg(target_os = "linux")]
     fn overhead(&self) -> Result<u64> {
         Ok(self.profile()?.publication_overhead())
     }
@@ -271,6 +280,7 @@ pub struct FolderCounts {
     pub skipped_entries: u64,
     pub failed_files: u64,
 }
+#[cfg(target_os = "linux")]
 fn counts(inventory: &FolderInventory, records: &[FolderRecord]) -> FolderCounts {
     FolderCounts {
         inspected_files: inventory
@@ -331,6 +341,7 @@ pub struct FolderRecovery {
     pub replay_authority: bool,
     pub source_freshness: String,
 }
+#[cfg(target_os = "linux")]
 fn digest<T: Serialize>(value: &T) -> Result<EvidenceDigest> {
     Ok(EvidenceDigest {
         algorithm: "blake3-256".into(),
@@ -339,10 +350,12 @@ fn digest<T: Serialize>(value: &T) -> Result<EvidenceDigest> {
             .to_string(),
     })
 }
+#[cfg(target_os = "linux")]
 struct BatchBudget {
     started: Instant,
     deadline: Instant,
 }
+#[cfg(target_os = "linux")]
 impl BatchBudget {
     fn new(ms: u64) -> Result<Self> {
         let started = Instant::now();
@@ -375,6 +388,7 @@ pub fn discover(
     cancel: impl Fn() -> bool,
 ) -> Result<FolderInventory> {
     request.validate()?;
+    #[cfg(target_os = "linux")]
     let budget = BatchBudget::new(request.batch.elapsed_ms)?;
     #[cfg(target_os = "linux")]
     {
@@ -382,12 +396,13 @@ pub fn discover(
     }
     #[cfg(not(target_os = "linux"))]
     {
-        let _ = (budget, cancel);
+        let _ = cancel;
         anyhow::bail!("video folder lane currently requires Linux");
     }
 }
 pub fn run(request: &VideoFolderRequest, cancel: impl Fn() -> bool) -> Result<FolderReport> {
     request.validate()?;
+    #[cfg(target_os = "linux")]
     let budget = BatchBudget::new(request.batch.elapsed_ms)?;
     #[cfg(target_os = "linux")]
     {
@@ -395,7 +410,7 @@ pub fn run(request: &VideoFolderRequest, cancel: impl Fn() -> bool) -> Result<Fo
     }
     #[cfg(not(target_os = "linux"))]
     {
-        let _ = (budget, cancel);
+        let _ = cancel;
         anyhow::bail!("video folder lane currently requires Linux");
     }
 }
@@ -403,6 +418,7 @@ pub fn run(request: &VideoFolderRequest, cancel: impl Fn() -> bool) -> Result<Fo
 /// reconciliation. An uncertain start or failed publication is never replayed.
 pub fn resume(request: &VideoFolderRequest, cancel: impl Fn() -> bool) -> Result<FolderReport> {
     request.validate()?;
+    #[cfg(target_os = "linux")]
     let budget = BatchBudget::new(request.batch.elapsed_ms)?;
     #[cfg(target_os = "linux")]
     {
@@ -410,7 +426,7 @@ pub fn resume(request: &VideoFolderRequest, cancel: impl Fn() -> bool) -> Result
     }
     #[cfg(not(target_os = "linux"))]
     {
-        let _ = (budget, cancel);
+        let _ = cancel;
         anyhow::bail!("video folder continuation currently requires Linux");
     }
 }

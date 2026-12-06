@@ -54,14 +54,16 @@ fn encode(bytes: &[u8]) -> String {
 }
 fn decode(text: &str) -> Result<Vec<u8>> {
     ensure!(
-        text.len() % 2 == 0
+        text.len().is_multiple_of(2)
             && text
                 .bytes()
                 .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)),
         "canonical property hex required"
     );
     text.as_bytes()
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .map(|v| Ok(u8::from_str_radix(std::str::from_utf8(v)?, 16)?))
         .collect()
 }

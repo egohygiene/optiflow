@@ -35,6 +35,7 @@ pub struct Report {
 fn name(prefix: &str, index: u64) -> String {
     format!("{prefix}-{index:06}.json")
 }
+#[cfg(target_os = "linux")]
 fn write<T: Serialize>(
     request: &Request,
     root: &std::fs::File,
@@ -191,6 +192,7 @@ fn read<T: serde::de::DeserializeOwned>(root: &std::fs::File, name: &str) -> Res
         root, name, 4_194_304,
     )?)?)
 }
+#[cfg(target_os = "linux")]
 fn empty(path: &Path) -> Result<()> {
     ensure!(
         std::fs::read_dir(path)?.next().is_none(),
@@ -210,6 +212,7 @@ fn source_now(expected: &FileBinding, maximum: u64, signals: &SignalState) -> Re
     );
     Ok(())
 }
+#[cfg(target_os = "linux")]
 fn provider(request: &Request, signals: &SignalState) -> Result<FileBinding> {
     diag(fs::snapshot(&request.oxipng, signals, 67_108_864))
 }
