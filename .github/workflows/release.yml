@@ -99,8 +99,8 @@ jobs:
           python-version: "3.12"
 
       - name: Install pinned Cosign for previous-release verification
-        # sigstore/cosign-installer v4.1.2
-        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532
+        # sigstore/cosign-installer v4.1.4; installs Cosign v3.0.6.
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab
         with:
           cosign-release: "v3.0.6"
 
@@ -202,8 +202,8 @@ jobs:
             --created-at "${created_at}"
 
       - name: Install pinned Cosign
-        # sigstore/cosign-installer v4.1.2; installs Cosign v3.0.6.
-        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532
+        # sigstore/cosign-installer v4.1.4; installs Cosign v3.0.6.
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab
         with:
           cosign-release: "v3.0.6"
 
