@@ -125,8 +125,9 @@ impl SandboxSession {
                     .context("missing user runtime directory")?,
             )?
             .uid();
+            let expected_bus = format!("/run/user/{owner}/bus");
             ensure!(
-                policy.user_bus == format!("/run/user/{owner}/bus"),
+                policy.user_bus.as_path() == Path::new(&expected_bus),
                 "only the explicit local user bus is supported"
             );
         }

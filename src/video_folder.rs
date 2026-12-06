@@ -1662,7 +1662,7 @@ mod tests {
             inventory
                 .entries
                 .iter()
-                .any(|e| e.relative_path.to_path_buf() == *"z"
+                .any(|e| e.relative_path.to_path_buf() == Path::new("z")
                     && e.reason == "batch_input_read_byte_limit")
         );
     }
