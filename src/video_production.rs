@@ -1,6 +1,6 @@
 //! Source-preserving stream-copy candidate coordinator for the closed subset.
 //! All native calls require the selected Linux guard. No replacement/disposal.
-use crate::adapters::video::{CaptureLimits, VideoProviders};
+use crate::adapters::video::{CaptureLimits, SelectedExecutables, VideoProviders};
 use crate::domain::{EvidenceDigest, NativePath};
 use crate::video_budget::OperationBudget;
 use crate::video_candidate::{
@@ -211,8 +211,10 @@ pub fn produce(
         )?
     } else {
         VideoProviders::lock_enforced_profile(
-            &request.ffmpeg,
-            &request.ffprobe,
+            SelectedExecutables {
+                ffmpeg: &request.ffmpeg,
+                ffprobe: &request.ffprobe,
+            },
             &request.private_workdir,
             limits,
             budget,

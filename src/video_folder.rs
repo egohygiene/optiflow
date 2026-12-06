@@ -942,28 +942,42 @@ mod native {
             &inventory,
             budget,
             cancel,
-            &journal,
-            &store,
-            &source_root,
-            report,
-            Vec::new(),
-            &[],
-            "report.json",
+            AdvanceState {
+                journal: &journal,
+                store: &store,
+                source_root: &source_root,
+                report,
+                known: Vec::new(),
+                prior: &[],
+                report_name: "report.json",
+            },
         )
+    }
+    struct AdvanceState<'a> {
+        journal: &'a File,
+        store: &'a File,
+        source_root: &'a File,
+        report: FolderReport,
+        known: Vec<String>,
+        prior: &'a [FolderRecord],
+        report_name: &'a str,
     }
     fn advance(
         request: &VideoFolderRequest,
         inventory: &FolderInventory,
         budget: &BatchBudget,
         cancel: &impl Fn() -> bool,
-        journal: &File,
-        store: &File,
-        source_root: &File,
-        mut report: FolderReport,
-        mut known: Vec<String>,
-        prior: &[FolderRecord],
-        report_name: &str,
+        state: AdvanceState<'_>,
     ) -> Result<FolderReport> {
+        let AdvanceState {
+            journal,
+            store,
+            source_root,
+            mut report,
+            mut known,
+            prior,
+            report_name,
+        } = state;
         for (index, entry) in inventory.entries.iter().enumerate() {
             if let Some(record) = prior.iter().find(|r| r.index == index as u64) {
                 report.records.push(record.clone());
@@ -1501,13 +1515,15 @@ mod native {
             &inventory,
             budget,
             cancel,
-            &journal,
-            &store,
-            &source_root,
-            report,
-            known,
-            &recovery.recorded_results,
-            &format!("report-{sequence:04}.json"),
+            AdvanceState {
+                journal: &journal,
+                store: &store,
+                source_root: &source_root,
+                report,
+                known,
+                prior: &recovery.recorded_results,
+                report_name: &format!("report-{sequence:04}.json"),
+            },
         )
     }
 }

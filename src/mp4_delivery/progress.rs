@@ -54,8 +54,10 @@ impl Statistics {
         self.dropped > 0 || self.sink_failures > 0
     }
 }
+type Callback<'a> = &'a dyn Fn(&Event) -> Result<()>;
+
 pub struct Observer<'a> {
-    callback: Option<&'a dyn Fn(&Event) -> Result<()>>,
+    callback: Option<Callback<'a>>,
     id: String,
     started: Instant,
     maximum_events: u64,
