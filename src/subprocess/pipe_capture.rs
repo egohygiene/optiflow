@@ -663,15 +663,18 @@ mod tests {
                 || false,
             )
             .unwrap_err();
-        assert!(matches!(
-            error,
-            SubprocessError::Truncated {
-                stream: OutputStream::Stdout,
-                limit_bytes: 17,
-                observed_bytes: 18,
-                ..
-            }
-        ));
+        assert!(
+            matches!(
+                &error,
+                SubprocessError::Truncated {
+                    stream: OutputStream::Stdout,
+                    limit_bytes: 17,
+                    observed_bytes: 18,
+                    ..
+                }
+            ),
+            "unexpected stdout-overflow result: {error:?}"
+        );
     }
 
     #[test]
