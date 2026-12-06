@@ -13,7 +13,6 @@ use crate::outcome::DiagnosticCode as Code;
 use crate::signals::SignalState;
 
 #[cfg(target_os = "linux")]
-#[cfg(target_os = "linux")]
 use std::fs::File;
 #[cfg(target_os = "linux")]
 use std::os::unix::fs::MetadataExt;

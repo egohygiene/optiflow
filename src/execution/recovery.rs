@@ -13,7 +13,6 @@ use crate::filesystem::identity::FilesystemIdentity;
 use crate::outcome::DiagnosticCode as Code;
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
-#[cfg(any(target_os = "linux", target_os = "macos"))]
 use std::fs::File;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 use std::io::Read;

@@ -6,7 +6,6 @@ use std::fs::File;
 use std::io::{Read, Write};
 use std::path::Path;
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
 use serde::{Deserialize, Serialize};
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 use uuid::Uuid;
