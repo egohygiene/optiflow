@@ -55,7 +55,8 @@ caps observation by both two seconds and the original remaining deadline.
 
 EPERM alone is never success. Missing, contradictory, live, unknown,
 malformed, truncated, timed-out, diagnostic or nonzero observations and lost
-wait ownership fail closed. No signal is sent after reap. The snapshot is not
+wait ownership fail closed. Ownership is rechecked even when the observer fails;
+that check takes priority over the observation error. No signal is sent after reap. The snapshot is not
 an atomic OS sandbox or escaped-descendant proof. Portable negative controls
 and real native zombie/live/lost-ownership tests accompany the helper.
 
