@@ -1,0 +1,294 @@
+# Copyright 2026 Ego Hygiene
+# SPDX-License-Identifier: MIT
+# Temporary operator-selected qualification. Never merge this helper to main.
+# Fill the three placeholders from independently retained immutable source receipts.
+# Selected source checks only: no release, uploads, cache actions, fuzz workloads,
+# real operator media, Flow consumer acceptance or native hardware parity.
+name: Selected frozen runtime follow-on qualification
+on: create
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+env:
+  CARGO_BUILD_JOBS: "2"
+  CARGO_NET_RETRY: "2"
+  CARGO_HTTP_TIMEOUT: "30"
+  PYTHONDONTWRITEBYTECODE: "1"
+  OPTIFLOW_BASE_SHA: "3f1fe7d05fc86d215a651981e8abe41956c209e9"
+  OPTIFLOW_CANDIDATE_SHA: "c4b3c2c3db397049e41acecd1aba1f58cd87f57d"
+  OPTIFLOW_CANDIDATE_ROOT_LOCK_SHA256: "7dbc87e733cce65ea0315a72e77bce4a3ff98e76dd76f6a6bc541dd76d5231ed"
+  OPTIFLOW_CANDIDATE_FUZZ_LOCK_SHA256: "38a811e9d00a59e111a5016065aa8b410dca73ffbddd736e05fd101f30bb0362"
+  # Trusted verification code belongs to this reviewed temporary workflow,
+  # rather than either checked-out source. Placeholder values fail closed.
+  OPTIFLOW_VERIFY_CHECKOUT: |
+    import hashlib
+    import os
+    from pathlib import Path
+    import re
+    import subprocess
+
+    label = os.environ["OPTIFLOW_SOURCE_LABEL"]
+    prefix = {"candidate": "OPTIFLOW_CANDIDATE"}.get(label)
+    if prefix is None:
+        raise SystemExit("unsupported source label")
+    expected = os.environ[prefix + "_SHA"]
+    actual = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    if re.fullmatch(r"[0-9a-f]{40}", expected) is None or actual != expected:
+        raise SystemExit("checkout differs from the reviewed source")
+    for name, key in [("Cargo.lock", "_ROOT_LOCK_SHA256"), ("fuzz/Cargo.lock", "_FUZZ_LOCK_SHA256")]:
+        wanted = os.environ[prefix + key]
+        path = Path(name)
+        if re.fullmatch(r"[0-9a-f]{64}", wanted) is None:
+            raise SystemExit("missing reviewed lock digest: " + name)
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > 524288:
+            raise SystemExit("lock must be a bounded regular file: " + name)
+        actual_digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        if actual_digest != wanted:
+            raise SystemExit("checkout lock differs from reviewed Cargo output: " + name)
+        print("OPTIFLOW_CHECKED_LOCK", label, name, actual_digest, flush=True)
+    subprocess.run(["git", "diff", "--exit-code"], check=True)
+    subprocess.run(["git", "diff", "--cached", "--exit-code"], check=True)
+    print("OPTIFLOW_CHECKED_SOURCE", label, actual, flush=True)
+jobs:
+  selected-rust:
+    if: ${{ github.event_name == 'create' && github.repository == 'egohygiene/optiflow' && github.event.ref_type == 'branch' && github.event.ref == 'agent/optiflow-runtime-followon-qualification-20261206-c4b3c2c3' && github.ref == 'refs/heads/agent/optiflow-runtime-followon-qualification-20261206-c4b3c2c3' }}
+    name: Selected Rust (${{ matrix.label }}, ${{ matrix.source }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {source: candidate, label: linux-msrv, profile: msrv, os: ubuntu-latest, toolchain: "1.89.0"}
+          - {source: candidate, label: macos-msrv, profile: msrv, os: macos-latest, toolchain: "1.89.0"}
+          - {source: candidate, label: linux-stable, profile: stable, os: ubuntu-latest, toolchain: stable}
+          - {source: candidate, label: macos-stable, profile: stable, os: macos-latest, toolchain: stable}
+          - {source: candidate, label: linux-nightly-fuzz-check, profile: fuzz-check, os: ubuntu-latest, toolchain: nightly}
+    env:
+      OPTIFLOW_SOURCE_LABEL: ${{ matrix.source }}
+      RUSTUP_TOOLCHAIN: ${{ matrix.toolchain }}
+    steps:
+      - name: Check out the immutable reviewed source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.OPTIFLOW_CANDIDATE_SHA }}
+          persist-credentials: false
+      - name: Verify the source revision and both Cargo-generated locks
+        id: verify
+        run: python3 -I -c "$OPTIFLOW_VERIFY_CHECKOUT"
+      - name: Install the selected compiler
+        id: rust
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: ${{ matrix.toolchain }}
+          components: ${{ matrix.profile == 'stable' && 'clippy' || '' }}
+      - name: Record the selected platform and compiler
+        if: ${{ !cancelled() && steps.verify.outcome == 'success' && steps.rust.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          uname -a
+          rustc --version
+          cargo --version
+          printf '%s\n' "Selected source checks only; inspect each recorded command independently."
+      # Explicit status predicates collect independent failures after a prior
+      # check fails. No continue-on-error is used; the job remains failed.
+      - name: Check canonical root locked metadata at Rust 1.89
+        if: ${{ !cancelled() && steps.verify.outcome == 'success' && steps.rust.outcome == 'success' && matrix.profile == 'msrv' }}
+        run: cargo +1.89.0 update --workspace --locked
+      - name: Check canonical isolated fuzz locked metadata at Rust 1.89
+        if: ${{ !cancelled() && steps.verify.outcome == 'success' && steps.rust.outcome == 'success' && matrix.profile == 'msrv' }}
+        run: cargo +1.89.0 update --manifest-path fuzz/Cargo.toml --workspace --locked
+      - name: Check every root target and feature at Rust 1.89
+        if: ${{ !cancelled() && steps.verify.outcome == 'success' && steps.rust.outcome == 'success' && matrix.profile == 'msrv' }}
+        run: cargo +1.89.0 check --all-targets --all-features --locked --jobs 2
+      - name: Install the canonical formatter without changing the compiler lane
+        id: formatter
+        if: ${{ !cancelled() && steps.verify.outcome == 'success' && steps.rust.outcome == 'success' && matrix.profile == 'stable' }}
+        run: rustup toolchain install 1.85.0 --profile minimal --component rustfmt --no-self-update
+      - name: Check root formatting with canonical Rust 1.85
+        if: ${{ !cancelled() && steps.verify.outcome == 'success' && steps.rust.outcome == 'success' && matrix.profile == 'stable' && steps.formatter.outcome == 'success' }}
+        run: cargo +1.85.0 fmt --all -- --check
+      - name: Check isolated fuzz formatting with canonical Rust 1.85
+        if: ${{ !cancelled() && steps.verify.outcome == 'success' && steps.rust.outcome == 'success' && matrix.profile == 'stable' && steps.formatter.outcome == 'success' }}
+        run: cargo +1.85.0 fmt --manifest-path fuzz/Cargo.toml --all -- --check
+      - name: Run strict stable Clippy over all targets and features
+        if: ${{ !cancelled() && steps.verify.outcome == 'success' && steps.rust.outcome == 'success' && matrix.profile == 'stable' }}
+        run: cargo +stable clippy --locked --all-targets --all-features -- -D warnings
+      - name: Check native CRC public API against independent IEEE reference and verify tempfile resolution
+        if: ${{ !cancelled() && steps.verify.outcome == 'success' && steps.rust.outcome == 'success' && matrix.profile == 'stable' }}
+        run: |
+          python3 -I - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+          import sys
+          import tempfile
+          
+          repo = Path.cwd().resolve()
+          sources = json.loads("{\"Cargo.toml\":\"[package]\\nname = \\\"optiflow-crc32fast-qualification\\\"\\nversion = \\\"0.0.0\\\"\\nedition = \\\"2024\\\"\\nrust-version = \\\"1.89\\\"\\npublish = false\\n\\n[workspace]\\n\\n[dependencies]\\ncrc32fast = \\\"=1.5.6\\\"\\n\",\"src/main.rs\":\"//! External public-API qualification only; no private kernel coverage claim.\\nuse crc32fast::Hasher;\\n\\nconst LENGTHS: &[usize] = &[\\n    0, 1, 2, 3, 4, 7, 8, 9, 15, 16, 17, 31, 32, 33, 63, 64, 65, 127, 128, 129,\\n    255, 256, 257, 511, 512, 513, 1023, 1024, 1025, 2047, 2048, 2049, 4095, 4096,\\n    4097, 8191, 8192, 8193, 16383, 16384, 16385,\\n];\\nconst OFFSETS: &[usize] = &[0, 1, 2, 3, 7, 15];\\nconst CHUNK_SIZES: &[usize] = &[1, 3, 16, 63, 64, 65, 255, 256, 257, 4096];\\n\\nfn ieee_bitwise(bytes: &[u8]) -> u32 {\\n    let mut crc = u32::MAX;\\n    for &byte in bytes {\\n        crc ^= u32::from(byte);\\n        for _ in 0..8 {\\n            let mask = 0_u32.wrapping_sub(crc & 1);\\n            crc = (crc >> 1) ^ (0xedb8_8320 & mask);\\n        }\\n    }\\n    !crc\\n}\\n\\nfn payload(length: usize, pattern: u8) -> Vec<u8> {\\n    let mut state = 0x6d2b_79f5_u32;\\n    (0..length)\\n        .map(|_| match pattern {\\n            0 => 0,\\n            1 => u8::MAX,\\n            _ => {\\n                state ^= state << 13;\\n                state ^= state >> 17;\\n                state ^= state << 5;\\n                (state >> 24) as u8\\n            }\\n        })\\n        .collect()\\n}\\n\\nfn main() {\\n    assert_eq!(ieee_bitwise(b\\\"\\\"), 0);\\n    assert_eq!(ieee_bitwise(b\\\"123456789\\\"), 0xcbf4_3926);\\n    assert_eq!(crc32fast::hash(b\\\"\\\"), 0);\\n    assert_eq!(crc32fast::hash(b\\\"123456789\\\"), 0xcbf4_3926);\\n    let mut cases = 0_u64;\\n    let mut checks = 2_u64;\\n\\n    for &length in LENGTHS {\\n        for pattern in 0..3 {\\n            let input = payload(length, pattern);\\n            let expected = ieee_bitwise(&input);\\n            for &offset in OFFSETS {\\n                let mut storage = vec![0xa5; offset + length + 16];\\n                storage[offset..offset + length].copy_from_slice(&input);\\n                let bytes = &storage[offset..offset + length];\\n                assert_eq!(\\n                    crc32fast::hash(bytes), expected,\\n                    \\\"hash length={length} pattern={pattern} offset={offset}\\\"\\n                );\\n                checks += 1;\\n\\n                let mut splits = vec![0, length, length / 2, length.saturating_sub(1)];\\n                if length <= 33 {\\n                    splits.extend(0..=length);\\n                } else {\\n                    splits.extend(\\n                        [1, 7, 15, 16, 17, 63, 64, 65, 127, 128, 129, 255, 256, 257,\\n                         2047, 2048, 2049, 4095, 4096, 4097]\\n                            .into_iter()\\n                            .filter(|&split| split <= length),\\n                    );\\n                }\\n                splits.sort_unstable();\\n                splits.dedup();\\n                for split in splits {\\n                    let mut hasher = Hasher::new();\\n                    hasher.update(&bytes[..split]);\\n                    hasher.update(&[]);\\n                    hasher.update(&bytes[split..]);\\n                    assert_eq!(\\n                        hasher.finalize(), expected,\\n                        \\\"split length={length} pattern={pattern} offset={offset} split={split}\\\"\\n                    );\\n                    checks += 1;\\n                }\\n\\n                for &chunk_size in CHUNK_SIZES {\\n                    let mut hasher = Hasher::new();\\n                    for chunk in bytes.chunks(chunk_size) {\\n                        hasher.update(chunk);\\n                    }\\n                    assert_eq!(\\n                        hasher.finalize(), expected,\\n                        \\\"stream length={length} pattern={pattern} offset={offset} chunk={chunk_size}\\\"\\n                    );\\n                    checks += 1;\\n                }\\n                cases += 1;\\n            }\\n        }\\n    }\\n    println!(\\n        \\\"CRC_PUBLIC_API_PASS arch={} os={} cases={} checks={} max_input=16385\\\",\\n        std::env::consts::ARCH,\\n        std::env::consts::OS,\\n        cases,\\n        checks\\n    );\\n}\\n\",\"verify_crc_pins.py\":\"#!/usr/bin/env python3\\n\\\"\\\"\\\"Compare the candidate root/fuzz and isolated control CRC package pins.\\\"\\\"\\\"\\nimport pathlib\\nimport sys\\nimport tomllib\\n\\nEXPECTED = (\\n    \\\"1.5.6\\\",\\n    \\\"registry+https://github.com/rust-lang/crates.io-index\\\",\\n    \\\"fd9ae8fcb3ea71b0b26338b4ffb13006bb175de8fd07921089a906ce7e5e6945\\\",\\n)\\n\\ndef crc_pin(path):\\n    with pathlib.Path(path).open(\\\"rb\\\") as stream:\\n        raw = stream.read(4 * 1024 * 1024 + 1)\\n    if len(raw) > 4 * 1024 * 1024:\\n        raise SystemExit(\\\"Cargo.lock exceeds qualification byte bound\\\")\\n    document = tomllib.loads(raw.decode(\\\"utf-8\\\"))\\n    packages = [p for p in document.get(\\\"package\\\", []) if p.get(\\\"name\\\") == \\\"crc32fast\\\"]\\n    if len(packages) != 1:\\n        raise SystemExit(\\\"expected exactly one crc32fast package\\\")\\n    package = packages[0]\\n    pin = tuple(package.get(key) for key in (\\\"version\\\", \\\"source\\\", \\\"checksum\\\"))\\n    if pin != EXPECTED:\\n        raise SystemExit(\\\"CRC version/source/checksum does not match the frozen selection\\\")\\n    return pin\\n\\nif len(sys.argv) != 4:\\n    raise SystemExit(\\\"usage: verify_crc_pins.py ROOT_LOCK FUZZ_LOCK CONTROL_LOCK\\\")\\npins = [crc_pin(path) for path in sys.argv[1:]]\\nif any(pin != pins[0] for pin in pins[1:]):\\n    raise SystemExit(\\\"candidate and external CRC selections differ\\\")\\nprint(\\\"CRC_LOCK_PINS_PASS version=\\\" + EXPECTED[0] + \\\" checksum=\\\" + EXPECTED[2])\\n\"}")
+          identities = json.loads("{\"Cargo.toml\":\"876cf24e5f5b11c9b6ad3e3968a4299a2e11825b\",\"src/main.rs\":\"ffe8ed1e8a5e17f0be45db4d4009af747c602ddb\",\"verify_crc_pins.py\":\"5abaaf2f6212f235c127c360842234c9ec009777\"}")
+          for name, content in sources.items():
+              raw = content.encode()
+              identity = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+              assert identity == identities[name], name
+              print("OPTIFLOW_EXTERNAL_CRC_SOURCE", name, identity, hashlib.sha256(raw).hexdigest(), flush=True)
+          
+          for manifest in ["Cargo.toml", "fuzz/Cargo.toml"]:
+              metadata = json.loads(subprocess.check_output(["cargo", "+stable", "metadata", "--manifest-path", manifest, "--locked", "--all-features", "--format-version", "1"], text=True))
+              packages = {item["id"]: item for item in metadata["packages"]}
+              package = next(item for item in packages.values() if item["name"] == "tempfile")
+              assert package["version"] == "3.27.0"
+              declaration = next(item for item in package["dependencies"] if item["name"] == "getrandom")
+              assert declaration["req"].replace(" ", "") == ">=0.3.0,<0.5"
+              assert declaration["optional"] and not declaration["uses_default_features"]
+              node = next(item for item in metadata["resolve"]["nodes"] if item["id"] == package["id"])
+              assert "getrandom" in node["features"]
+              edges = [packages[item["pkg"]] for item in node["deps"] if item["name"] == "getrandom"]
+              assert len(edges) == 1 and edges[0]["version"] == "0.3.4"
+              print("OPTIFLOW_TEMPFILE_RESOLUTION", manifest, json.dumps({"tempfile": package["version"], "requirement": declaration["req"], "features": sorted(node["features"]), "getrandom": edges[0]["version"]}, sort_keys=True), flush=True)
+          
+          with tempfile.TemporaryDirectory(prefix="optiflow-independent-crc-", dir=os.environ["RUNNER_TEMP"]) as temporary:
+              project = Path(temporary).resolve()
+              assert not project.is_relative_to(repo)
+              for name, content in sources.items():
+                  path = project / name
+                  path.parent.mkdir(parents=True, exist_ok=True)
+                  path.write_bytes(content.encode())
+              environment = os.environ.copy()
+              environment["CARGO_TARGET_DIR"] = str(project / "target")
+              subprocess.run(["cargo", "+stable", "generate-lockfile"], cwd=project, env=environment, check=True)
+              pins = [sys.executable, "-I", str(project / "verify_crc_pins.py"), str(repo / "Cargo.lock"), str(repo / "fuzz/Cargo.lock"), str(project / "Cargo.lock")]
+              subprocess.run(pins, cwd=project, env=environment, check=True)
+              subprocess.run(["cargo", "+stable", "run", "--locked", "--release"], cwd=project, env=environment, check=True, timeout=120)
+              subprocess.run(pins, cwd=project, env=environment, check=True)
+              for name, content in sources.items():
+                  assert (project / name).read_bytes() == content.encode(), name
+          subprocess.run(["git", "diff", "--exit-code"], check=True)
+          print("OPTIFLOW_EXTERNAL_CRC_QUALIFICATION_COMPLETE", flush=True)
+          PY
+      - name: Run stable tests over all targets
+        if: ${{ !cancelled() && steps.verify.outcome == 'success' && steps.rust.outcome == 'success' && matrix.profile == 'stable' }}
+        run: cargo +stable test --locked --all-targets --no-fail-fast
+      - name: Check the deterministic PNG corpus
+        if: ${{ !cancelled() && steps.verify.outcome == 'success' && steps.rust.outcome == 'success' && matrix.profile == 'stable' && runner.os == 'Linux' }}
+        run: python3 -B scripts/png-corpus.py --check
+      - name: Run the existing bounded synthetic PR filesystem corpus
+        if: ${{ !cancelled() && steps.verify.outcome == 'success' && steps.rust.outcome == 'success' && matrix.profile == 'stable' && runner.os == 'Linux' }}
+        run: |
+          python3 -I - <<'PY'
+          from pathlib import Path
+          import subprocess
+          import sys
+          result = subprocess.run(["python3", "-B", "scripts/filesystem-corpus.py", "--check", "--tier", "pr"])
+          if result.returncode:
+              root = Path("target/adversarial-evidence/filesystem")
+              logs = sorted(root.glob("*/*.log"), key=lambda path: path.stat().st_mtime, reverse=True)
+              for path in logs[:3]:
+                  print("OPTIFLOW_BOUNDED_CORPUS_DIAGNOSTIC", path, flush=True)
+                  with path.open("rb") as stream:
+                      stream.seek(0, 2)
+                      stream.seek(max(0, stream.tell() - 20000))
+                      print(stream.read(20000).decode("utf-8", errors="replace"), flush=True)
+          sys.exit(result.returncode)
+          PY
+      - name: Run selected source-helper regressions
+        if: ${{ !cancelled() && steps.verify.outcome == 'success' && steps.rust.outcome == 'success' && matrix.profile == 'stable' && runner.os == 'Linux' }}
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest tests/test_filesystem_corpus.py tests/test_filesystem_corpus_bindings.py tests/test_filesystem_corpus_lock.py tests/test_png_folder_cli_observer.py tests/test_read_only_pilot.py tests/test_release_bundle.py tests/test_performance_baseline.py
+      - name: Run workflow-budget source regressions
+        if: ${{ !cancelled() && steps.verify.outcome == 'success' && steps.rust.outcome == 'success' && matrix.profile == 'stable' && runner.os == 'Linux' }}
+        run: python3 -B -m unittest discover --start-directory tests/ci_budget --pattern 'test_*.py'
+      - name: Check generated extension documentation and reference manifests
+        if: ${{ !cancelled() && steps.verify.outcome == 'success' && steps.rust.outcome == 'success' && matrix.profile == 'stable' && runner.os == 'Linux' }}
+        run: |
+          set -euo pipefail
+          python3 -B scripts/generate-extension-docs.py --check
+          temporary="$(mktemp -d "$RUNNER_TEMP/optiflow-reference-XXXXXX")"
+          trap 'rm -rf "$temporary"' EXIT
+          cargo +stable run --quiet --locked --example process_extension -- --print-manifest >"$temporary/inspector.json"
+          diff --unified examples/extensions/reference-inspector.manifest.json "$temporary/inspector.json"
+          cargo +stable run --quiet --locked --example embedded_roles -- --print-manifest >"$temporary/embedded.json"
+          diff --unified examples/extensions/reference-embedded-roles.manifest.json "$temporary/embedded.json"
+      - name: Check isolated fuzz compilation without executing fuzz workloads
+        if: ${{ !cancelled() && steps.verify.outcome == 'success' && steps.rust.outcome == 'success' && matrix.profile == 'fuzz-check' }}
+        run: cargo +nightly check --manifest-path fuzz/Cargo.toml --all-targets --all-features --locked --jobs 2
+      - name: Verify checked source and locks remain unchanged
+        if: ${{ !cancelled() && steps.verify.outcome == 'success' }}
+        run: python3 -I -c "$OPTIFLOW_VERIFY_CHECKOUT"
+
+  candidate-dependency-policy:
+    if: ${{ github.event_name == 'create' && github.repository == 'egohygiene/optiflow' && github.event.ref_type == 'branch' && github.event.ref == 'agent/optiflow-runtime-followon-qualification-20261206-c4b3c2c3' && github.ref == 'refs/heads/agent/optiflow-runtime-followon-qualification-20261206-c4b3c2c3' }}
+    name: Frozen runtime dependency policy (both manifests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OPTIFLOW_SOURCE_LABEL: candidate
+    steps:
+      - name: Check out the immutable reviewed candidate source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.OPTIFLOW_CANDIDATE_SHA }}
+          persist-credentials: false
+      - name: Verify source revision and both Cargo-generated locks
+        id: verify
+        run: python3 -I -c "$OPTIFLOW_VERIFY_CHECKOUT"
+      - name: Enforce selected root dependency policy with all-dependency advisory scope
+        if: ${{ !cancelled() && steps.verify.outcome == 'success' }}
+        # Approved v2.1.5 installs cargo-deny 0.22.2. The reviewed deny.toml
+        # explicitly preserves all-dependency unmaintained-advisory scope.
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa
+        env:
+          RUSTUP_TOOLCHAIN: "1.89.0"
+        with:
+          rust-version: "1.89.0"
+          command: check advisories bans licenses sources
+          arguments: "--all-features"
+          manifest-path: Cargo.toml
+      - name: Enforce selected isolated fuzz dependency policy with all-dependency advisory scope
+        if: ${{ !cancelled() && steps.verify.outcome == 'success' }}
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa
+        env:
+          RUSTUP_TOOLCHAIN: "1.89.0"
+        with:
+          rust-version: "1.89.0"
+          command: check advisories bans licenses sources
+          arguments: "--all-features"
+          manifest-path: fuzz/Cargo.toml
+      - name: Verify policy checks did not change source or locks
+        if: ${{ !cancelled() && steps.verify.outcome == 'success' }}
+        run: python3 -I -c "$OPTIFLOW_VERIFY_CHECKOUT"
+
+  candidate-dependency-review:
+    if: ${{ github.event_name == 'create' && github.repository == 'egohygiene/optiflow' && github.event.ref_type == 'branch' && github.event.ref == 'agent/optiflow-runtime-followon-qualification-20261206-c4b3c2c3' && github.ref == 'refs/heads/agent/optiflow-runtime-followon-qualification-20261206-c4b3c2c3' }}
+    name: Frozen runtime dependencies versus qualified baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OPTIFLOW_SOURCE_LABEL: candidate
+    steps:
+      - name: Check out the immutable reviewed candidate source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.OPTIFLOW_CANDIDATE_SHA }}
+          persist-credentials: false
+      - name: Verify source revision and both Cargo-generated locks
+        id: verify
+        run: python3 -I -c "$OPTIFLOW_VERIFY_CHECKOUT"
+      - name: Review the exact immutable comparison without PR comments
+        if: ${{ !cancelled() && steps.verify.outcome == 'success' }}
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec
+        with:
+          base-ref: ${{ env.OPTIFLOW_BASE_SHA }}
+          head-ref: ${{ env.OPTIFLOW_CANDIDATE_SHA }}
+          fail-on-severity: high
+          fail-on-scopes: runtime,development
+          warn-only: "false"
+          comment-summary-in-pr: "never"
+      - name: Verify dependency review did not change source or locks
+        if: ${{ !cancelled() && steps.verify.outcome == 'success' }}
+        run: python3 -I -c "$OPTIFLOW_VERIFY_CHECKOUT"
