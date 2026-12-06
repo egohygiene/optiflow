@@ -901,7 +901,9 @@ mod tests {
             first
         );
         assert_eq!(
-            darwin_group_inspection_limits(first, later).unwrap().timeout,
+            darwin_group_inspection_limits(first, later)
+                .unwrap()
+                .timeout,
             Duration::from_millis(1925)
         );
         assert!(darwin_group_cleanup_deadline(original, Some(first), first).is_err());
@@ -1218,7 +1220,10 @@ mod tests {
         // never let assertion unwinding signal the controlled reaped identity.
         child.wait_owned = false;
         let result = attempt.expect("failed polling unexpectedly panicked");
-        assert!(reaped.get(), "the controlled final pause did not reap its leader");
+        assert!(
+            reaped.get(),
+            "the controlled final pause did not reap its leader"
+        );
         assert!(matches!(
             result,
             Err(ref error)
