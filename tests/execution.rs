@@ -630,8 +630,19 @@ fn newer_state_schema_is_not_modified_or_opened_for_execution() {
     let p = f.plan();
     let _store = optiflow::state::StateStore::open(&f.state).unwrap();
     let connection = rusqlite::Connection::open(f.state.join("state.sqlite3")).unwrap();
+    let current_version: i64 = connection
+        .query_row("SELECT MAX(version) FROM schema_migrations", [], |row| {
+            row.get(0)
+        })
+        .unwrap();
+    let future_version = current_version
+        .checked_add(1)
+        .expect("future migration version must be representable");
     connection
-        .execute("INSERT INTO schema_migrations VALUES (10,'future')", [])
+        .execute(
+            "INSERT INTO schema_migrations VALUES (?1,'future')",
+            [future_version],
+        )
         .unwrap();
     drop(connection);
     let before = fs::read(f.state.join("state.sqlite3")).unwrap();

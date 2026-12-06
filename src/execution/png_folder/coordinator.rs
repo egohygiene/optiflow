@@ -1,13 +1,11 @@
 //! One-file coordinator source. No public mutation before native qualification.
-use super::super::{
-    journal::Journal,
-    replacement::{
-        self,
-        transaction::{self, ReplacementEvent},
-    },
-};
+#[cfg(target_os = "linux")]
+use super::super::journal::Journal;
+use super::super::replacement::{self, transaction};
 use super::*;
-use crate::{candidate_artifact as artifact, png_production};
+use crate::candidate_artifact as artifact;
+#[cfg(target_os = "linux")]
+use crate::png_production;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ItemResult {
@@ -37,6 +35,7 @@ pub struct Report {
 fn name(prefix: &str, index: u64) -> String {
     format!("{prefix}-{index:06}.json")
 }
+#[cfg(target_os = "linux")]
 fn write<T: Serialize>(
     request: &Request,
     root: &std::fs::File,
@@ -193,6 +192,7 @@ fn read<T: serde::de::DeserializeOwned>(root: &std::fs::File, name: &str) -> Res
         root, name, 4_194_304,
     )?)?)
 }
+#[cfg(target_os = "linux")]
 fn empty(path: &Path) -> Result<()> {
     ensure!(
         std::fs::read_dir(path)?.next().is_none(),
@@ -212,6 +212,7 @@ fn source_now(expected: &FileBinding, maximum: u64, signals: &SignalState) -> Re
     );
     Ok(())
 }
+#[cfg(target_os = "linux")]
 fn provider(request: &Request, signals: &SignalState) -> Result<FileBinding> {
     diag(fs::snapshot(&request.oxipng, signals, 67_108_864))
 }

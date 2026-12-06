@@ -142,6 +142,11 @@ struct LockedTool {
     build_fingerprint: EvidenceDigest,
 }
 
+pub(crate) struct SelectedExecutables<'a> {
+    pub ffmpeg: &'a Path,
+    pub ffprobe: &'a Path,
+}
+
 /// Explicitly selected providers. No PATH discovery, install or fallback.
 pub struct VideoProviders {
     producer: LockedTool,
@@ -201,8 +206,7 @@ impl VideoProviders {
         cancel: &impl Fn() -> bool,
     ) -> Result<Self> {
         Self::lock_enforced_profile(
-            ffmpeg,
-            ffprobe,
+            SelectedExecutables { ffmpeg, ffprobe },
             workdir,
             limits,
             budget,
@@ -212,8 +216,7 @@ impl VideoProviders {
         )
     }
     pub(crate) fn lock_enforced_profile(
-        ffmpeg: &Path,
-        ffprobe: &Path,
+        executables: SelectedExecutables<'_>,
         workdir: &Path,
         limits: CaptureLimits,
         budget: OperationBudget,
@@ -221,6 +224,7 @@ impl VideoProviders {
         profile: Profile,
         cancel: &impl Fn() -> bool,
     ) -> Result<Self> {
+        let SelectedExecutables { ffmpeg, ffprobe } = executables;
         limits.check_profile(profile)?;
         ensure!(
             limits.stderr_bytes >= 1024,
@@ -431,25 +435,6 @@ impl VideoProviders {
             bytes,
             crate::video_probe::probe_arguments(),
             self.limits.probe_bytes,
-            cancel,
-        )
-    }
-
-    /// Internal low-level capture only. The full requested memory/temp policy
-    /// must be admitted by a future coordinator before exposing optimization.
-    pub(crate) fn capture_untrusted(
-        &self,
-        bytes: &[u8],
-        operation: VideoOperation,
-        disposition: &str,
-        cancel: &impl Fn() -> bool,
-    ) -> Result<UntrustedCapture> {
-        let (arguments, _) = invocation_recipe(operation, disposition)?;
-        self.invoke(
-            &self.producer,
-            bytes,
-            arguments,
-            self.limits.candidate_bytes,
             cancel,
         )
     }

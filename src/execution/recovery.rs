@@ -636,13 +636,13 @@ fn check_committed_quarantine_identity(
         .and_then(|event| event.observed_identity.as_ref());
     // Historical apply events did not bind the copied inode. Keep their
     // content/property-only authority without backfilling identity evidence.
-    if let Some(expected) = expected {
-        if identity(file)? != *expected {
-            return Err(failure(
-                Code::ExecutionSourceStale,
-                "quarantine object identity differs from committed evidence",
-            ));
-        }
+    if let Some(expected) = expected
+        && identity(file)? != *expected
+    {
+        return Err(failure(
+            Code::ExecutionSourceStale,
+            "quarantine object identity differs from committed evidence",
+        ));
     }
     Ok(())
 }

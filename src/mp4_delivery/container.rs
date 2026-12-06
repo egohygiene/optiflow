@@ -179,7 +179,7 @@ fn repeated(v: &[u8], signed: bool, maximum: usize) -> Result<Vec<i64>> {
         "bounded complete time table required"
     );
     let mut result = vec![];
-    for row in v[8..].chunks_exact(8) {
+    for row in v[8..].as_chunks::<8>().0 {
         let n = u32_at(row, 0)? as usize;
         ensure!(
             n > 0 && result.len().checked_add(n).is_some_and(|n| n <= maximum),
@@ -545,7 +545,9 @@ fn track(
         })
         .collect::<Result<Vec<_>>>()?;
     let map = table(one(&s, b"stsc")?.data, 12, maximum)?
-        .chunks_exact(12)
+        .as_chunks::<12>()
+        .0
+        .iter()
         .map(|r| Ok((u32_at(r, 0)?, u32_at(r, 4)?, u32_at(r, 8)?)))
         .collect::<Result<Vec<_>>>()?;
     ensure!(
@@ -649,7 +651,9 @@ fn track(
     }
     if let Some(sync) = s.iter().find(|a| a.kind == *b"stss") {
         let values = table(sync.data, 4, maximum)?
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .map(|r| u32_at(r, 0))
             .collect::<Result<Vec<_>>>()?;
         ensure!(
@@ -721,7 +725,9 @@ pub(crate) fn observe(
                 ensure!(
                     f.len() >= 8
                         && f.len() % 4 == 0
-                        && f.chunks_exact(4)
+                        && f.as_chunks::<4>()
+                            .0
+                            .iter()
                             .enumerate()
                             .filter(|(i, _)| *i != 1)
                             .all(|(_, b)| [
@@ -732,7 +738,7 @@ pub(crate) fn observe(
                                 b"mp42",
                                 b"avc1"
                             ]
-                            .contains(&b)),
+                            .contains(&b.as_slice())),
                     "unsupported MP4 brand"
                 );
                 brand = true;

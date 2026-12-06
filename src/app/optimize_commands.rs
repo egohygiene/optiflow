@@ -28,16 +28,15 @@ pub(super) fn run(
     if matches!(
         &command,
         OptimizeCommand::Run(_) | OptimizeCommand::Resume(_)
-    ) {
-        if let Err(e) = transaction::require_qualification() {
-            return Execution::failure(Diagnostic::new(
-                DiagnosticCode::ExecutionUnsupported,
-                DiagnosticSeverity::Error,
-                DiagnosticClassification::Capability,
-                DiagnosticImpact::BlocksCommand,
-                e.to_string(),
-            ));
-        }
+    ) && let Err(e) = transaction::require_qualification()
+    {
+        return Execution::failure(Diagnostic::new(
+            DiagnosticCode::ExecutionUnsupported,
+            DiagnosticSeverity::Error,
+            DiagnosticClassification::Capability,
+            DiagnosticImpact::BlocksCommand,
+            e.to_string(),
+        ));
     }
     let resume = matches!(&command, OptimizeCommand::Resume(_));
     let inspect = matches!(&command, OptimizeCommand::Status(_));

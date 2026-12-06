@@ -143,19 +143,18 @@ pub(super) fn run(
 
         // Only write to the cache when the observation is stable.  An unstable
         // result must not pollute the cache and be returned on a future scan.
-        if analysis.evidence_validity == EvidenceValidity::Current {
-            if let Some(signature) = observed.signature.as_ref() {
-                if let Err(error) = store.upsert_cache(&file.path, signature, &analysis) {
-                    return fail_active_scan(
-                        &store,
-                        &run_id,
-                        DiagnosticCode::StateTransactionFailed,
-                        DiagnosticClassification::Internal,
-                        "failed to commit analysis cache state",
-                        &error,
-                    );
-                }
-            }
+        if analysis.evidence_validity == EvidenceValidity::Current
+            && let Some(signature) = observed.signature.as_ref()
+            && let Err(error) = store.upsert_cache(&file.path, signature, &analysis)
+        {
+            return fail_active_scan(
+                &store,
+                &run_id,
+                DiagnosticCode::StateTransactionFailed,
+                DiagnosticClassification::Internal,
+                "failed to commit analysis cache state",
+                &error,
+            );
         }
 
         // Identity and allocation evidence come from the same opened handle as

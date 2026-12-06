@@ -2,7 +2,7 @@
 //! provider. A saved receipt cannot construct the private live validation token.
 use super::*;
 use crate::{
-    adapters::video::{CaptureLimits, InvocationEvidence, VideoProviders},
+    adapters::video::{CaptureLimits, InvocationEvidence, SelectedExecutables, VideoProviders},
     domain::EvidenceDigest,
     video_budget::OperationBudget,
     video_io::BoundedFileObservation,
@@ -165,8 +165,10 @@ pub fn validate(request: &Request, signals: &SignalState) -> Result<ValidatedPai
     crate::video_container::compare_stream_copy(&source_container, &candidate_container)?;
     guard()?;
     let providers = VideoProviders::lock_enforced_profile(
-        &selected.ffmpeg,
-        &selected.ffprobe,
+        SelectedExecutables {
+            ffmpeg: &selected.ffmpeg,
+            ffprobe: &selected.ffprobe,
+        },
         &selected.private_workdir,
         CaptureLimits {
             candidate_bytes: selected.limits.candidate_bytes as usize,

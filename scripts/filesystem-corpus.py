@@ -149,10 +149,20 @@ def build_tests():
     binaries = {}
     for line in build_log.read_text().splitlines():
         event = json.loads(line)
-        if event.get("reason") == "compiler-artifact" and event.get("executable") and event["profile"]["test"]:
+        if event.get("reason") != "compiler-artifact" or not event.get("executable"):
+            continue
+        if event["profile"]["test"]:
             target = "lib" if "lib" in event["target"]["kind"] else event["target"]["name"]
             binaries[target] = event["executable"]
+        elif event["target"]["name"] == "optiflow" and "bin" in event["target"]["kind"]:
+            executable = event["executable"]
+            if "bin:optiflow" in binaries and binaries["bin:optiflow"] != executable:
+                raise RuntimeError("ambiguous Cargo-built optiflow executable")
+            binaries["bin:optiflow"] = executable
     build_log.unlink()
+    executable = Path(binaries.get("bin:optiflow", ""))
+    if not executable.is_absolute() or executable.is_symlink() or not executable.is_file():
+        raise RuntimeError("missing regular Cargo-built optiflow executable")
     return binaries
 
 
@@ -170,6 +180,9 @@ def execute(catalog, index, tier, output):
     indexed = {case["id"]: case for case in index["cases"]}
     selected = [case for case in catalog["cases"] if tier == "scheduled" or case["tier"] == "pr"]
     environment = {key: value for key, value in os.environ.items() if not key.startswith("OPTIFLOW_")}
+    # Direct test-binary execution does not inherit Cargo's runtime executable
+    # binding. Use the actual compiler artifact, never PATH or a guessed target.
+    environment["CARGO_BIN_EXE_optiflow"] = binaries["bin:optiflow"]
     status = "interrupted"
     try:
         for case in selected:

@@ -1,8 +1,9 @@
 //! A distinct restorable video action reuses the replacement lock/journal and
 //! namespace engine. PNG limits, approvals and legacy event meanings are intact.
+use super::super::replacement::transaction::{self as engine, ReplacementEvent};
+#[cfg(target_os = "linux")]
 use super::super::replacement::transaction::{
-    self as engine, ReplacementEvent, TransactionBody, TransactionLimits, TransactionView,
-    VideoAction,
+    TransactionBody, TransactionLimits, TransactionView, VideoAction,
 };
 use super::*;
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -117,6 +118,7 @@ pub fn approve(plan: &Plan, approved_by: String) -> Result<Approval> {
     a.validate(plan)?;
     Ok(a)
 }
+#[cfg(target_os = "linux")]
 fn view(
     plan: &Plan,
     approval: &Approval,

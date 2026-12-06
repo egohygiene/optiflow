@@ -43,6 +43,7 @@ pub(crate) struct BoundedFileObservation {
 
 impl BoundedFileObservation {
     /// Bind a regular, nonempty file using a bounded streaming content hash.
+    #[cfg(test)]
     pub(crate) fn open(path: &Path, maximum: u64) -> Result<Self> {
         Self::open_guarded(path, maximum, &|| Ok(()))
     }
@@ -114,6 +115,7 @@ impl BoundedFileObservation {
 
     /// Obtain at most 16 MiB of immutable captured bytes, freshly rebound to
     /// the original observation. Provider executables are hashed, not retained.
+    #[cfg(test)]
     pub(crate) fn read_bytes(&self) -> Result<Vec<u8>> {
         self.read_bytes_guarded(&|| Ok(()))
     }
@@ -386,6 +388,7 @@ fn snapshot(_file: &File) -> Result<FileSnapshot> {
 
 /// Check only path traversal, directory type and exact 0700 permissions.
 /// This is not proof of ownership, an OS sandbox or a concurrent-path lock.
+#[cfg(test)]
 pub(crate) fn validate_private_directory(path: &Path) -> Result<()> {
     validate_private_directory_guarded(path, &|| Ok(()))
 }
@@ -599,7 +602,9 @@ mod broader_retained_tests {
     use super::*;
     #[test]
     fn retained_read_above_legacy_cap_is_explicit_and_source_stays_unchanged() {
-        let root = tempfile::tempdir().unwrap();
+        let root = tempfile::Builder::new()
+            .tempdir_in(std::env::temp_dir().canonicalize().unwrap())
+            .unwrap();
         let path = root.path().join("synthetic bytes");
         let bytes = vec![0x5a; 16_777_217];
         std::fs::write(&path, &bytes).unwrap();

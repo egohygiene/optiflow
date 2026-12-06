@@ -164,7 +164,9 @@ fn aggregate_folder_bounds_do_not_expand_the_png_file_profile() {
 #[test]
 fn empty_saved_folder_status_refuses_an_unknown_journal_member() {
     use std::os::unix::fs::PermissionsExt;
-    let temp = tempfile::tempdir().unwrap();
+    let temp = tempfile::Builder::new()
+        .tempdir_in(std::env::temp_dir().canonicalize().unwrap())
+        .unwrap();
     std::fs::set_permissions(temp.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
     let mut r = request();
     r.run_directory = temp.path().to_path_buf();
@@ -189,7 +191,9 @@ fn empty_saved_folder_status_refuses_an_unknown_journal_member() {
 #[test]
 fn record_output_preflight_never_replaces_an_existing_record() {
     use std::os::unix::fs::PermissionsExt;
-    let temp = tempfile::tempdir().unwrap();
+    let temp = tempfile::Builder::new()
+        .tempdir_in(std::env::temp_dir().canonicalize().unwrap())
+        .unwrap();
     std::fs::set_permissions(temp.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
     let target = temp.path().join("record.json");
     std::fs::write(&target, b"original").unwrap();

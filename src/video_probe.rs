@@ -341,10 +341,10 @@ pub(crate) fn parse_profile(bytes: &[u8], profile: Profile) -> Result<VideoProbe
                 return Err(ProbeRefusal::UnsupportedFeature);
             }
         }
-        if let Some(tags) = frame.get("tags") {
-            if !object(tags)?.is_empty() {
-                return Err(ProbeRefusal::UnsupportedFeature);
-            }
+        if let Some(tags) = frame.get("tags")
+            && !object(tags)?.is_empty()
+        {
+            return Err(ProbeRefusal::UnsupportedFeature);
         }
         no_side_data(frame)?;
         let pts = signed(frame, "pts")?;
@@ -520,10 +520,11 @@ fn optional_count(value: &Object, key: &str, expected: u64) -> Result<()> {
     Ok(())
 }
 fn optional_ticks(value: &Object, key: &str, expected: u64) -> Result<()> {
-    if let Some(found) = value.get(key) {
-        if found.as_str() != Some("N/A") && found.as_u64() != Some(expected) {
-            return Err(ProbeRefusal::InvalidTiming);
-        }
+    if let Some(found) = value.get(key)
+        && found.as_str() != Some("N/A")
+        && found.as_u64() != Some(expected)
+    {
+        return Err(ProbeRefusal::InvalidTiming);
     }
     Ok(())
 }

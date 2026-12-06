@@ -1,8 +1,10 @@
 //! Restorable transaction source. Public mutation dispatch remains refused
 //! pending #93/#95 native qualification; there is no user bypass flag.
+#[cfg(target_os = "linux")]
 use super::super::journal::Journal;
 use super::super::sqlite_integer::read_nonnegative;
 use super::*;
+#[cfg(target_os = "linux")]
 use std::fs::File;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -222,11 +224,13 @@ pub struct VideoAction {
     pub current_validation_fingerprint: String,
 }
 
+#[cfg(target_os = "linux")]
 pub(in crate::execution) struct TransactionLimits {
     pub maximum_file_bytes: u64,
     pub free_space_reserve_bytes: u64,
     pub journal_budget_bytes: u64,
 }
+#[cfg(target_os = "linux")]
 pub(in crate::execution) struct TransactionBody {
     pub source: FileBinding,
     pub candidate: FileBinding,
@@ -234,6 +238,7 @@ pub(in crate::execution) struct TransactionBody {
     pub retention: DirectoryBinding,
     pub limits: TransactionLimits,
 }
+#[cfg(target_os = "linux")]
 pub(in crate::execution) struct TransactionView {
     pub fingerprint: String,
     pub authorization_id: String,
@@ -241,6 +246,7 @@ pub(in crate::execution) struct TransactionView {
     pub video_action: Option<VideoAction>,
     pub media_validation: Option<serde_json::Value>,
 }
+#[cfg(target_os = "linux")]
 impl TransactionView {
     fn png(plan: &ReplacementPlan, approval: &Approval) -> Self {
         Self {
@@ -262,6 +268,7 @@ impl TransactionView {
         }
     }
 }
+#[cfg(target_os = "linux")]
 fn event(
     view: &TransactionView,
     sequence: u64,
@@ -293,9 +300,11 @@ fn event(
         published,
     }
 }
+#[cfg(target_os = "linux")]
 fn append(journal: &mut Journal, view: &TransactionView, record: &ReplacementEvent) -> Result<()> {
     diag(journal.append_replacement(record, view.body.limits.journal_budget_bytes))
 }
+#[cfg(target_os = "linux")]
 fn moved_matches(actual: &FileBinding, expected: &FileBinding) -> Result<()> {
     ensure!(
         actual.identity == expected.identity

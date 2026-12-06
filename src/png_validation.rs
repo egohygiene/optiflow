@@ -322,7 +322,7 @@ fn validate_metadata<'a>(
             !seen.contains_key(b"tRNS")
                 && !data.is_empty()
                 && data.len() <= 768
-                && data.len() % 3 == 0
+                && data.len().is_multiple_of(3)
         }
         b"tRNS" => color == 2 && data.len() == 6,
         b"gAMA" => {
