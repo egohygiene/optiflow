@@ -631,7 +631,9 @@ fn newer_state_schema_is_not_modified_or_opened_for_execution() {
     let _store = optiflow::state::StateStore::open(&f.state).unwrap();
     let connection = rusqlite::Connection::open(f.state.join("state.sqlite3")).unwrap();
     let current_version: i64 = connection
-        .query_row("SELECT MAX(version) FROM schema_migrations", [], |row| row.get(0))
+        .query_row("SELECT MAX(version) FROM schema_migrations", [], |row| {
+            row.get(0)
+        })
         .unwrap();
     let future_version = current_version
         .checked_add(1)
