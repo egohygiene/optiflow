@@ -204,7 +204,7 @@ impl BatchApproval {
                 && !self.approved_by.trim().is_empty()
                 && self.approved_by.len() <= 128
                 && !self.approved_by.chars().any(char::is_control)
-                && chrono::DateTime::parse_from_rfc3339(&self.approved_at).is_ok(),
+                && crate::timestamp::is_rfc3339(&self.approved_at),
             "explicit batch authority differs"
         );
         Ok(())
@@ -222,7 +222,7 @@ pub fn approve(
         inventory_fingerprint: inventory.fingerprint.clone(),
         disposition: request.original_disposition,
         approved_by,
-        approved_at: chrono::Utc::now().to_rfc3339(),
+        approved_at: crate::timestamp::now_rfc3339(),
         maximum_actions: request.batch.maximum_actions,
     };
     a.authorization_id = hash(&a)?;

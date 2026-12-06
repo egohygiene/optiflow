@@ -147,7 +147,7 @@ impl Approval {
                 && !self.approved_by.trim().is_empty()
                 && self.approved_by.len() <= 128
                 && !self.approved_by.chars().any(char::is_control)
-                && chrono::DateTime::parse_from_rfc3339(&self.approved_at).is_ok(),
+                && crate::timestamp::is_rfc3339(&self.approved_at),
             "replacement approval differs"
         );
         Ok(())
@@ -160,7 +160,7 @@ pub fn approve(plan: &ReplacementPlan, approved_by: String) -> Result<Approval> 
         plan_fingerprint: plan.fingerprint.clone(),
         approved_by,
         authority: "restorable_png_replacement_only".into(),
-        approved_at: chrono::Utc::now().to_rfc3339(),
+        approved_at: crate::timestamp::now_rfc3339(),
     };
     a.authorization_id = hash(&a)?;
     a.validate(plan)?;

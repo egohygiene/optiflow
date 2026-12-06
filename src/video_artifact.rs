@@ -274,7 +274,7 @@ pub(crate) fn publish(
         let manifest = Manifest {
             schema: profile.marker_schema().to_owned(),
             set_id: id.to_string(),
-            created_at: chrono::Utc::now().to_rfc3339(),
+            created_at: crate::timestamp::now_rfc3339(),
             state: "committed".to_owned(),
             members: vec![
                 candidate_artifact::member("candidate_video", CANDIDATE_NAME, candidate),

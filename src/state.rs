@@ -3,7 +3,6 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
-use chrono::Utc;
 use rusqlite::{Connection, OptionalExtension, params};
 
 use crate::artifact_set::{self, ArtifactSetStatus};
@@ -383,7 +382,7 @@ impl StateStore {
                 analysis.probe_signature,
                 serde_json::to_string(&analysis.status)?,
                 serde_json::to_string(&analysis.warnings)?,
-                Utc::now().to_rfc3339(),
+                crate::timestamp::now_rfc3339(),
                 identity.filesystem_id,
                 identity.file_id,
                 changed_unix_ns,

@@ -1877,7 +1877,7 @@ fn pending_finalization_never_retries_or_claims_removal() {
         preview_fingerprint: preview.fingerprint.clone(),
         authorization_id: auth.authorization_id.clone(),
         manifest_digest: preview.body.quarantine_manifest_digest.clone(),
-        recorded_at: chrono::Utc::now().to_rfc3339(),
+        recorded_at: "2026-12-06T00:00:00+00:00".to_owned(),
         binary_version: env!("CARGO_PKG_VERSION").to_owned(),
         configuration_fingerprint: f.policy.fingerprints.effective_configuration.value.clone(),
         policy_fingerprint: f.policy.fingerprints.evidence_policy.value.clone(),

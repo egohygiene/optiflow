@@ -271,3 +271,74 @@ fn video_apply_cli_has_no_unqualified_bypass() {
         .is_err()
     );
 }
+
+// Synthetic declaration fixtures only: no provider, live decode, native media
+// property validation or original-disposal authority is supplied by a timestamp.
+fn video_approval_at(p: &transaction::Plan, timestamp: &str) -> transaction::Approval {
+    let mut approval = transaction::approve(p, "synthetic operator".into()).unwrap();
+    approval.approved_at = timestamp.to_owned();
+    approval.authorization_id.clear();
+    approval.authorization_id = hash(&approval).unwrap();
+    approval
+}
+
+#[test]
+fn legacy_video_approval_timestamps_round_trip_without_expanding_authority() {
+    let p = transaction::prepare(live_request(), 1024, 65536).unwrap();
+    let signals = SignalState::default();
+    for timestamp in [
+        "0000-01-01T00:00:00+23:59",
+        "2000-02-29t23:59:60z",
+        "2026-12-06 01:02:03.12345678901234567890\u{2212}23:59",
+        "9999-12-31T23:59:60-23:59",
+    ] {
+        let approval = video_approval_at(&p, timestamp);
+        approval.validate(&p).unwrap();
+        let before = serde_json::to_vec(&approval).unwrap();
+        let loaded = transaction::Approval::from_json_slice(&before, &p).unwrap();
+        assert_eq!(loaded.approved_at, timestamp);
+        for error in [
+            transaction::apply(&p, &loaded, &signals).unwrap_err(),
+            transaction::restore(&p, &loaded, &signals).unwrap_err(),
+        ] {
+            assert!(error.to_string().contains("qualification"));
+        }
+        assert_eq!(serde_json::to_vec(&loaded).unwrap(), before);
+
+        let mut disposal = loaded;
+        disposal.authority = "discard_original".into();
+        disposal.authorization_id.clear();
+        disposal.authorization_id = hash(&disposal).unwrap();
+        assert!(disposal.validate(&p).is_err());
+    }
+}
+
+#[test]
+fn invalid_video_approval_timestamps_reject_with_an_otherwise_valid_rebound_identity() {
+    let p = transaction::prepare(live_request(), 1024, 65536).unwrap();
+    video_approval_at(&p, "2026-12-06T01:02:03Z")
+        .validate(&p)
+        .unwrap();
+    for timestamp in [
+        "2026-12-06_01:02:03Z",
+        "2026-12-06T01:02:61Z",
+        "1900-02-29T01:02:03Z",
+        "2026-12-06T01:02:03.Z",
+        "2026-12-06T01:02:03+24:00",
+        "2026-12-06T01:02:03+00:00:00",
+        "+2026-12-06T01:02:03Z",
+        "2026-12-06T01:02:03Z\n",
+    ] {
+        let approval = video_approval_at(&p, timestamp);
+        let before = serde_json::to_vec(&approval).unwrap();
+        assert!(approval.validate(&p).is_err(), "{timestamp:?}");
+        assert!(transaction::Approval::from_json_slice(&before, &p).is_err());
+        assert!(
+            transaction::apply(&p, &approval, &SignalState::default())
+                .unwrap_err()
+                .to_string()
+                .contains("video replacement approval differs")
+        );
+        assert_eq!(serde_json::to_vec(&approval).unwrap(), before);
+    }
+}
