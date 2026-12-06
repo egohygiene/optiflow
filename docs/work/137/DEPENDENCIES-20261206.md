@@ -76,3 +76,34 @@ use standard public runners without cache/artifact uploads, and are retired by
 ordinary forward commits. They do not claim complete canonical CI, performance,
 full fuzz/stress, native APFS/physical-volume, provider/model/media, release,
 signing or flow final-pass qualification. Existing owner gates remain open.
+
+## Frozen runtime follow-on
+
+After #238, the existing bot requests advanced to rusqlite 0.43.0 (#227),
+crc32fast 1.5.6 (#228) and uuid 1.29.3 (#230). This follow-on freezes those
+three versions. Rust 1.89, existing features/licenses and bundled SQLite stay
+within the reviewed contracts; rusqlite's libsqlite3-sys 0.40.0 is unchanged.
+Its empty-SQL rejection and optional API fixes do not alter the reviewed
+state/journal call sites.
+
+[Actual Cargo 1.89 generation 47651236384](https://github.com/egohygiene/optiflow/actions/runs/47651236384)
+emitted both locks from qualified main `3f1fe7d0`, checked selected versions,
+declared MSRVs/licenses and both locked metadata commands, and refreshed only
+the corpus root-lock binding. Exact emitted Git identities were read back.
+
+| Follow-on lock | SHA-256 |
+| --- | --- |
+| Root | `7dbc87e733cce65ea0315a72e77bce4a3ff98e76dd76f6a6bc541dd76d5231ed` |
+| Isolated fuzz | `38a811e9d00a59e111a5016065aa8b410dca73ffbddd736e05fd101f30bb0362` |
+
+Only the three selected package versions change. Cargo also resolves unchanged
+tempfile 3.27.0 to getrandom 0.3.4 in the root graph, matching the existing fuzz
+edge; both getrandom versions remain. Its [immutable manifest](https://github.com/Stebalien/tempfile/blob/5c8fa12eb584931b4f1bccfde87eb72fbfa7dc61/Cargo.toml#L27)
+permits `>=0.3.0, <0.5`. This is recorded actual Cargo resolution, not a
+manual lock edit. Recipes, payloads and expected corpus outcomes stay unchanged.
+
+Final-source results belong to the pull request. The selected native stable
+jobs also run a separate temporary CRC public-API control against an independent
+IEEE reference and known vector, binding its selected version/checksum to both
+candidate locks. This checks the host-selected implementation, not every
+private kernel. Existing qualification and acceptance boundaries above apply.

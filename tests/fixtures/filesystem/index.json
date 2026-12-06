@@ -1,5 +1,5 @@
 {
-  "cargo_lock_sha256": "9b7a95ec1908b324151a57cb9806d9b889843008a1a3e382fff7dd1a0166f7fd",
+  "cargo_lock_sha256": "7dbc87e733cce65ea0315a72e77bce4a3ff98e76dd76f6a6bc541dd76d5231ed",
   "cases": [
     {
       "expected_sha256": "2438723acb698bdb17049d08a3aa2decc17e2032a29c0726d1a8b315b6487c76",
