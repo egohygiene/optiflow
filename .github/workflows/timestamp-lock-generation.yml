@@ -1,0 +1,88 @@
+# Copyright 2026 Ego Hygiene
+# SPDX-License-Identifier: MIT
+# Temporary exact-Cargo source authoring; never merge this helper.
+name: Generate timestamp repair Cargo sources
+on: create
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+env:
+  CARGO_BUILD_JOBS: "2"
+  CARGO_NET_RETRY: "2"
+  CARGO_HTTP_TIMEOUT: "30"
+  PYTHONDONTWRITEBYTECODE: "1"
+jobs:
+  generate:
+    if: ${{ github.repository == 'egohygiene/optiflow' && github.event.ref_type == 'branch' && github.event.ref == 'agent/optiflow-time-lock-generation-v2-20261206-ab17e22c' && github.ref == 'refs/heads/agent/optiflow-time-lock-generation-v2-20261206-ab17e22c' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out exact timestamp proposal without stored credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ab17e22ca38edff0f90bfda53bddb7b8f309800e
+          persist-credentials: false
+      - name: Install actual product MSRV Cargo
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: "1.89.0"
+      - name: Generate both isolated Cargo locks and constrained source index
+        run: |
+          python3 -I - <<'PY'
+          import base64
+          import hashlib
+          import json
+          from pathlib import Path
+          import subprocess
+          import tomllib
+
+          source = "ab17e22ca38edff0f90bfda53bddb7b8f309800e"
+          assert subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() == source
+          assert not subprocess.check_output(["git", "status", "--porcelain"], text=True).strip()
+          subprocess.run(["rustc", "--version"], check=True)
+          subprocess.run(["cargo", "--version"], check=True)
+          manifest = tomllib.loads(Path("Cargo.toml").read_text())
+          assert "chrono" not in manifest["dependencies"]
+          assert manifest["dependencies"]["time"] == {"version": "=0.3.55", "default-features": False, "features": ["std", "formatting", "parsing"]}
+          paths = ["Cargo.lock", "fuzz/Cargo.lock"]
+          previous = {p: tomllib.loads(Path(p).read_text())["package"] for p in paths}
+          old_index = json.loads(Path("tests/fixtures/filesystem/index.json").read_bytes())
+          for manifest_path, lock in [("Cargo.toml", "Cargo.lock"), ("fuzz/Cargo.toml", "fuzz/Cargo.lock")]:
+              subprocess.run(["cargo", "+1.89.0", "update", "--manifest-path", manifest_path, "--workspace"], check=True)
+              subprocess.run(["cargo", "+1.89.0", "update", "--manifest-path", manifest_path, "--workspace", "--locked"], check=True)
+              metadata = json.loads(subprocess.check_output(["cargo", "+1.89.0", "metadata", "--manifest-path", manifest_path, "--locked", "--all-features", "--format-version", "1"]))
+              packages = {p["name"]: p for p in metadata["packages"]}
+              assert "chrono" not in packages
+              assert packages["time"]["version"] == "0.3.55" and packages["time"]["rust_version"] == "1.88.0"
+              assert packages["time"]["license"] == "MIT OR Apache-2.0"
+              current = tomllib.loads(Path(lock).read_text())["package"]
+              before = {(p["name"], p["version"], p.get("source"), p.get("checksum")) for p in previous[lock]}
+              after = {(p["name"], p["version"], p.get("source"), p.get("checksum")) for p in current}
+              names = {p[0] for p in before} & {p[0] for p in after}
+              for name in names:
+                  assert {p for p in before if p[0] == name} == {p for p in after if p[0] == name}, ("unrelated existing package changed", lock, name)
+              print("OPTIFLOW_TIME_ACTUAL_GRAPH", lock, json.dumps({"added": sorted(after-before), "removed": sorted(before-after)}, sort_keys=True), flush=True)
+          subprocess.run(["python3", "-B", "scripts/filesystem-corpus.py", "--write-index"], check=True)
+          new_index = json.loads(Path("tests/fixtures/filesystem/index.json").read_bytes())
+          allowed = {"cases", "cargo_lock_sha256", "generator_sha256"}
+          assert {k:v for k,v in old_index.items() if k not in allowed} == {k:v for k,v in new_index.items() if k not in allowed}
+          assert len(old_index["cases"]) == len(new_index["cases"])
+          changed = []
+          for a, b in zip(old_index["cases"], new_index["cases"]):
+              assert a["id"] == b["id"]
+              assert {k:v for k,v in a.items() if k != "proof_source_sha256"} == {k:v for k,v in b.items() if k != "proof_source_sha256"}
+              if a != b:
+                  changed.append(a["id"])
+          assert set(changed) == {"fs88-boundary", "fs88-cache-signature", "fs88-capacity", "fs88-artifact-state"}, changed
+          assert new_index["cargo_lock_sha256"] == hashlib.sha256(Path("Cargo.lock").read_bytes()).hexdigest()
+          expected = ["Cargo.lock", "fuzz/Cargo.lock", "tests/fixtures/filesystem/index.json"]
+          assert sorted(subprocess.check_output(["git", "diff", "--name-only"], text=True).splitlines()) == expected
+          for name in expected:
+              content = Path(name).read_bytes()
+              assert len(content) <= 524288
+              identity = hashlib.sha1(b"blob " + str(len(content)).encode() + b"\0" + content).hexdigest()
+              print("OPTIFLOW_TIME_SOURCE_SNAPSHOT", json.dumps({"path": name, "bytes": len(content), "sha256": hashlib.sha256(content).hexdigest(), "git_blob_sha1": identity, "base64": base64.b64encode(content).decode()}, sort_keys=True), flush=True)
+          print("Actual Cargo source generation only; final committed product qualification remains required.", flush=True)
+          PY
