@@ -1,5 +1,6 @@
 """Prove resource gates fail closed without allocating large test data."""
 import importlib.util
+import json
 from pathlib import Path
 import sys
 import tempfile
@@ -95,6 +96,51 @@ class CorpusBudgets(unittest.TestCase):
             with self.assertRaises(PermissionError):
                 CORPUS.stop_group(process)
 
+
+
+class CorpusExecutableBinding(unittest.TestCase):
+    def build(self, include_product=True, ambiguous=False):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            product = root / "optiflow"
+            product.write_bytes(b"synthetic compiler-artifact placeholder; never executed")
+            other = root / "other-optiflow"
+            other.write_bytes(b"second synthetic artifact; never executed")
+            events = [
+                {"reason": "compiler-artifact", "executable": str(root / "library-tests"),
+                 "profile": {"test": True}, "target": {"name": "optiflow", "kind": ["lib"]}},
+                {"reason": "compiler-artifact", "executable": str(root / "cli-tests"),
+                 "profile": {"test": True}, "target": {"name": "cli_outcomes", "kind": ["test"]}},
+            ]
+            if include_product:
+                events.append({"reason": "compiler-artifact", "executable": str(product),
+                               "profile": {"test": False}, "target": {"name": "optiflow", "kind": ["bin"]}})
+            if ambiguous:
+                events.append({"reason": "compiler-artifact", "executable": str(other),
+                               "profile": {"test": False}, "target": {"name": "optiflow", "kind": ["bin"]}})
+
+            def emit_artifacts(_command, *, stdout, **_options):
+                for event in events:
+                    stdout.write((json.dumps(event) + "\n").encode())
+
+            with mock.patch.object(CORPUS, "ROOT", root), \
+                    mock.patch.object(CORPUS.subprocess, "run", side_effect=emit_artifacts):
+                binaries = CORPUS.build_tests()
+            return binaries, str(product), str(root / "cli-tests")
+
+    def test_product_artifact_is_distinct_from_test_harnesses(self):
+        binaries, product, cli_tests = self.build()
+        self.assertEqual(binaries["bin:optiflow"], product)
+        self.assertEqual(binaries["cli_outcomes"], cli_tests)
+        self.assertNotEqual(binaries["bin:optiflow"], binaries["lib"])
+
+    def test_test_artifacts_cannot_stand_in_for_the_product(self):
+        with self.assertRaisesRegex(RuntimeError, "missing regular Cargo-built"):
+            self.build(include_product=False)
+
+    def test_ambiguous_product_artifacts_fail_closed(self):
+        with self.assertRaisesRegex(RuntimeError, "ambiguous Cargo-built"):
+            self.build(ambiguous=True)
 
 if __name__ == "__main__":
     unittest.main()
