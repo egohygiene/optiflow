@@ -1,0 +1,98 @@
+# Copyright 2026 Ego Hygiene
+# SPDX-License-Identifier: MIT
+# Temporary native state diagnosis, never a product or whole-suite qualification.
+name: Selected Darwin child-group state diagnosis
+on: create
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  diagnose:
+    if: ${{ github.repository == 'egohygiene/optiflow' && github.event.ref_type == 'branch' && github.event.ref == 'agent/optiflow-darwin-group-diagnosis-20261206' && github.ref == 'refs/heads/agent/optiflow-darwin-group-diagnosis-20261206' }}
+    runs-on: macos-latest
+    timeout-minutes: 5
+    steps:
+      - name: Observe only owned synthetic child process groups
+        run: |
+          python3 -I - <<'PY'
+          import errno
+          import os
+          from pathlib import Path
+          import signal
+          import subprocess
+          import sys
+          import tempfile
+          import time
+
+          print("DARWIN_GROUP_PLATFORM", os.uname(), sys.version, flush=True)
+          def members(pid):
+              result = subprocess.run(["/bin/ps", "-axo", "pid=,pgid=,stat="], check=True, capture_output=True, text=True, timeout=2)
+              assert len(result.stdout.encode()) <= 1048576
+              found = []
+              for line in result.stdout.splitlines():
+                  fields = line.split()
+                  assert len(fields) == 3 and fields[0].isdigit() and fields[1].isdigit(), line
+                  if int(fields[1]) == pid:
+                      found.append((int(fields[0]), fields[2]))
+              return found
+
+          def zombie(process):
+              deadline = time.monotonic() + 3
+              while True:
+                  state = members(process.pid)
+                  if any(pid == process.pid and status.startswith("Z") for pid, status in state):
+                      return state
+                  assert time.monotonic() < deadline, state
+                  time.sleep(0.01)
+
+          def kill_group(pid):
+              try:
+                  os.killpg(pid, signal.SIGKILL)
+                  return "ok"
+              except OSError as error:
+                  return errno.errorcode.get(error.errno, str(error.errno))
+
+          for with_descendant in [False, True]:
+              with tempfile.TemporaryDirectory() as directory:
+                  child_file = Path(directory) / "descendant-pid"
+                  code = "import os; os._exit(0)"
+                  if with_descendant:
+                      code = ("import os,subprocess,sys; "
+                              "p=subprocess.Popen([sys.executable,'-c','import time; time.sleep(20)'],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); "
+                              "open(sys.argv[1],'w').write(str(p.pid)); os._exit(0)")
+                  process = subprocess.Popen([sys.executable, "-c", code, str(child_file)], process_group=0, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                  try:
+                      state = zombie(process)
+                      observed = os.waitid(os.P_PID, process.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT)
+                      assert observed is not None and observed.si_pid == process.pid
+                      result = kill_group(process.pid)
+                      print("DARWIN_GROUP_ZOMBIE", "descendant=" + str(with_descendant), "members=" + repr(state), "waitid=" + repr(observed), "killpg=" + result, flush=True)
+                      if with_descendant:
+                          assert any(pid != process.pid and not status.startswith("Z") for pid, status in state), state
+                          assert result == "ok", result
+                      else:
+                          assert result == "EPERM", result
+                      assert process.wait(timeout=2) == 0
+                      print("DARWIN_GROUP_AFTER_REAP", "descendant=" + str(with_descendant), repr(members(process.pid)), flush=True)
+                  finally:
+                      if process.returncode is None:
+                          try:
+                              os.killpg(process.pid, signal.SIGKILL)
+                          except (ProcessLookupError, PermissionError):
+                              pass
+                          process.wait(timeout=2)
+
+          live = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(20)"], process_group=0, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+          try:
+              state = members(live.pid)
+              result = kill_group(live.pid)
+              assert result == "ok", result
+              assert live.wait(timeout=2) == -signal.SIGKILL
+              print("DARWIN_GROUP_LIVE_CONTROL", repr(state), "killpg=" + result, flush=True)
+          finally:
+              if live.returncode is None:
+                  live.kill()
+                  live.wait(timeout=2)
+          PY
