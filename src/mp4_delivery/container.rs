@@ -721,7 +721,7 @@ pub(crate) fn observe(
                 ensure!(
                     f.len() >= 8
                         && f.len() % 4 == 0
-                        && f.chunks_exact(4)
+                        && f.as_chunks::<4>().0.iter()
                             .enumerate()
                             .filter(|(i, _)| *i != 1)
                             .all(|(_, b)| [
@@ -732,7 +732,7 @@ pub(crate) fn observe(
                                 b"mp42",
                                 b"avc1"
                             ]
-                            .contains(&b)),
+                            .contains(&b.as_slice())),
                     "unsupported MP4 brand"
                 );
                 brand = true;
