@@ -1,7 +1,6 @@
 use std::fs::File;
 use std::path::Path;
 
-use chrono::Utc;
 use rusqlite::{OptionalExtension, params};
 
 use super::filesystem as fs;
@@ -316,7 +315,7 @@ impl Journal {
                 }
             }
             run.recovery.status = "interrupted_dry_run".to_owned();
-            run.completed_at = Some(Utc::now().to_rfc3339());
+            run.completed_at = Some(crate::timestamp::now_rfc3339());
             self.save(&run)?;
         }
         Ok(())
@@ -340,7 +339,7 @@ impl Journal {
                 )
             })?;
             run.status = MutationStatus::Interrupted;
-            run.completed_at = Some(Utc::now().to_rfc3339());
+            run.completed_at = Some(crate::timestamp::now_rfc3339());
             run.diagnostics.push(*failure(Code::OperationInterrupted,
                 "prior mutation stopped without terminal evidence; inspect the recorded source, temporary and destination paths before manual recovery"));
             self.save_mutation(&run)?;

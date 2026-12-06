@@ -13,7 +13,6 @@ use crate::outcome::DiagnosticCode as Code;
 use crate::signals::SignalState;
 
 #[cfg(target_os = "linux")]
-use chrono::Utc;
 #[cfg(target_os = "linux")]
 use std::fs::File;
 #[cfg(target_os = "linux")]
@@ -219,7 +218,7 @@ pub fn authorize(
         quarantine_manifest_digest: preview.body.quarantine_manifest_digest.clone(),
         selected_actions: preview.body.selected_actions.clone(),
         approved_by: approved_by.to_owned(),
-        approved_at: chrono::Utc::now().to_rfc3339(),
+        approved_at: crate::timestamp::now_rfc3339(),
     };
     let authorization = FinalizationAuthorization {
         schema: AUTHORIZATION_SCHEMA.to_owned(),
@@ -637,7 +636,7 @@ pub fn preview(
         selected_actions: selected.to_vec(),
         quarantine_manifest_digest: digest(&entries)?,
         entries,
-        previewed_at: Utc::now().to_rfc3339(),
+        previewed_at: crate::timestamp::now_rfc3339(),
         producer_version: env!("CARGO_PKG_VERSION").to_owned(),
         configuration_fingerprint: policy.fingerprints.effective_configuration.value.clone(),
         policy_fingerprint: policy.fingerprints.evidence_policy.value.clone(),
@@ -687,7 +686,7 @@ fn event(
         preview_fingerprint: preview.fingerprint.clone(),
         authorization_id: authorization.authorization_id.clone(),
         manifest_digest: preview.body.quarantine_manifest_digest.clone(),
-        recorded_at: Utc::now().to_rfc3339(),
+        recorded_at: crate::timestamp::now_rfc3339(),
         binary_version: env!("CARGO_PKG_VERSION").to_owned(),
         configuration_fingerprint: policy.fingerprints.effective_configuration.value.clone(),
         policy_fingerprint: policy.fingerprints.evidence_policy.value.clone(),

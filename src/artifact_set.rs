@@ -11,7 +11,6 @@ use std::io::{self, BufWriter, Write};
 use std::path::{Component, Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
-use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -238,7 +237,7 @@ fn commit_scan_set_with_fault(
         set_id: set_id.to_owned(),
         set_kind: ArtifactSetKind::Scan,
         run_id: run_id.to_owned(),
-        created_at: Utc::now().to_rfc3339(),
+        created_at: crate::timestamp::now_rfc3339(),
         state: ArtifactSetCommitState::Committed,
         source_set_id: None,
         members,
@@ -332,7 +331,7 @@ fn commit_plan_set_with_fault(
         set_id,
         set_kind: ArtifactSetKind::Plan,
         run_id: run_id.to_owned(),
-        created_at: Utc::now().to_rfc3339(),
+        created_at: crate::timestamp::now_rfc3339(),
         state: ArtifactSetCommitState::Committed,
         source_set_id: source_set_id.map(str::to_owned),
         members: vec![member_from_payload(&payload)?],

@@ -7,7 +7,6 @@ use std::io::{Read, Write};
 use std::path::Path;
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
-use chrono::Utc;
 use serde::{Deserialize, Serialize};
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 use uuid::Uuid;
@@ -186,7 +185,7 @@ fn apply_supported(
     let mut run = MutationRun {
         schema: MUTATION_SCHEMA.to_owned(), run_id: Uuid::now_v7().to_string(),
         plan_fingerprint: plan.fingerprint.clone(), authorization_id: approval.authorization_id.clone(),
-        started_at: Utc::now().to_rfc3339(), completed_at: None, dry_run: false,
+        started_at: crate::timestamp::now_rfc3339(), completed_at: None, dry_run: false,
         status: MutationStatus::Running, namespace: NativePath::from_path(&namespace),
         attempts: Vec::new(), committed_actions: 0, capacity,
         savings: SavingsEvidence { selected_logical_bytes: selected, immediate_logical_reclaimed_bytes: 0,
@@ -211,7 +210,7 @@ fn apply_supported(
             run.diagnostics.push(*error);
         }
     }
-    run.completed_at = Some(Utc::now().to_rfc3339());
+    run.completed_at = Some(crate::timestamp::now_rfc3339());
     journal.save_mutation(&run)?;
     Ok(run)
 }
@@ -995,7 +994,7 @@ mod tests {
             run_id: Uuid::now_v7().to_string(),
             plan_fingerprint: plan.fingerprint.clone(),
             authorization_id: approval.authorization_id.clone(),
-            started_at: Utc::now().to_rfc3339(),
+            started_at: crate::timestamp::now_rfc3339(),
             completed_at: None,
             dry_run: false,
             status: MutationStatus::Running,

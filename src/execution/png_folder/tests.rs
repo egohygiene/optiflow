@@ -200,3 +200,81 @@ fn record_output_preflight_never_replaces_an_existing_record() {
     assert!(crate::record_io::preflight_new(&target).is_err());
     assert_eq!(std::fs::read(target).unwrap(), b"original");
 }
+
+// These are synthetic saved-record fixtures. Timestamp acceptance does not
+// qualify the provider, filesystem backend, replacement or original disposal.
+fn batch_approval_at(r: &Request, i: &Inventory, timestamp: &str) -> BatchApproval {
+    let mut approval = approve(r, i, "synthetic operator".into()).unwrap();
+    approval.approved_at = timestamp.to_owned();
+    approval.authorization_id.clear();
+    approval.authorization_id = hash(&approval).unwrap();
+    approval
+}
+
+#[test]
+fn legacy_batch_timestamps_preserve_saved_bytes_and_do_not_expand_authority() {
+    let r = request();
+    let i = inventory(&r);
+    let signals = SignalState::default();
+    for timestamp in [
+        "0000-01-01T00:00:00+23:59",
+        "2000-02-29t23:59:60z",
+        "2026-12-06 01:02:03.12345678901234567890\u{2212}23:59",
+        "9999-12-31T23:59:60-23:59",
+    ] {
+        let approval = batch_approval_at(&r, &i, timestamp);
+        approval.validate(&r, &i).unwrap();
+        let before = serde_json::to_vec(&approval).unwrap();
+        let loaded: BatchApproval = serde_json::from_slice(&before).unwrap();
+        loaded.validate(&r, &i).unwrap();
+        assert_eq!(loaded.approved_at, timestamp);
+        assert!(
+            coordinator::run(&r, &i, &loaded, false, &signals)
+                .unwrap_err()
+                .to_string()
+                .contains("qualification")
+        );
+        assert_eq!(serde_json::to_vec(&loaded).unwrap(), before);
+
+        let mut widened = loaded.clone();
+        widened.maximum_actions += 1;
+        widened.authorization_id.clear();
+        widened.authorization_id = hash(&widened).unwrap();
+        assert!(widened.validate(&r, &i).is_err());
+        let mut disposal = loaded;
+        disposal.disposition = OriginalDisposition::DiscardAfterDurableReplacement;
+        disposal.authorization_id.clear();
+        disposal.authorization_id = hash(&disposal).unwrap();
+        assert!(disposal.validate(&r, &i).is_err());
+    }
+}
+
+#[test]
+fn invalid_batch_timestamps_reject_even_after_recomputing_the_saved_identity() {
+    let r = request();
+    let i = inventory(&r);
+    batch_approval_at(&r, &i, "2026-12-06T01:02:03Z")
+        .validate(&r, &i)
+        .unwrap();
+    for timestamp in [
+        "2026-12-06_01:02:03Z",
+        "2026-12-06T01:02:61Z",
+        "1900-02-29T01:02:03Z",
+        "2026-12-06T01:02:03.Z",
+        "2026-12-06T01:02:03+24:00",
+        "2026-12-06T01:02:03+00:00:00",
+        "+2026-12-06T01:02:03Z",
+        "2026-12-06T01:02:03Z\n",
+    ] {
+        let approval = batch_approval_at(&r, &i, timestamp);
+        let before = serde_json::to_vec(&approval).unwrap();
+        assert!(approval.validate(&r, &i).is_err(), "{timestamp:?}");
+        assert!(
+            coordinator::run(&r, &i, &approval, false, &SignalState::default())
+                .unwrap_err()
+                .to_string()
+                .contains("explicit batch authority differs")
+        );
+        assert_eq!(serde_json::to_vec(&approval).unwrap(), before);
+    }
+}

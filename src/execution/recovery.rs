@@ -13,7 +13,6 @@ use crate::filesystem::identity::FilesystemIdentity;
 use crate::outcome::DiagnosticCode as Code;
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
-use chrono::Utc;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 use std::fs::File;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
@@ -264,7 +263,7 @@ fn event(
         action_id: action.map(|a| a.action_id.clone()),
         operation: operation.to_owned(),
         phase: phase.to_owned(),
-        recorded_at: Utc::now().to_rfc3339(),
+        recorded_at: crate::timestamp::now_rfc3339(),
         binary_version: env!("CARGO_PKG_VERSION").to_owned(),
         configuration_fingerprint: policy.fingerprints.effective_configuration.value.clone(),
         policy_fingerprint: policy.fingerprints.evidence_policy.value.clone(),
@@ -1515,7 +1514,7 @@ mod tests {
             run_id: Uuid::now_v7().to_string(),
             plan_fingerprint: plan.fingerprint.clone(),
             authorization_id: approval.authorization_id.clone(),
-            started_at: Utc::now().to_rfc3339(),
+            started_at: crate::timestamp::now_rfc3339(),
             completed_at: None,
             dry_run: false,
             status: MutationStatus::Running,
@@ -1570,7 +1569,7 @@ mod tests {
         .unwrap();
         run.attempts.push(attempt(1, Phase::Prepared, false));
         run.status = MutationStatus::Interrupted;
-        run.completed_at = Some(Utc::now().to_rfc3339());
+        run.completed_at = Some(crate::timestamp::now_rfc3339());
         journal.save_mutation(&run).unwrap();
         Interrupted {
             _temp: temp,
