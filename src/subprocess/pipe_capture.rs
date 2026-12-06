@@ -35,6 +35,8 @@ struct OwnedChild {
     group_cleanup_complete: bool,
     #[cfg(target_os = "macos")]
     deadline: Instant,
+    #[cfg(target_os = "macos")]
+    denied_group_deadline: Option<Instant>,
 }
 
 impl OwnedChild {
@@ -49,6 +51,8 @@ impl OwnedChild {
             group_cleanup_complete: false,
             #[cfg(target_os = "macos")]
             deadline,
+            #[cfg(target_os = "macos")]
+            denied_group_deadline: None,
         }
     }
 
@@ -69,10 +73,24 @@ impl OwnedChild {
             Err(error) => {
                 #[cfg(target_os = "macos")]
                 if error == rustix::io::Errno::PERM {
-                    // Darwin excludes zombies from group-signal targets. Keep
-                    // our leader unreaped while independently verifying that
-                    // the complete observed group has no live member.
-                    self.verify_darwin_zombie_group()?;
+                    // Darwin can stop exposing an exiting process to group
+                    // signals before WEXITED becomes visible. Only this actual
+                    // denial may wait for that transition, without reaping.
+                    // Polling and the strict zombie witness share one allowance,
+                    // retained across finish/Drop retries and never extended.
+                    let deadline = darwin_group_cleanup_deadline(
+                        self.deadline,
+                        self.denied_group_deadline,
+                        Instant::now(),
+                    )?;
+                    self.denied_group_deadline = Some(deadline);
+                    await_darwin_owned_exit(
+                        deadline,
+                        || self.observe_owned_exit_without_reaping(),
+                        Instant::now,
+                        thread::sleep,
+                    )?;
+                    self.verify_darwin_zombie_group(deadline)?;
                     self.group_cleanup_complete = true;
                     return Ok(());
                 }
@@ -82,7 +100,7 @@ impl OwnedChild {
     }
 
     #[cfg(target_os = "macos")]
-    fn confirm_owned_exit_without_reaping(&mut self) -> io::Result<()> {
+    fn observe_owned_exit_without_reaping(&mut self) -> io::Result<bool> {
         if !self.wait_owned {
             return Err(io::Error::other("subprocess wait ownership was lost"));
         }
@@ -92,12 +110,9 @@ impl OwnedChild {
         ) {
             Ok(Some(_)) => {
                 self.exit_observed = true;
-                Ok(())
+                Ok(true)
             }
-            Ok(None) => Err(io::Error::new(
-                io::ErrorKind::PermissionDenied,
-                "denied group signal has a leader not observed exited",
-            )),
+            Ok(None) => Ok(false),
             Err(error) => {
                 if error == rustix::io::Errno::CHILD {
                     self.wait_owned = false;
@@ -108,27 +123,44 @@ impl OwnedChild {
     }
 
     #[cfg(target_os = "macos")]
-    fn verify_darwin_zombie_group(&mut self) -> io::Result<()> {
-        self.verify_darwin_zombie_group_with(inspect_darwin_zombie_group)
+    fn confirm_owned_exit_without_reaping(&mut self) -> io::Result<()> {
+        if self.observe_owned_exit_without_reaping()? {
+            Ok(())
+        } else {
+            Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "denied group signal has a leader not observed exited",
+            ))
+        }
     }
 
     #[cfg(target_os = "macos")]
-    fn verify_darwin_zombie_group_with<F>(&mut self, observe: F) -> io::Result<()>
+    fn verify_darwin_zombie_group(&mut self, deadline: Instant) -> io::Result<()> {
+        self.verify_darwin_zombie_group_with(deadline, inspect_darwin_zombie_group)
+    }
+
+    #[cfg(target_os = "macos")]
+    fn verify_darwin_zombie_group_with<F>(
+        &mut self,
+        deadline: Instant,
+        observe: F,
+    ) -> io::Result<()>
     where
         F: FnOnce(u32, Instant) -> io::Result<()>,
     {
+        let deadline = deadline.min(self.deadline);
         self.confirm_owned_exit_without_reaping()?;
-        let observation = observe(self.child.id(), self.deadline);
+        let observation = observe(self.child.id(), deadline);
         // This recheck is unconditional, including on timeout or failed/partial
         // observation. Observed ownership loss must prevent finish from retrying
         // a group signal against an identity that may already have been reaped.
         let ownership = self.confirm_owned_exit_without_reaping();
         ownership?;
         observation?;
-        if Instant::now() >= self.deadline {
+        if Instant::now() >= deadline {
             return Err(io::Error::new(
                 io::ErrorKind::TimedOut,
-                "Darwin group observation exceeded the original deadline",
+                "Darwin group observation exceeded the cleanup deadline",
             ));
         }
         Ok(())
@@ -206,6 +238,68 @@ impl Drop for OwnedChild {
 const GROUP_INSPECTION_STDOUT_LIMIT: usize = 1024 * 1024;
 #[cfg(any(target_os = "macos", test))]
 const GROUP_INSPECTION_STDERR_LIMIT: usize = 16 * 1024;
+#[cfg(any(target_os = "macos", test))]
+const GROUP_CLEANUP_CAP: Duration = Duration::from_secs(2);
+
+#[cfg(any(target_os = "macos", test))]
+fn darwin_group_cleanup_deadline(
+    original_deadline: Instant,
+    previous_deadline: Option<Instant>,
+    now: Instant,
+) -> io::Result<Instant> {
+    let deadline = previous_deadline
+        .unwrap_or_else(|| original_deadline.min(now + GROUP_CLEANUP_CAP))
+        .min(original_deadline);
+    if now >= deadline {
+        return Err(io::Error::new(
+            io::ErrorKind::TimedOut,
+            "no deadline remains for Darwin denied-group cleanup",
+        ));
+    }
+    Ok(deadline)
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn await_darwin_owned_exit<F, N, P>(
+    deadline: Instant,
+    mut observe: F,
+    mut now: N,
+    mut pause: P,
+) -> io::Result<()>
+where
+    F: FnMut() -> io::Result<bool>,
+    N: FnMut() -> Instant,
+    P: FnMut(Duration),
+{
+    let timed_out = || {
+        io::Error::new(
+            io::ErrorKind::TimedOut,
+            "Darwin denied-group leader exit exceeded the cleanup deadline",
+        )
+    };
+    loop {
+        if now() >= deadline {
+            return Err(timed_out());
+        }
+        let exited = match observe() {
+            Ok(exited) => exited,
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => false,
+            Err(error) => return Err(error),
+        };
+        // A late exit observation cannot authorize starting a ps witness.
+        if now() >= deadline {
+            return Err(timed_out());
+        }
+        if exited {
+            return Ok(());
+        }
+        let remaining = deadline.saturating_duration_since(now());
+        if remaining.is_zero() {
+            return Err(timed_out());
+        }
+        pause(remaining.min(Duration::from_millis(2)));
+    }
+}
 
 #[cfg(any(target_os = "macos", test))]
 fn darwin_group_inspection_limits(deadline: Instant, now: Instant) -> io::Result<SubprocessLimits> {
@@ -215,10 +309,10 @@ fn darwin_group_inspection_limits(deadline: Instant, now: Instant) -> io::Result
         .ok_or_else(|| {
             io::Error::new(
                 io::ErrorKind::TimedOut,
-                "no original deadline remains for Darwin group observation",
+                "no cleanup deadline remains for Darwin group observation",
             )
         })?;
-    let timeout = remaining.min(Duration::from_secs(2));
+    let timeout = remaining.min(GROUP_CLEANUP_CAP);
     Ok(SubprocessLimits {
         timeout,
         poll_interval: timeout.min(Duration::from_millis(2)),
@@ -247,7 +341,7 @@ fn inspect_darwin_zombie_group(owned_pid: u32, deadline: Instant) -> io::Result<
     if Instant::now() >= deadline {
         return Err(io::Error::new(
             io::ErrorKind::TimedOut,
-            "Darwin group observation exceeded the original deadline",
+            "Darwin group observation exceeded the cleanup deadline",
         ));
     }
     verify_darwin_group_observation(observation, owned_pid)
@@ -780,6 +874,164 @@ mod tests {
     }
 
     #[test]
+    fn darwin_denied_group_cleanup_uses_one_nonrenewable_deadline() {
+        let now = Instant::now();
+        let original = now + Duration::from_secs(30);
+        let first = darwin_group_cleanup_deadline(original, None, now).unwrap();
+        assert_eq!(first, now + Duration::from_secs(2));
+        let later = now + Duration::from_millis(75);
+        assert_eq!(
+            darwin_group_cleanup_deadline(original, Some(first), later).unwrap(),
+            first
+        );
+        assert_eq!(
+            darwin_group_inspection_limits(first, later).unwrap().timeout,
+            Duration::from_millis(1925)
+        );
+        assert!(darwin_group_cleanup_deadline(original, Some(first), first).is_err());
+        let short = now + Duration::from_millis(25);
+        assert_eq!(
+            darwin_group_cleanup_deadline(short, None, now).unwrap(),
+            short
+        );
+        assert!(darwin_group_cleanup_deadline(now, None, now).is_err());
+    }
+
+    #[test]
+    fn darwin_owned_exit_poll_retries_only_pending_or_interrupted_observations() {
+        use std::cell::Cell;
+
+        let started = Instant::now();
+        let clock = Cell::new(started);
+        let polls = Cell::new(0);
+        let result = await_darwin_owned_exit(
+            started + Duration::from_secs(1),
+            || {
+                let poll = polls.get() + 1;
+                polls.set(poll);
+                match poll {
+                    1 => Err(io::Error::from(rustix::io::Errno::INTR)),
+                    2 => Ok(false),
+                    _ => Ok(true),
+                }
+            },
+            || clock.get(),
+            |duration| clock.set(clock.get() + duration),
+        );
+        result.unwrap();
+        assert_eq!(polls.get(), 3);
+        assert_eq!(clock.get(), started + Duration::from_millis(4));
+    }
+
+    #[test]
+    fn darwin_owned_exit_poll_bounds_persistent_live_or_interrupted_state() {
+        use std::cell::{Cell, RefCell};
+
+        for interrupted in [false, true] {
+            let started = Instant::now();
+            let deadline = started + Duration::from_millis(5);
+            let clock = Cell::new(started);
+            let polls = Cell::new(0);
+            let pauses = RefCell::new(Vec::new());
+            let error = await_darwin_owned_exit(
+                deadline,
+                || {
+                    polls.set(polls.get() + 1);
+                    if interrupted {
+                        Err(io::Error::from(rustix::io::Errno::INTR))
+                    } else {
+                        Ok(false)
+                    }
+                },
+                || clock.get(),
+                |duration| {
+                    pauses.borrow_mut().push(duration);
+                    clock.set(clock.get() + duration);
+                },
+            )
+            .unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::TimedOut);
+            assert_eq!(polls.get(), 3);
+            assert_eq!(clock.get(), deadline);
+            assert_eq!(
+                pauses.into_inner(),
+                [
+                    Duration::from_millis(2),
+                    Duration::from_millis(2),
+                    Duration::from_millis(1),
+                ]
+            );
+        }
+    }
+
+    #[test]
+    fn darwin_owned_exit_poll_refuses_ownership_or_permission_errors_immediately() {
+        use std::cell::Cell;
+
+        for code in [
+            rustix::io::Errno::CHILD.raw_os_error(),
+            rustix::io::Errno::PERM.raw_os_error(),
+            rustix::io::Errno::IO.raw_os_error(),
+        ] {
+            let started = Instant::now();
+            let polls = Cell::new(0);
+            let paused = Cell::new(false);
+            let error = await_darwin_owned_exit(
+                started + Duration::from_secs(1),
+                || {
+                    polls.set(polls.get() + 1);
+                    Err(io::Error::from_raw_os_error(code))
+                },
+                || started,
+                |_| paused.set(true),
+            )
+            .unwrap_err();
+            assert_eq!(error.raw_os_error(), Some(code));
+            assert_eq!(polls.get(), 1);
+            assert!(!paused.get());
+        }
+    }
+
+    #[test]
+    fn darwin_owned_exit_poll_refuses_expired_budget_and_late_exit() {
+        use std::cell::Cell;
+
+        let started = Instant::now();
+        let deadline = started + Duration::from_millis(5);
+        let polls = Cell::new(0);
+        let paused = Cell::new(false);
+        let error = await_darwin_owned_exit(
+            deadline,
+            || {
+                polls.set(polls.get() + 1);
+                Ok(true)
+            },
+            || deadline,
+            |_| paused.set(true),
+        )
+        .unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::TimedOut);
+        assert_eq!(polls.get(), 0);
+        assert!(!paused.get());
+
+        let clock = Cell::new(started);
+        let error = await_darwin_owned_exit(
+            deadline,
+            || {
+                polls.set(polls.get() + 1);
+                clock.set(deadline);
+                Ok(true)
+            },
+            || clock.get(),
+            |_| paused.set(true),
+        )
+        .unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::TimedOut);
+        assert_eq!(polls.get(), 1);
+        assert!(!paused.get());
+    }
+
+    #[test]
     fn darwin_group_inspection_budget_never_extends_the_original_deadline() {
         let now = Instant::now();
         for deadline in [now, now - Duration::from_millis(1)] {
@@ -917,6 +1169,82 @@ mod tests {
 
     #[cfg(target_os = "macos")]
     #[test]
+    fn darwin_denied_group_exit_wait_observes_a_real_transition_without_reaping() {
+        let deadline = Instant::now() + Duration::from_secs(2);
+        let mut child = darwin_owned_shell("while :; do :; done", deadline);
+        assert!(!child.observe_owned_exit_without_reaping().unwrap());
+        // An owned direct-child signal creates a real live-to-exited transition;
+        // the helper must observe its completion without consuming the status.
+        child.child.kill().unwrap();
+        await_darwin_owned_exit(
+            deadline,
+            || child.observe_owned_exit_without_reaping(),
+            Instant::now,
+            thread::sleep,
+        )
+        .unwrap();
+        assert!(child.exit_observed);
+        assert!(child.wait_owned);
+        assert!(!child.group_cleanup_complete);
+        child.verify_darwin_zombie_group(deadline).unwrap();
+        assert!(!child.finish().unwrap().success());
+        assert!(!child.wait_owned);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn darwin_denied_group_exit_wait_refuses_a_persistently_live_owned_leader() {
+        let deadline = Instant::now() + Duration::from_secs(2);
+        let mut child = darwin_owned_shell("while :; do :; done", deadline);
+        let error = await_darwin_owned_exit(
+            Instant::now() + Duration::from_millis(25),
+            || child.observe_owned_exit_without_reaping(),
+            Instant::now,
+            thread::sleep,
+        )
+        .unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::TimedOut);
+        assert!(child.wait_owned);
+        assert!(!child.exit_observed);
+        assert!(!child.group_cleanup_complete);
+        // Waiting did not authorize success. Ordinary owned-group signaling
+        // still terminates the live child before any reap.
+        assert!(!child.finish().unwrap().success());
+        assert!(!child.wait_owned);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn darwin_denied_group_exit_wait_refuses_an_actually_lost_wait_identity() {
+        use std::panic::{AssertUnwindSafe, catch_unwind};
+
+        let deadline = Instant::now() + Duration::from_secs(2);
+        let mut child = darwin_owned_shell("exit 0", deadline);
+        darwin_observe_owned_exit(&mut child, deadline);
+        child.child.wait().unwrap();
+        // Keep ownership outside the unwind boundary after this controlled
+        // reap, and disarm it before assertions even if a regression is found.
+        let attempt = catch_unwind(AssertUnwindSafe(|| {
+            await_darwin_owned_exit(
+                deadline,
+                || child.observe_owned_exit_without_reaping(),
+                Instant::now,
+                thread::sleep,
+            )
+        }));
+        let ownership_after_poll = child.wait_owned;
+        child.wait_owned = false;
+        let result = attempt.expect("exit polling unexpectedly panicked");
+        assert!(matches!(
+            result,
+            Err(ref error)
+                if error.raw_os_error() == Some(rustix::io::Errno::CHILD.raw_os_error())
+        ));
+        assert!(!ownership_after_poll);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
     fn darwin_native_zombie_group_is_verified_before_its_leader_is_reaped() {
         let deadline = Instant::now() + Duration::from_secs(2);
         let mut child = darwin_owned_shell("exit 0", deadline);
@@ -946,7 +1274,7 @@ mod tests {
     fn darwin_permission_fallback_refuses_a_live_owned_leader() {
         let deadline = Instant::now() + Duration::from_secs(2);
         let mut child = darwin_owned_shell("while :; do :; done", deadline);
-        assert!(child.verify_darwin_zombie_group().is_err());
+        assert!(child.verify_darwin_zombie_group(deadline).is_err());
         assert!(!child.exit_observed);
         assert!(!child.group_cleanup_complete);
         assert!(child.wait_owned);
@@ -991,7 +1319,7 @@ mod tests {
         // Keep OwnedChild outside the unwind boundary: even a future assertion
         // or panic after the controlled reap must not make Drop signal that PID.
         let attempt = catch_unwind(AssertUnwindSafe(|| {
-            child.verify_darwin_zombie_group_with(|_, _| {
+            child.verify_darwin_zombie_group_with(deadline, |_, _| {
                 let status =
                     waitid(WaitId::Pid(pid), WaitIdOptions::EXITED).map_err(io::Error::from)?;
                 reaped.set(status.is_some());
@@ -1022,7 +1350,7 @@ mod tests {
         let mut child = darwin_owned_shell("exit 0", deadline);
         darwin_observe_owned_exit(&mut child, deadline);
         let error = child
-            .verify_darwin_zombie_group_with(|_, _| {
+            .verify_darwin_zombie_group_with(deadline, |_, _| {
                 Err(io::Error::other(
                     "synthetic process-state observation failure",
                 ))
@@ -1046,7 +1374,7 @@ mod tests {
         let deadline = Instant::now() + Duration::from_secs(2);
         let mut child = darwin_owned_shell("/bin/sleep 10 & exit 0", deadline);
         darwin_observe_owned_exit(&mut child, deadline);
-        let error = child.verify_darwin_zombie_group().unwrap_err();
+        let error = child.verify_darwin_zombie_group(deadline).unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
         assert!(error.to_string().contains("live or unknown member"));
         assert!(child.wait_owned);
