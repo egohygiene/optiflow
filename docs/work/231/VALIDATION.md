@@ -35,7 +35,7 @@ evidence and should not be committed or uploaded.
 | XML/path/transform validity | Malformed XML, invalid geometry, nonfinite numbers and unsupported syntax refuse without a candidate commitment | NOT RUN |
 | Resource policy | DTD/entities, scripts, event handlers, foreign content, styles, fonts/text, images/animation and external references refuse | NOT RUN |
 | IDs and references | Duplicate IDs, unresolved/local-reference changes and unsupported namespaces refuse | NOT RUN |
-| Metadata/accessibility | Viewport/dimensions, required title/description, accessibility attributes, metadata and license comments retain the profile's declared identity | NOT RUN |
+| Metadata/accessibility | Viewport/dimensions, required title/description, accessibility attributes, metadata and license comments (including meaningful whitespace) retain the profile's declared identity | NOT RUN |
 | Source preservation | Complete original bytes, identity and observed properties remain unchanged after success, refusal and cancellation | NOT RUN |
 | Paths and collision handling | Spaces/Unicode paths work; links, unsafe paths and occupied publication namespaces refuse | NOT RUN |
 | Nonbenefit | Equal-size/larger outputs never become verified optimization candidates | NOT RUN |

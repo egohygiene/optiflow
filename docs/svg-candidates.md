@@ -11,6 +11,9 @@ static SVG compactly with `plugins: []`, `multipass: false`, and fixed
 `finalNewline: true`). It does not run SVGO's default preset, rewrite IDs,
 round path coordinates, remove metadata/comments or choose viewport edits.
 A fully compact SVG may provide no benefit and is refused as an optimization.
+SVGO's parser can normalize comments and some metadata text even without
+plugins. The independent preservation checks still apply; a change to required
+content refuses commitment rather than being assumed harmless.
 
 ## What constitutes an acceptable candidate
 
