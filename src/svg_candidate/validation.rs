@@ -4,7 +4,7 @@ use std::str::FromStr;
 use anyhow::{Context, Result, bail, ensure};
 use roxmltree::{Document, Node, ParsingOptions};
 use serde_json::json;
-use super::model::{SvgFacts, digest};
+use super::model::SvgFacts;
 
 const SVG: &str = "http://www.w3.org/2000/svg";
 const XML: &str = "http://www.w3.org/XML/1998/namespace";
@@ -28,7 +28,9 @@ pub fn inspect(bytes: &[u8]) -> Result<SvgFacts> {
         "declared comparison viewport exceeds decoded byte ceiling");
     let mut ids = BTreeSet::new();
     let mut references = BTreeSet::new();
-    let mut canonical = Vec::new();
+    let mut canonical = blake3::Hasher::new();
+    canonical.update(b"optiflow.svg-static-semantic.v1\0");
+    let mut semantic_bytes = 0;
     let mut edges = BTreeSet::new();
     let mut metadata_bytes = 0;
     let mut metadata_nodes = 0;
@@ -48,6 +50,7 @@ pub fn inspect(bytes: &[u8]) -> Result<SvgFacts> {
                 parent.is_element() && parent.tag_name().namespace() == Some(SVG)
                     && parent.tag_name().name() == "metadata"
             });
+            if metadata { metadata_element(node)?; }
             if !metadata {
                 ensure!(node.tag_name().namespace() == Some(SVG), "unknown drawing namespace");
                 ensure!(matches!(name,
@@ -79,7 +82,14 @@ pub fn inspect(bytes: &[u8]) -> Result<SvgFacts> {
                     ensure!(!value.is_empty() && !value.chars().any(char::is_whitespace), "invalid SVG id");
                     ensure!(ids.insert(value.to_owned()), "duplicate SVG id");
                 }
-                if !metadata { attribute(name, attr.namespace(), value, &mut node_references)?; }
+                if !metadata {
+                    attribute(name, attr.namespace(), value, &mut node_references)?;
+                } else {
+                    ensure!(matches!(attr.namespace(), None | Some(XML)
+                        | Some("http://www.w3.org/1999/02/22-rdf-syntax-ns#")
+                        | Some("http://purl.org/dc/elements/1.1/")
+                        | Some("http://creativecommons.org/ns#")), "unsupported metadata attribute namespace");
+                }
                 attributes.push((attr.namespace().unwrap_or(""), name, value));
             }
             attributes.sort_unstable();
@@ -94,23 +104,25 @@ pub fn inspect(bytes: &[u8]) -> Result<SvgFacts> {
                     }
                 }
             }
+            let parent = node.parent_element();
             let mut namespaces = Vec::new();
+            ensure!(node.namespaces().len() <= 32, "SVG namespace count exceeds profile");
             for ns in node.namespaces() {
                 ensure!(ns.name().unwrap_or("").len() <= 128 && ns.uri().len() <= 512,
                     "SVG namespace binding exceeds profile");
-                if metadata || node == root {
-                    namespaces.push((ns.name().unwrap_or(""), ns.uri()));
-                }
+                let inherited = parent.is_some_and(|parent| parent.namespaces()
+                    .any(|old| old.name() == ns.name() && old.uri() == ns.uri()));
+                if !inherited { namespaces.push((ns.name().unwrap_or(""), ns.uri())); }
             }
-            ensure!(node.namespaces().len() <= 32, "SVG namespace count exceeds profile");
             namespaces.sort_unstable();
-            canonical.push(json!([depth, "element", node.tag_name().namespace(), name, attributes, namespaces]));
+            record(&mut canonical, &mut semantic_bytes,
+                &json!([depth, "element", node.tag_name().namespace(), name, attributes, namespaces]))?;
         } else if node.is_comment() {
-            canonical.push(json!([depth, "comment", node.text().unwrap_or("")]));
+            record(&mut canonical, &mut semantic_bytes, &json!([depth, "comment", node.text().unwrap_or("")]))?;
         } else if node.is_text() {
             let value = node.text().unwrap_or("");
             if protected {
-                canonical.push(json!([depth, "text", value]));
+                record(&mut canonical, &mut semantic_bytes, &json!([depth, "text", value]))?;
             } else {
                 ensure!(value.trim().is_empty(), "drawing text/fonts are outside the SVG profile");
             }
@@ -123,7 +135,7 @@ pub fn inspect(bytes: &[u8]) -> Result<SvgFacts> {
     Ok(SvgFacts {
         width, height, view_box: [vb[0], vb[1], vb[2], vb[3]], nodes: count,
         ids: ids.into_iter().collect(), references: references.into_iter().collect(),
-        semantic_blake3: digest(&serde_json::to_vec(&canonical)?),
+        semantic_blake3: canonical.finalize().to_hex().to_string(),
     })
 }
 pub fn compare(source: &SvgFacts, candidate: &SvgFacts) -> Result<()> {
@@ -144,7 +156,8 @@ fn viewport_length(value: &str) -> Result<f64> {
     ensure!(matches!(length.unit, svgtypes::LengthUnit::None | svgtypes::LengthUnit::Px),
         "viewport dimensions must be explicit pixels");
     let number = bounded(length.number)?;
-    ensure!(number > 0.0 && number <= 16_384.0, "viewport dimension is outside the profile");
+    ensure!(number >= 1.0 && number <= 16_384.0 && number.fract() == 0.0,
+        "viewport dimension must be an integral pixel size within the profile");
     Ok(number)
 }
 fn numbers(value: &str) -> Result<Vec<f64>> {
@@ -199,7 +212,8 @@ fn attribute(name: &str, namespace: Option<&str>, value: &str, references: &mut 
             let n = bounded(svgtypes::Number::from_str(value)?.0)?;
             ensure!((0.0..=1.0).contains(&n), "opacity is outside zero to one");
         }
-        "pathLength" | "stroke-miterlimit" => { bounded(svgtypes::Number::from_str(value)?.0)?; }
+        "pathLength" => { ensure!(bounded(svgtypes::Number::from_str(value)?.0)? >= 0.0, "negative pathLength"); }
+        "stroke-miterlimit" => { ensure!(bounded(svgtypes::Number::from_str(value)?.0)? >= 1.0, "miter limit below one"); }
         "fill" | "stroke" | "stop-color" | "color" => {
             if value == "none" || value == "currentColor" { return Ok(()); }
             if let Some(iri) = value.strip_prefix("url(").and_then(|s| s.strip_suffix(')')) {
@@ -272,5 +286,32 @@ fn acyclic(ids: &BTreeSet<String>, edges: &BTreeSet<(String, String)>) -> Result
         }
     }
     ensure!(visited == ids.len(), "cyclic SVG resource/ARIA reference graph is unsupported");
+    Ok(())
+}
+
+fn record(hasher: &mut blake3::Hasher, total: &mut usize, value: &serde_json::Value) -> Result<()> {
+    let bytes = serde_json::to_vec(value)?;
+    *total = total.checked_add(bytes.len()).context("SVG canonical byte count overflow")?;
+    ensure!(*total <= 16 * 1024 * 1024, "SVG canonical semantic byte ceiling exceeded");
+    hasher.update(&(bytes.len() as u64).to_le_bytes());
+    hasher.update(&bytes);
+    Ok(())
+}
+fn metadata_element(node: Node<'_, '_>) -> Result<()> {
+    let tag = node.tag_name();
+    let name = tag.name();
+    let allowed = match tag.namespace() {
+        Some(SVG) | None => matches!(name, "metadata" | "license" | "creator" | "rights"
+            | "description" | "title" | "source" | "provenance" | "record"),
+        Some("http://www.w3.org/1999/02/22-rdf-syntax-ns#") =>
+            matches!(name, "RDF" | "Description" | "Seq" | "Bag" | "Alt" | "li" | "value"),
+        Some("http://purl.org/dc/elements/1.1/") => matches!(name, "title" | "creator" | "subject"
+            | "description" | "publisher" | "contributor" | "date" | "type" | "format" | "identifier"
+            | "source" | "language" | "relation" | "coverage" | "rights"),
+        Some("http://creativecommons.org/ns#") => matches!(name, "Work" | "License" | "license"
+            | "permits" | "requires" | "prohibits" | "attributionName" | "attributionURL" | "useGuidelines"),
+        _ => false,
+    };
+    ensure!(allowed, "metadata accepts data-only SVG/RDF/DC/CC records, not active/resource elements");
     Ok(())
 }

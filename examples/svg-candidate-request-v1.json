@@ -1,0 +1,46 @@
+{
+  "schema": "optiflow.svg-candidate-request.v1",
+  "profile": "optiflow.svg-static-preserve.v1",
+  "source": {
+    "encoding": "utf8",
+    "value": "/absolute/path/to/source.svg"
+  },
+  "tools": {
+    "node": {
+      "file": {
+        "path": {
+          "encoding": "utf8",
+          "value": "/absolute/path/to/node"
+        },
+        "blake3": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "version_output": "v22.16.0"
+    },
+    "svgo_bundle": {
+      "path": {
+        "encoding": "utf8",
+        "value": "/absolute/path/to/svgo-4.0.0.browser.mjs"
+      },
+      "blake3": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "resvg": {
+      "file": {
+        "path": {
+          "encoding": "utf8",
+          "value": "/absolute/path/to/resvg"
+        },
+        "blake3": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "version_output": "0.45.1"
+    }
+  },
+  "limits": {
+    "source_bytes": 4194304,
+    "candidate_bytes": 4194304,
+    "render_png_bytes": 16777216,
+    "decoded_render_bytes": 33554432,
+    "provider_binary_bytes": 67108864,
+    "bundle_bytes": 16777216,
+    "elapsed_ms": 30000
+  }
+}

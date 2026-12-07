@@ -10,6 +10,14 @@ use super::model::{ARTIFACT_SCHEMA, Evidence, digest};
 pub const CANDIDATE: &str = "candidate.svg";
 pub const EVIDENCE: &str = "evidence.json";
 pub const MARKER: &str = "svg-candidate-artifact-set.json";
+pub const CONFIRMATION: &str = "publication-confirmation.json";
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Confirmation {
+    set_id: String,
+    marker_blake3: String,
+    parent_sync_completed: bool,
+}
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Manifest {
@@ -51,12 +59,18 @@ pub fn publish(root: &Path, id: Uuid, candidate: &[u8], evidence: &Evidence, pre
             members: vec![member("candidate_svg", CANDIDATE, candidate), member("evidence", EVIDENCE, &encoded)],
         };
         crate::contracts::validate(crate::contracts::Contract::SvgCandidateArtifactSet, &manifest)?;
-        write_new(&staged, MARKER, &serde_json::to_vec_pretty(&manifest)?)?;
+        let marker_bytes = serde_json::to_vec_pretty(&manifest)?;
+        write_new(&staged, MARKER, &marker_bytes)?;
         staged.sync_all()?;
         precommit().context("SVG final source/provider binding refused; staging remains inspectable")?;
         renameat_with(&dir, staging.as_str(), &dir, name.as_str(), RenameFlags::NOREPLACE)
             .context("SVG no-replace publication refused; staging remains inspectable")?;
-        dir.sync_all().context("SVG visible but parent durability is uncertain")?;
+        sync_published_parent(&dir).context("SVG visible but parent durability is uncertain; confirmation is absent")?;
+        let confirmation = Confirmation {
+            set_id: id.to_string(), marker_blake3: digest(&marker_bytes), parent_sync_completed: true,
+        };
+        write_new(&staged, CONFIRMATION, &serde_json::to_vec(&confirmation)?)?;
+        staged.sync_all().context("SVG confirmation directory sync failed")?;
         let destination = root.join(name);
         let observed = inspect(root, id)?;
         ensure!(observed.status == "committed", "SVG committed reader refused publication");
@@ -90,10 +104,22 @@ pub fn inspect(root: &Path, id: Uuid) -> Result<Inspection> {
     }
     let dir = open_directory(&destination)?;
     require_private_root(&dir)?;
+    if absent(&destination.join(CONFIRMATION))? {
+        return Ok(Inspection {
+            status: "incomplete".to_owned(),
+            detail: "SVG is visible but successful publication parent sync is unconfirmed; preserve for manual inspection".to_owned(),
+            manifest: None,
+        });
+    }
     let names: Vec<_> = fs::read_dir(&destination)?.map(|entry| entry.map(|e| e.file_name())).collect::<std::io::Result<_>>()?;
-    ensure!(names.len() == 3 && names.iter().all(|name| [CANDIDATE, EVIDENCE, MARKER].iter().any(|allowed| name == *allowed)),
+    ensure!(names.len() == 4 && names.iter().all(|name| [CANDIDATE, EVIDENCE, MARKER, CONFIRMATION].iter().any(|allowed| name == *allowed)),
         "SVG candidate contains unexpected or missing members");
     let marker = read_member(&dir, MARKER, 16 * 1024)?;
+    let confirmation: Confirmation = serde_json::from_slice(&read_member(&dir, CONFIRMATION, 4096)?)?;
+    ensure!(confirmation.set_id == id.to_string() && confirmation.marker_blake3 == digest(&marker)
+        && confirmation.parent_sync_completed, "SVG publication confirmation disagrees with marker");
+    let marker_value: serde_json::Value = serde_json::from_slice(&marker)?;
+    crate::contracts::validate(crate::contracts::Contract::SvgCandidateArtifactSet, &marker_value)?;
     let manifest: Manifest = serde_json::from_slice(&marker)?;
     crate::contracts::validate(crate::contracts::Contract::SvgCandidateArtifactSet, &manifest)?;
     ensure!(manifest.schema == ARTIFACT_SCHEMA && manifest.set_id == id.to_string()
@@ -103,6 +129,8 @@ pub fn inspect(root: &Path, id: Uuid) -> Result<Inspection> {
     let encoded = read_member(&dir, EVIDENCE, 1024 * 1024)?;
     ensure!(manifest.members == vec![member("candidate_svg", CANDIDATE, &candidate), member("evidence", EVIDENCE, &encoded)],
         "SVG member bytes disagree with the committed marker");
+    let evidence_value: serde_json::Value = serde_json::from_slice(&encoded)?;
+    crate::contracts::validate(crate::contracts::Contract::SvgCandidateEvidence, &evidence_value)?;
     let evidence: Evidence = serde_json::from_slice(&encoded)?;
     ensure!(evidence.set_id == id.to_string(), "SVG evidence set identity mismatch");
     super::check_evidence(&evidence, &candidate)?;
@@ -115,3 +143,20 @@ pub fn inspect(root: &Path, id: Uuid) -> Result<Inspection> {
 /// Conservative recovery is read-only: a stopped provider cannot be proven
 /// inactive from a directory name, and pending durability is never auto-promoted.
 pub fn recover(root: &Path, id: Uuid) -> Result<Inspection> { inspect(root, id) }
+
+fn sync_published_parent(directory: &std::fs::File) -> Result<()> {
+    #[cfg(test)]
+    if FAIL_PUBLICATION_SYNC.with(|flag| flag.replace(false)) {
+        return Err(std::io::Error::other("injected publication parent sync failure").into());
+    }
+    directory.sync_all()?;
+    Ok(())
+}
+#[cfg(test)]
+std::thread_local! {
+    static FAIL_PUBLICATION_SYNC: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+#[cfg(test)]
+pub(super) fn fail_publication_sync_once() {
+    FAIL_PUBLICATION_SYNC.with(|flag| flag.set(true));
+}

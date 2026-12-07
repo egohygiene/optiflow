@@ -20,6 +20,8 @@ pub(super) fn run(command: SvgCandidateCommand, state: &Path, policy: &Effective
             SvgCandidateCommand::Plan(args) => {
                 crate::record_io::preflight_new(&args.output)?;
                 let raw = crate::record_io::read(&args.request, 1024 * 1024, signals)?;
+                let value: serde_json::Value = serde_json::from_slice(&raw)?;
+                crate::contracts::validate(crate::contracts::Contract::SvgCandidateRequest, &value)?;
                 let request: Request = serde_json::from_slice(&raw)?;
                 let plan = svg_candidate::plan(&request, &current_policy)?;
                 ensure!(!signals.is_cancelled(), "SVG planning cancelled");
@@ -28,6 +30,8 @@ pub(super) fn run(command: SvgCandidateCommand, state: &Path, policy: &Effective
             }
             SvgCandidateCommand::Produce(args) => {
                 let raw = crate::record_io::read(&args.plan, 1024 * 1024, signals)?;
+                let value: serde_json::Value = serde_json::from_slice(&raw)?;
+                crate::contracts::validate(crate::contracts::Contract::SvgCandidatePlan, &value)?;
                 let plan: Plan = serde_json::from_slice(&raw)?;
                 ensure!(plan.effective_policy_fingerprint == current_policy, "SVG plan policy differs from effective policy");
                 let root = private_root(state)?;

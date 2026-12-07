@@ -79,7 +79,7 @@
                 "size_bytes": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 4194304
+                  "maximum": 1048576
                 },
                 "digest": {
                   "$ref": "#/$defs/digest"
