@@ -29,6 +29,9 @@ pub fn inspect(bytes: &[u8]) -> Result<SvgFacts> {
     let mut ids = BTreeSet::new();
     let mut references = BTreeSet::new();
     let mut canonical = Vec::new();
+    let mut edges = BTreeSet::new();
+    let mut metadata_bytes = 0;
+    let mut metadata_nodes = 0;
     let mut count = 0;
     for node in doc.root().descendants().filter(|node| !node.is_root()) {
         count += 1;
@@ -57,6 +60,16 @@ pub fn inspect(bytes: &[u8]) -> Result<SvgFacts> {
                         "accessibility descriptions must be plain text");
                 }
             }
+            if metadata {
+                metadata_nodes += 1;
+                ensure!(metadata_nodes <= 2048, "metadata node ceiling exceeded");
+                if name == "metadata" && node.tag_name().namespace() == Some(SVG) {
+                    metadata_bytes += node.range().len();
+                    ensure!(metadata_bytes <= 256 * 1024, "metadata byte ceiling exceeded");
+                }
+            }
+            ensure!(node.attributes().len() <= 128, "SVG attribute count exceeds profile");
+            let mut node_references = BTreeSet::new();
             let mut attributes = Vec::new();
             for attr in node.attributes() {
                 let name = attr.name();
@@ -66,11 +79,30 @@ pub fn inspect(bytes: &[u8]) -> Result<SvgFacts> {
                     ensure!(!value.is_empty() && !value.chars().any(char::is_whitespace), "invalid SVG id");
                     ensure!(ids.insert(value.to_owned()), "duplicate SVG id");
                 }
-                if !metadata { attribute(name, attr.namespace(), value, &mut references)?; }
+                if !metadata { attribute(name, attr.namespace(), value, &mut node_references)?; }
                 attributes.push((attr.namespace().unwrap_or(""), name, value));
             }
             attributes.sort_unstable();
-            let mut namespaces: Vec<_> = node.namespaces().map(|ns| (ns.name().unwrap_or(""), ns.uri())).collect();
+            references.extend(node_references.iter().cloned());
+            for ancestor in node.ancestors().filter(Node::is_element) {
+                if let Some(attr) = ancestor.attributes().find(|attr| attr.name() == "id"
+                    && (attr.namespace().is_none() || attr.namespace() == Some(XML))) {
+                    let id = attr.value();
+                    for target in &node_references {
+                        ensure!(edges.len() < 100_000, "SVG reference graph exceeds profile");
+                        edges.insert((id.to_owned(), target.clone()));
+                    }
+                }
+            }
+            let mut namespaces = Vec::new();
+            for ns in node.namespaces() {
+                ensure!(ns.name().unwrap_or("").len() <= 128 && ns.uri().len() <= 512,
+                    "SVG namespace binding exceeds profile");
+                if metadata || node == root {
+                    namespaces.push((ns.name().unwrap_or(""), ns.uri()));
+                }
+            }
+            ensure!(node.namespaces().len() <= 32, "SVG namespace count exceeds profile");
             namespaces.sort_unstable();
             canonical.push(json!([depth, "element", node.tag_name().namespace(), name, attributes, namespaces]));
         } else if node.is_comment() {
@@ -87,6 +119,7 @@ pub fn inspect(bytes: &[u8]) -> Result<SvgFacts> {
         }
     }
     ensure!(references.iter().all(|reference| ids.contains(reference)), "unresolved local SVG/ARIA reference");
+    acyclic(&ids, &edges)?;
     Ok(SvgFacts {
         width, height, view_box: [vb[0], vb[1], vb[2], vb[3]], nodes: count,
         ids: ids.into_iter().collect(), references: references.into_iter().collect(),
@@ -217,5 +250,27 @@ fn path(value: &str) -> Result<()> {
         for coordinate in coordinates { bounded(coordinate)?; }
     }
     ensure!(count > 0, "empty path is outside profile");
+    Ok(())
+}
+
+fn acyclic(ids: &BTreeSet<String>, edges: &BTreeSet<(String, String)>) -> Result<()> {
+    use std::collections::{BTreeMap, VecDeque};
+    let mut indegrees: BTreeMap<_, usize> = ids.iter().cloned().map(|id| (id, 0)).collect();
+    let mut outgoing: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for (from, to) in edges {
+        *indegrees.get_mut(to).context("unknown SVG reference")? += 1;
+        outgoing.entry(from).or_default().push(to);
+    }
+    let mut ready: VecDeque<_> = indegrees.iter().filter(|(_, n)| **n == 0).map(|(id, _)| id.clone()).collect();
+    let mut visited = 0;
+    while let Some(id) = ready.pop_front() {
+        visited += 1;
+        for target in outgoing.get(id.as_str()).into_iter().flatten() {
+            let degree = indegrees.get_mut(*target).context("unknown SVG reference")?;
+            *degree -= 1;
+            if *degree == 0 { ready.push_back((*target).to_owned()); }
+        }
+    }
+    ensure!(visited == ids.len(), "cyclic SVG resource/ARIA reference graph is unsupported");
     Ok(())
 }

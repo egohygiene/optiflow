@@ -1,0 +1,367 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/egohygiene/optiflow/schemas/svg-candidate-plan-v1.schema.json",
+  "title": "Optiflow source-preserving SVG candidate plan",
+  "$ref": "#/$defs/plan",
+  "$defs": {
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "request",
+        "source_snapshot",
+        "source_blake3",
+        "source_bytes",
+        "source_facts",
+        "effective_policy_fingerprint",
+        "optimizer_policy_blake3",
+        "driver_blake3",
+        "fingerprint"
+      ],
+      "properties": {
+        "schema": {
+          "const": "optiflow.svg-candidate-plan.v1"
+        },
+        "request": {
+          "$ref": "#/$defs/request"
+        },
+        "source_snapshot": {
+          "$ref": "#/$defs/snapshot"
+        },
+        "source_blake3": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "source_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4194304
+        },
+        "source_facts": {
+          "$ref": "#/$defs/facts"
+        },
+        "effective_policy_fingerprint": {
+          "$ref": "#/$defs/digest"
+        },
+        "optimizer_policy_blake3": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "driver_blake3": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "profile",
+        "source",
+        "tools",
+        "limits"
+      ],
+      "properties": {
+        "schema": {
+          "const": "optiflow.svg-candidate-request.v1"
+        },
+        "profile": {
+          "const": "optiflow.svg-static-preserve.v1"
+        },
+        "source": {
+          "$ref": "#/$defs/nativePath"
+        },
+        "tools": {
+          "$ref": "#/$defs/tools"
+        },
+        "limits": {
+          "$ref": "#/$defs/limits"
+        }
+      }
+    },
+    "nativePath": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "encoding",
+            "value"
+          ],
+          "properties": {
+            "encoding": {
+              "const": "utf8"
+            },
+            "value": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 16384
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "encoding",
+            "base64"
+          ],
+          "properties": {
+            "encoding": {
+              "const": "unix_bytes"
+            },
+            "base64": {
+              "type": "string",
+              "minLength": 4,
+              "maxLength": 32768,
+              "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"
+            }
+          }
+        }
+      ]
+    },
+    "tools": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "node",
+        "svgo_bundle",
+        "resvg"
+      ],
+      "properties": {
+        "node": {
+          "$ref": "#/$defs/executablePin"
+        },
+        "svgo_bundle": {
+          "$ref": "#/$defs/filePin"
+        },
+        "resvg": {
+          "$ref": "#/$defs/executablePin"
+        }
+      }
+    },
+    "executablePin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "version_output"
+      ],
+      "properties": {
+        "file": {
+          "$ref": "#/$defs/filePin"
+        },
+        "version_output": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9.]+$"
+        }
+      }
+    },
+    "filePin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "blake3"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/nativePath"
+        },
+        "blake3": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_bytes",
+        "candidate_bytes",
+        "render_png_bytes",
+        "decoded_render_bytes",
+        "provider_binary_bytes",
+        "bundle_bytes",
+        "elapsed_ms"
+      ],
+      "properties": {
+        "source_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4194304
+        },
+        "candidate_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4194304
+        },
+        "render_png_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16777216
+        },
+        "decoded_render_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 33554432
+        },
+        "provider_binary_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 67108864
+        },
+        "bundle_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16777216
+        },
+        "elapsed_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30000
+        }
+      }
+    },
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "device_id",
+        "inode",
+        "mode",
+        "owner_uid",
+        "group_gid",
+        "link_count",
+        "size_bytes",
+        "modified_unix_ns",
+        "changed_unix_ns"
+      ],
+      "properties": {
+        "device_id": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inode": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mode": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "owner_uid": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "group_gid": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "link_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "modified_unix_ns": {
+          "type": "integer"
+        },
+        "changed_unix_ns": {
+          "type": "integer"
+        }
+      }
+    },
+    "facts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height",
+        "view_box",
+        "nodes",
+        "ids",
+        "references",
+        "semantic_blake3"
+      ],
+      "properties": {
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 16384
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 16384
+        },
+        "view_box": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "number",
+            "minimum": -1000000000,
+            "maximum": 1000000000
+          }
+        },
+        "nodes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "ids": {
+          "type": "array",
+          "maxItems": 100000,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 65536
+          }
+        },
+        "references": {
+          "type": "array",
+          "maxItems": 100000,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 65536
+          }
+        },
+        "semantic_blake3": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "digest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "value"
+      ],
+      "properties": {
+        "algorithm": {
+          "const": "blake3-256"
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}

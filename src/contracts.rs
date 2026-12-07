@@ -5,6 +5,10 @@ use serde_json::Value;
 
 #[derive(Debug, Clone, Copy)]
 pub enum Contract {
+    SvgCandidateRequest,
+    SvgCandidatePlan,
+    SvgCandidateEvidence,
+    SvgCandidateArtifactSet,
     ExplanationLocalSetupRequest,
     ExplanationLocalSetupReport,
     ExplanationOllamaConfig,
@@ -66,7 +70,11 @@ pub fn validate<T: Serialize>(contract: Contract, value: &T) -> Result<()> {
     let instance = serde_json::to_value(value).context("failed to serialize contract value")?;
     let schema_document = schema(contract)?;
     let validator = match contract {
-        Contract::Execution
+        Contract::SvgCandidateRequest
+        | Contract::SvgCandidatePlan
+        | Contract::SvgCandidateEvidence
+        | Contract::SvgCandidateArtifactSet
+        | Contract::Execution
         | Contract::ExecutionMutation
         | Contract::ExecutionRecoveryEvent
         | Contract::ExecutionRecoveryReport
@@ -115,6 +123,10 @@ pub fn validate<T: Serialize>(contract: Contract, value: &T) -> Result<()> {
 
 pub fn schema(contract: Contract) -> Result<Value> {
     let source = match contract {
+        Contract::SvgCandidateRequest => include_str!("../schemas/svg-candidate-request-v1.schema.json"),
+        Contract::SvgCandidatePlan => include_str!("../schemas/svg-candidate-plan-v1.schema.json"),
+        Contract::SvgCandidateEvidence => include_str!("../schemas/svg-candidate-evidence-v1.schema.json"),
+        Contract::SvgCandidateArtifactSet => include_str!("../schemas/svg-candidate-artifact-set-v1.schema.json"),
         Contract::ExplanationLocalSetupRequest => {
             include_str!("../schemas/local-explanation-setup-request-v1.schema.json")
         }
