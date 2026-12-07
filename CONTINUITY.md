@@ -7,58 +7,55 @@ repository:
   continuity_path: "CONTINUITY.md"
 document:
   status: "active"
-  updated_at: "2026-12-07T20:12:34Z"
+  updated_at: "2026-12-07T23:40:22Z"
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
   superseded_by: null
 scope:
-  purpose: "Hand off source-preserving optional SVG candidate preparation with explicit unqualified runtime limits."
-  includes: ["Pinned minify-only provider policy, independent static/render validation, confirmed candidate publication and authored controls."]
-  excludes: ["Source replacement/disposal, PNG/video policy changes, hosted/native/publication qualification and historical receipt rewriting."]
+  purpose: "Hand off distinct bounded local-explanation availability results without changing SDK protocols or provider authority."
+  includes: ["Ollama-only typed reasons, existing SDK/CLI mapping, authored synthetic request-path controls and pending executable proof."]
+  excludes: ["Generic-provider changes, model downloads/calls, telemetry/configuration completion, native/release qualification and historical receipt rewriting."]
   precedence: ["user-and-runtime-instructions","scoped-repository-instructions","live-repository-and-work-tracker-state","canonical-repository-sources","continuity-checkpoint"]
-  canonical_sources: ["docs/svg-candidates.md","docs/work/231/VALIDATION.md","docs/work/231/LOCK_PROVENANCE.md","docs/decisions/ADR-0006-source-preserving-svg-candidates.md","src/svg_candidate.rs","https://github.com/egohygiene/optiflow/issues/231","https://github.com/egohygiene/optiflow/issues/135","https://github.com/egohygiene/optiflow/pull/242"]
+  canonical_sources: ["docs/evidence-explanations.md","docs/work/133/LOCAL-AVAILABILITY-2026-12-07.md","src/explanation/ollama/availability.rs","src/explanation/ollama/mod.rs","src/explanation/runtime.rs","src/app/explanation_commands.rs","https://github.com/egohygiene/optiflow/issues/133","docs/work/231/VALIDATION.md"]
 work:
-  objective: "Hand off source-preserving optional SVG candidate preparation with explicit unqualified runtime limits."
-  success_conditions: ["Preserve originals and refuse candidates without required validation/publication evidence.","Keep existing PNG/video contracts and native/release gates separate.","Execute locked compilation/provider/artifact controls before qualification."]
+  objective: "Preserve bounded redacted local availability while retaining existing process, validation and no-fallback boundaries."
+  success_conditions: ["Only the fixed local wrapper exposes recognized code/outcome/message pairs after SDK validation.","No failed local candidate or advisory is published; generation uncertainty stays explicit.","Execute new controls and retained SDK/fake-provider checks before acceptance."]
   active_issue:
     provider: "github"
-    id: "egohygiene/optiflow#231"
-    url: "https://github.com/egohygiene/optiflow/issues/231"
+    id: "egohygiene/optiflow#133"
+    url: "https://github.com/egohygiene/optiflow/issues/133"
   next:
     kind: "action"
-    id: "optiflow-231-execute-svg-candidate"
-    description: "Run locked dependency/build/test checks and exact real SVGO/resvg positive/refusal/recovery controls on synthetic fixtures; fix observed failures."
+    id: "optiflow-133-review-and-execute-local-availability"
+    description: "Review and compile the bounded local-availability checkpoint; run synthetic SDK/HTTP/CLI and retained fake-provider controls, repair observed failures."
     readiness: "blocked"
-    references: ["https://github.com/egohygiene/optiflow/pull/242","https://github.com/egohygiene/optiflow/issues/231"]
-    depends_on: ["working-executor","explicitly-prepared-byte-pinned-providers"]
+    references: ["https://github.com/egohygiene/optiflow/issues/133","docs/work/133/LOCAL-AVAILABILITY-2026-12-07.md"]
+    depends_on: ["working-executor"]
 state:
   base:
-    revision: "9c318df921893b3ae4645ed71d2388eb471d70dc"
-    ref: "9c318df921893b3ae4645ed71d2388eb471d70dc"
-    verified_at: "2026-12-07T20:12:34Z"
+    revision: "61f23ddf19f79aeb76b848462e7cead9e292ea85"
+    ref: "61f23ddf19f79aeb76b848462e7cead9e292ea85"
+    verified_at: "2026-12-07T23:40:22Z"
   candidate:
-    branch: "codex/231-svg-candidates-20261207"
+    branch: "codex/133-local-availability-20261207"
     revision: null
-    pull_request:
-      provider: "github"
-      id: "egohygiene/optiflow#242"
-      url: "https://github.com/egohygiene/optiflow/pull/242"
+    pull_request: null
     handoff_state: "in-progress"
   live:
     status: "verified"
-    observed_at: "2026-12-07T20:12:34Z"
-    default_branch_revision: "349706699c887f2b0195d063106ed8eacb5f5f2d"
+    observed_at: "2026-12-07T23:40:22Z"
+    default_branch_revision: "61f23ddf19f79aeb76b848462e7cead9e292ea85"
     issue_state: "open"
-    pull_request_state: "draft"
-    notes: "Main remains unchanged; PR242 is a draft. No current provider/build/native or published support outcome is inferred."
+    pull_request_state: "not-applicable"
+    notes: "Main contains merged SVG PR242; this branch is an unmerged local-availability checkpoint. No executable/native/release result is added."
   parallel_changes: []
 review:
   status: "partial"
-  reviewed_at: "2026-12-07T20:12:34Z"
+  reviewed_at: "2026-12-07T23:40:22Z"
   reviewed_by: "Codex"
-  evidence: [{"command":"Immutable source/provider API/manual lock and independent static review","outcome":"limited","observed_at":"2026-12-07T20:12:34Z","notes":"Six exact trusted parser lock blocks are manually assembled; sixteen controls are authored. Two peers checked namespace preservation, source/resource bounds, post-parent-sync confirmation and pinned integral-root/f32 ceil behavior. None of these inspections executes the pipeline."},{"command":"Current Cargo metadata/format/compile/test/provider/schema/native/durability controls","outcome":"not-run","observed_at":"2026-12-07T20:12:34Z","notes":"Managed executor failed startup; actual provider and filesystem outcomes remain unqualified."}]
-  environment_limitations: ["No cargo-generated lock claim, actual locked resolution/compile or real SVGO/resvg run.","No native platform/support-row, source replacement, release, hosted dispatch or live Pages claim.","Renderer comparisons are limited to the declared integral-canvas subset, exact renderer and finite viewports; no universal geometry/visibility or complete nested-transform representability claim."]
+  evidence: [{"command":"Immutable source, existing SDK outcome/validation and independent design review","outcome":"limited","observed_at":"2026-12-07T23:40:22Z","notes":"Private typed reasons reuse existing SDK outcomes and preserve invoke/generic-provider behavior. SDK unsuccessful effects must remain empty; this is not proof of zero network activity. Six controls are authored."},{"command":"Current compiler/tests/format/Clippy/schema-engine/native/model/CLI execution","outcome":"not-run","observed_at":"2026-12-07T23:40:22Z","notes":"This checkpoint is prepared through repository APIs only; no execution authority or result is inferred."}]
+  environment_limitations: ["All new executable checks remain NOT RUN; source/readback is limited evidence.","No actual model/service/download, paid or hosted dispatch, source mutation, tag/release or platform promotion.","Existing fake-provider evidence and SVG source controls retain their original exact source and pending limits."]
 privacy:
   classification: "public-repository"
   contains_sensitive_data: false
@@ -71,60 +68,66 @@ privacy:
 
 ## Purpose and precedence
 
-User/runtime instructions, applicable source instructions, verified live state and canonical owners outrank this handoff.
+User/runtime instructions, scoped instructions, verified live state and canonical owners outrank this handoff.
 
 ## Resume protocol
 
-Read the SVG candidate guide, scoped validation/lock record, proposed ADR-0006 and current #231/#242. Recheck newer heads.
+Read current main, #133, the local availability ledger and the existing SDK result owner before editing.
+Recheck PR/head state; preserve separate native/release and SVG qualification work.
 
 ## Current objective and success conditions
 
-Prepare a separate validated smaller SVG candidate while preserving source bytes and existing PNG/video ownership.
+Keep distinct local service/model failures bounded and redacted through existing SDK and CLI owners.
+Do not turn failure classifications into permission to retry, substitute models or infer no generation.
 
 ## State snapshot
 
-Main remains 349706699c887f2b0195d063106ed8eacb5f5f2d; PR242 is a draft based on it.
-Source 9c318df9 contains thirty-one changed paths. This separate operational handoff changes only CONTINUITY.md.
+Base main is 61f23ddf19f79aeb76b848462e7cead9e292ea85, tree 98814da7169d87d0862603512252581f2b1e3780.
+It includes SVG PR242. The local availability branch is an unmerged checkpoint under #133.
 
 ## Completed and material changes
 
-The candidate-only profile uses explicit byte-pinned SVGO 4/browser-bundle and Node identities, plugins[],
-independent XML/geometry/metadata/namespace and pinned-renderer validation, and a four-member confirmed publication.
-No provider is downloaded automatically and no source replacement/promotion is added.
-Existing PNG/video schemas are unchanged; PNG production only exposes two descriptor helpers at crate scope.
+Private typed reasons distinguish missing service/model, changed version/digest, invalid protocol/response,
+deadline and cancellation. Existing SDK outcomes and public invoke signature remain unchanged.
+Only the fixed local wrapper's validated allowlisted diagnostic pair is mapped to an existing CLI envelope.
+Generic process providers and prior fake-provider receipts are untouched.
 
 ## Validation and review evidence
 
-Six parser lock blocks are copied from exact trusted source with matching shared dependencies, not generated by Cargo.
-Sixteen controls are authored. Peers repaired raw-path/schema, metadata/resource, namespace, deadline/bounds, durability
-and selected-renderer height calculations. Current compiler/test/format/schema/provider/native checks are NOT RUN.
+Six new methods are authored, including independent synthetic HTTP path observations and status-forgery controls.
+Compiler/tests/format/Clippy/schema-engine/native/model/actual CLI checks are NOT RUN.
+Remote source/API and independent design inspection are limited; no runtime result is claimed.
 
 ## Blockers, risks, unknowns, and deferred work
 
-The executor failed startup. Actual locked resolution, real tool availability/effects, image comparisons,
-durability/native qualification and release acceptance remain under their real owners.
-New ADR-0006 remains proposed. Renderer/profile observations do not establish universal SVG equivalence.
+SDK unsuccessful results require empty contributions/effects, which does not establish zero network/chat activity.
+Post-generation refusal can follow an accepted request. No automatic retry is added.
+A working executor is needed for these controls and retained SDK/fake-provider checks.
 
 ## Next dependency-ready work
 
-Use a working executor and explicitly prepared pinned providers for the exact source candidate; record positive and negative
-validation/recovery outcomes and fix failures before qualification.
+Review this exact draft, execute focused checks and repair observed failures. #133 still owns configuration,
+observability and real-model usefulness/resource qualification. #231 retains actual provider/render/artifact proof.
+Native/release and final-suite #88 acceptance remain separate.
 
 ## Parallel changes and reconciliation
 
-No other open Optiflow PR was observed at intake. Inspect later source and continuity edits before merging.
-The suite's other SVG operations remain Renderflow-owned; no sibling repository dependency is introduced.
+Inspect newer main and open PRs before integration. Preserve SVG source, PNG/video schemas and native gates.
+This checkpoint changes no SDK protocol schema, installer, router, model choice or release workflow.
 
 ## Privacy and redaction
 
-Keep private local paths and raw process output outside public evidence. This checkpoint retains public identities and limits only.
+Public code/messages use fixed bounded reasons. Raw service bodies, deployment locators and OS errors stay
+out of these new portable diagnostics; this is not a general audit of historical generic-provider messages.
 
 ## Handoff update protocol
 
-Refresh after exact domain checks/live reconciliation. Current field/heading/budget inspection is limited;
-YAML/schema-engine and official conformance remain unavailable.
+Update exact source, live state and real check results together. ADR-0003 remains proposed and unchanged.
+No new ADR is required for internal typed diagnostics within the existing local-wrapper boundary.
+Metadata/heading/budget inspection is limited; YAML/schema-engine and official conformance are NOT RUN.
 
 ## Compaction and supersession
 
-Keep below 240 lines/16,384 bytes. The [prior immutable handoff](https://github.com/egohygiene/optiflow/blob/349706699c887f2b0195d063106ed8eacb5f5f2d/CONTINUITY.md)
-retains dated Repository Intelligence/Pages context and its separate qualification limits; workflow/receipt bytes are unchanged.
+Keep below 240 lines/16,384 bytes. [The prior immutable handoff](https://github.com/egohygiene/optiflow/blob/61f23ddf19f79aeb76b848462e7cead9e292ea85/CONTINUITY.md)
+preserves the earlier SVG checkpoint, 16 authored controls and manually assembled lock limitations.
+November fake-provider/qualification receipts retain their original bytes, exact sources and uncertainty.

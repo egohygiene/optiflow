@@ -1,6 +1,7 @@
 //! Narrow literal-loopback HTTP/1 client. One request per connection; no DNS,
 //! proxy environment, redirects, credentials, retry or remote fallback.
 use anyhow::{Context, Result, bail, ensure};
+use super::availability::Failure;
 use std::{
     collections::BTreeMap,
     io::{Read, Write},
@@ -8,11 +9,10 @@ use std::{
     time::{Duration, Instant},
 };
 fn check(deadline: Instant, cancel: &impl Fn() -> bool) -> Result<Duration> {
-    ensure!(!cancel(), "local request cancelled");
-    let left = deadline
-        .checked_duration_since(Instant::now())
-        .context("local request deadline exhausted")?;
-    ensure!(!left.is_zero(), "local request deadline exhausted");
+    if cancel() { return Err(Failure::Cancelled.into()); }
+    let left = deadline.checked_duration_since(Instant::now())
+        .filter(|remaining| !remaining.is_zero())
+        .ok_or(Failure::DeadlineExceeded)?;
     Ok(left.min(Duration::from_millis(250)))
 }
 struct Reader<'a, F: Fn() -> bool> {
@@ -64,6 +64,21 @@ pub(super) fn request(
     deadline: Instant,
     cancel: &impl Fn() -> bool,
 ) -> Result<Vec<u8>> {
+    request_inner(endpoint, method, path, body, maximum, deadline, cancel)
+        .map_err(|error| {
+            if error.downcast_ref::<Failure>().is_some() { error }
+            else { Failure::ProtocolInvalid.into() }
+        })
+}
+fn request_inner(
+    endpoint: SocketAddr,
+    method: &str,
+    path: &str,
+    body: &[u8],
+    maximum: usize,
+    deadline: Instant,
+    cancel: &impl Fn() -> bool,
+) -> Result<Vec<u8>> {
     ensure!(
         endpoint.ip().is_loopback()
             && endpoint.port() != 0
@@ -76,7 +91,7 @@ pub(super) fn request(
         "unsupported bounded loopback request"
     );
     let mut stream = TcpStream::connect_timeout(&endpoint, check(deadline, cancel)?)
-        .context("selected local service unavailable")?;
+        .map_err(|_| Failure::ServiceUnavailable)?;
     let header = format!(
         "{method} {path} HTTP/1.1\r\nHost: {endpoint}\r\nContent-Type: application/json\r\nAccept: application/json\r\nAccept-Encoding: identity\r\nConnection: close\r\nContent-Length: {}\r\n\r\n",
         body.len()

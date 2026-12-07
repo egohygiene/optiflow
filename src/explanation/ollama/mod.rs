@@ -8,7 +8,9 @@ use std::{
     net::SocketAddr,
     time::{Duration, Instant},
 };
+pub(crate) mod availability;
 mod http;
+use availability::Failure;
 pub mod setup;
 pub const CONFIG_SCHEMA: &str = "optiflow.evidence-explanation-runtime-config.v2";
 pub const MARKER: &str = "__optiflow-explanation-ollama-v1";
@@ -124,11 +126,8 @@ fn model_matches(
         4096,
         deadline,
         cancel,
-    )?)?;
-    ensure!(
-        version.version == d.runtime_version,
-        "local runtime version differs from selected pin"
-    );
+    )?).map_err(|_| Failure::ProtocolInvalid)?;
+    if version.version != d.runtime_version { return Err(Failure::RuntimeChanged.into()); }
     let tags: Tags = serde_json::from_slice(&http::request(
         d.endpoint,
         "GET",
@@ -137,25 +136,18 @@ fn model_matches(
         131_072,
         deadline,
         cancel,
-    )?)?;
-    ensure!(
-        tags.models.len() <= 64,
-        "local model inventory exceeds selected bound"
-    );
+    )?).map_err(|_| Failure::ProtocolInvalid)?;
+    if tags.models.len() > 64 { return Err(Failure::ProtocolInvalid.into()); }
     let selected: Vec<_> = tags
         .models
         .iter()
         .filter(|m| m.name == d.model_name)
         .collect();
-    ensure!(
-        selected.len() == 1
-            && selected[0]
-                .digest
-                .strip_prefix("sha256:")
-                .unwrap_or(&selected[0].digest)
-                == d.model_sha256,
-        "selected local model missing/changed; no pull or model substitution"
-    );
+    if selected.is_empty() { return Err(Failure::ModelMissing.into()); }
+    if selected.len() != 1 { return Err(Failure::ProtocolInvalid.into()); }
+    if selected[0].digest.strip_prefix("sha256:").unwrap_or(&selected[0].digest) != d.model_sha256 {
+        return Err(Failure::ModelChanged.into());
+    }
     Ok(())
 }
 fn base_result(inv: &ExtensionInvocationV1) -> ExtensionResultV1 {
@@ -171,7 +163,6 @@ pub fn execute(bytes: &[u8], cancel: &impl Fn() -> bool) -> Result<ExtensionResu
     let raw: serde_json::Value = serde_json::from_slice(bytes)?;
     contracts::validate(Contract::ExtensionInvocation, &raw)?;
     let inv: ExtensionInvocationV1 = serde_json::from_slice(bytes)?;
-    ensure!(!cancel(), "local explanation cancelled");
     ensure!(
         inv.schema == EXTENSION_INVOCATION_SCHEMA
             && inv.capability_id == "optiflow/report/evidence-explanation-runtime"
@@ -188,6 +179,7 @@ pub fn execute(bytes: &[u8], cancel: &impl Fn() -> bool) -> Result<ExtensionResu
     let config: Configuration = serde_json::from_value(inv.configuration.values.clone())?;
     config.validate()?;
     let mut result = base_result(&inv);
+    if cancel() { return failure_result(&inv, Failure::Cancelled); }
     if !config.enabled {
         result.diagnostics.push(ExtensionDiagnostic {
             code: "ai_disabled".into(),
@@ -226,6 +218,7 @@ pub fn execute(bytes: &[u8], cancel: &impl Fn() -> bool) -> Result<ExtensionResu
         input_upper as u64 + config.deployment.output_tokens <= config.deployment.context_tokens,
         "normalized input exceeds conservative byte/context admission"
     );
+    let attempt = (|| -> Result<(Candidate, Option<u64>, Option<u64>)> {
     let deadline = Instant::now()
         .checked_add(Duration::from_millis(inv.limits.timeout_ms))
         .context("local deadline overflow")?;
@@ -274,10 +267,15 @@ pub fn execute(bytes: &[u8], cancel: &impl Fn() -> bool) -> Result<ExtensionResu
     };
     validate_candidate(&packet, &candidate, cancel)?;
     model_matches(&config, deadline, cancel)?;
-    ensure!(
-        !cancel() && Instant::now() < deadline,
-        "local result exceeded deadline/cancellation"
-    );
+    if cancel() { return Err(Failure::Cancelled.into()); }
+    if Instant::now() >= deadline { return Err(Failure::DeadlineExceeded.into()); }
+    Ok((candidate, chat.prompt_eval_count, chat.eval_count))
+    })();
+    let (candidate, input_tokens, output_tokens) = match attempt {
+        Ok(value) => value,
+        Err(error) => return failure_result(&inv, if cancel() { Failure::Cancelled }
+            else { error.downcast_ref::<Failure>().copied().unwrap_or(Failure::ResponseInvalid) }),
+    };
     let value = serde_json::to_value(&candidate)?;
     result.outcome = ExtensionOutcome::Produced;
     result.consumed_artifacts = vec![a.artifact_id.clone()];
@@ -288,12 +286,24 @@ pub fn execute(bytes: &[u8], cancel: &impl Fn() -> bool) -> Result<ExtensionResu
         value,
     }];
     result.observed_effects.insert(ExtensionEffect::Network);
-    result.diagnostics.push(ExtensionDiagnostic {code:"local_usage_reported".into(),message:format!("service-reported input tokens {:?}; output tokens {:?}; cost unknown; host resources unmeasured",chat.prompt_eval_count,chat.eval_count),retryable:false});
+    result.diagnostics.push(ExtensionDiagnostic {code:"local_usage_reported".into(),message:format!("service-reported input tokens {:?}; output tokens {:?}; cost unknown; host resources unmeasured",input_tokens,output_tokens),retryable:false});
     contracts::validate(Contract::ExtensionResult, &result)?;
     ensure!(
         serde_json::to_vec(&result)?.len() as u64 <= inv.limits.max_stdout_bytes,
         "local SDK result exceeds locked output bound"
     );
+    Ok(result)
+}
+fn failure_result(inv: &ExtensionInvocationV1, reason: Failure) -> Result<ExtensionResultV1> {
+    let mut result = base_result(inv);
+    result.outcome = reason.outcome();
+    result.diagnostics = vec![reason.diagnostic()];
+    // SDK v1 forbids contributions/effects on unsuccessful results. Empty effects
+    // are a protocol requirement, not proof that no socket/chat request occurred.
+    contracts::validate(Contract::ExtensionResult, &result)?;
+    ensure!(serde_json::to_vec(&result)?.len().checked_add(1)
+        .is_some_and(|bytes| bytes as u64 <= inv.limits.max_stdout_bytes),
+        "local disposition exceeds locked output bound");
     Ok(result)
 }
 /// Internal fixed SDK process entry, not a general command runner.
@@ -332,3 +342,6 @@ pub fn internal_provider(arguments: &[std::ffi::OsString]) -> Option<std::proces
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod availability_tests;

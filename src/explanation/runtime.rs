@@ -276,6 +276,13 @@ pub fn invoke(
     };
     let client = ProcessExtensionClient::new(extension)?;
     let result = client.invoke(&invocation, cancel)?;
+    // Preserve the existing generic-provider path. Only the fixed local wrapper
+    // can expose this allowlisted, redacted disposition after SDK validation.
+    if invocation.configuration.schema_id == super::ollama::CONFIG_SCHEMA
+        && let Some(reason) = super::ollama::availability::Failure::from_result(&result)
+    {
+        return Err(reason.into());
+    }
     let candidate = accepted(
         profile,
         packet,
