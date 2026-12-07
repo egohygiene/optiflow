@@ -10,7 +10,7 @@ owners:
 visibility: public
 approval: null
 issue: https://github.com/egohygiene/optiflow/issues/231
-pull_request: null
+pull_request: https://github.com/egohygiene/optiflow/pull/242
 implementation_status: in_progress
 evidence:
 - type: issue
