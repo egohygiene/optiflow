@@ -87,6 +87,17 @@ all temporary writes, dynamic system-library identities and elimination of a
 hostile final path-swap/exec race are not established by those limits. Native
 process/recovery observations must be retained separately from source tests.
 
+## Renderer-domain control
+
+The profile requires integral pixel root dimensions. Pinned resvg 0.45.1 first
+integerizes that size and tiny-skia-path 0.11.4 scales the requested width with
+f32 ceiling arithmetic. The non-square 3 by 1 fixture must render at 64 by 22,
+not 64 by 21. Nonzero f64 values that underflow f32 and collapsing f32 viewBox
+extents refuse. These controls do not prove complete high-origin tiny-feature
+or nested-transform visibility; exact semantic literal preservation remains
+the primary bound. The 16 authored Rust test methods and actual provider
+controls remain **NOT RUN**.
+
 ## Public evidence and closeout
 
 Keep raw provider output, local absolute paths, private state and unrelated

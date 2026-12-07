@@ -1,5 +1,6 @@
 //! Source-only SVG CLI admission, not external-tool qualification.
 use std::process::Command;
+#[cfg(unix)]
 use std::fs;
 #[test]
 fn svg_candidate_help_exposes_explicit_operations() {

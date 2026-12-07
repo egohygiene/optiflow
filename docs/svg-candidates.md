@@ -68,6 +68,7 @@ One separate package-preparation option, outside Optiflow, is:
 ```sh
 umask 077
 provider_stage="$(mktemp -d "${TMPDIR:-/tmp}/optiflow-svgo.XXXXXX")"
+provider_stage="$(cd "$provider_stage" && pwd -P)"
 npm pack --ignore-scripts --pack-destination "$provider_stage" svgo@4.0.0
 tar -xOf "$provider_stage/svgo-4.0.0.tgz" package/dist/svgo.browser.js \
   > "$provider_stage/svgo-4.0.0.mjs"
@@ -112,6 +113,7 @@ cargo build --locked
 opti="$PWD/target/debug/optiflow"
 umask 077
 svg_state="$(mktemp -d "${TMPDIR:-/tmp}/optiflow-svg-state.XXXXXX")"
+svg_state="$(cd "$svg_state" && pwd -P)"
 ```
 
 Copy [the request example](../examples/svg-candidate-request-v1.json), then select
@@ -167,6 +169,22 @@ Inspection/recovery does not promote the SVG or grant original replacement
 authority. A committed result is still a separately reviewable candidate.
 
 ## Limits and current status
+
+Every source/provider path must be absolute and fully resolved to a regular
+file, with no symbolic link in any component. On macOS, temporary directories
+are canonicalized above because /var and /tmp often resolve through links;
+Homebrew bin/opt links must select the actual Cellar executable path.
+
+The structural check preserves the selected SVG's semantic literals, including
+geometry and transforms. The renderer still computes with f32: exact pixel
+agreement at these three viewports does not establish that every f64 feature
+remains visible or behaves identically in other renderers and resolutions.
+High-origin tiny features and precision accumulated through nested transforms
+remain preservation limits; both compared images can omit the same feature.
+Explicit underflow/collapsed-viewBox refusals narrow that limit without
+providing universal visibility proof. Actual provider and native qualification
+remain **NOT RUN**.
+
 
 The request defaults to 4 MiB source/candidate documents, 16 MiB encoded render
 captures, 32 MiB decoded renders, 64 MiB executable observations, 16 MiB bundle

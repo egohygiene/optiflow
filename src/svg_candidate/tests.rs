@@ -107,7 +107,7 @@ fn non_square_comparison_uses_pinned_resvg_ceil_geometry() {
     assert!(compare_render(&rounded, &rounded, 64, expected_height(&facts, 64), Limits::default()).is_err());
 }
 
-#[cfg(unix)]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 mod native {
     use super::*;
     use std::fs;

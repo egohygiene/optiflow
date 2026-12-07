@@ -27,9 +27,12 @@ pub fn pin(pin: &FilePin, maximum: usize, executable: bool) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 pub fn verify(tools: &Tools, limits: Limits) -> Result<Vec<u8>> {
-    pin(&tools.node.file, limits.provider_binary_bytes, true)?;
-    pin(&tools.resvg.file, limits.provider_binary_bytes, true)?;
+    pin(&tools.node.file, limits.provider_binary_bytes, true)
+        .context("configured Node runtime is missing, unsafe, or changed; prepare the declared canonical executable")?;
+    pin(&tools.resvg.file, limits.provider_binary_bytes, true)
+        .context("independent resvg 0.45.1 renderer is missing, unsafe, or changed; no SVG candidate can be verified")?;
     pin(&tools.svgo_bundle, limits.bundle_bytes, false)
+        .context("configured complete SVGO 4.0.0 browser bundle is missing, unsafe, or changed")
 }
 pub fn guard(started: Instant, limits: Limits, cancelled: &impl Fn() -> bool) -> Result<()> {
     ensure!(!cancelled(), "SVG production cancelled");
