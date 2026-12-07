@@ -24,6 +24,12 @@ pub fn inspect(bytes: &[u8]) -> Result<SvgFacts> {
     let height = viewport_length(root.attribute("height").context("explicit height required")?)?;
     let vb = numbers(root.attribute("viewBox").context("explicit viewBox required")?)?;
     ensure!(vb.len() == 4 && vb[2] > 0.0 && vb[3] > 0.0, "viewBox needs four finite numbers and positive extent");
+    for (origin, extent) in [(vb[0], vb[2]), (vb[1], vb[3])] {
+        let minimum = origin as f32;
+        let maximum = minimum + extent as f32;
+        ensure!(maximum.is_finite() && maximum > minimum,
+            "viewBox extent collapses in the declared renderer's f32 domain");
+    }
     ensure!((1024.0_f64 * (height / width)).ceil() * 1024.0 * 4.0 <= 32.0 * 1024.0 * 1024.0,
         "declared comparison viewport exceeds decoded byte ceiling");
     let mut ids = BTreeSet::new();
@@ -148,7 +154,8 @@ pub fn compare(source: &SvgFacts, candidate: &SvgFacts) -> Result<()> {
     Ok(())
 }
 fn bounded(value: f64) -> Result<f64> {
-    ensure!(value.is_finite() && value.abs() <= 1_000_000_000.0, "SVG number exceeds finite geometry bound");
+    ensure!(value.is_finite() && value.abs() <= 1_000_000_000.0
+        && (value == 0.0 || value as f32 != 0.0), "SVG number exceeds finite renderer geometry bound");
     Ok(value)
 }
 fn viewport_length(value: &str) -> Result<f64> {

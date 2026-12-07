@@ -44,7 +44,7 @@ fn resources_active_content_unknown_namespaces_and_invalid_geometry_are_refused(
         "<use href='file:///controlled/no-read.svg'/>", "<path onload='x' d='M0 0Z'/>",
         "<path style='fill:red' d='M0 0Z'/>", "<animate attributeName='x'/>",
         "<q:path xmlns:q='urn:unsupported' d='M0 0Z'/>",
-        "<path d='MNaN 0Z'/>", "<path d='M1e9999 0Z'/>", "<path d='M0 0L'/>",
+        "<path d='MNaN 0Z'/>", "<path d='M1e9999 0Z'/>", "<path d='M1e-200 0Z'/>", "<path d='M0 0L'/>",
         "<path transform='scale(1e9999)' d='M0 0Z'/>",
         "<path points='0 0 1x'/>", "<path id='duplicate' d='M0 0Z'/><g id='duplicate'/>",
         "<use href='#missing'/>", "<g id='a'><use href='#a'/></g>",
@@ -61,6 +61,7 @@ fn resources_active_content_unknown_namespaces_and_invalid_geometry_are_refused(
         "<!DOCTYPE svg><svg xmlns='http://www.w3.org/2000/svg'/>".to_owned(),
         SOURCE.replace("viewBox=\"0 0 32 32\"", "viewBox=\"0 0 32 32 9\""),
         SOURCE.replace("width=\"32\"", "width=\"32.5\""),
+        SOURCE.replace("viewBox=\"0 0 32 32\"", "viewBox=\"10000000 0 0.000001 32\""),
         SOURCE.replace("</svg>", "</g>"),
     ] {
         assert!(validation::inspect(raw.as_bytes()).is_err());
@@ -73,13 +74,16 @@ fn namespace_bound_local_references_aria_and_inert_license_records_are_supported
     assert_eq!(facts.references, vec!["label", "shape"]);
 }
 fn png(width: u32, color: [u8; 4]) -> Vec<u8> {
+    png_size(width, width, color)
+}
+fn png_size(width: u32, height: u32, color: [u8; 4]) -> Vec<u8> {
     let mut bytes = Vec::new();
     {
-        let mut encoder = png::Encoder::new(&mut bytes, width, width);
+        let mut encoder = png::Encoder::new(&mut bytes, width, height);
         encoder.set_color(png::ColorType::Rgba);
         encoder.set_depth(png::BitDepth::Eight);
         let mut writer = encoder.write_header().unwrap();
-        let pixels: Vec<_> = (0..width * width).flat_map(|_| color).collect();
+        let pixels: Vec<_> = (0..width * height).flat_map(|_| color).collect();
         writer.write_image_data(&pixels).unwrap();
     }
     bytes
@@ -93,6 +97,16 @@ fn independent_decoded_pixels_must_match_not_just_svg_byte_savings() {
     assert!(compare_render(&a, &a, 256, 256, Limits::default()).is_err());
     assert!(compare_render(b"not PNG", &a, 64, 64, Limits::default()).is_err());
 }
+#[test]
+fn non_square_comparison_uses_pinned_resvg_ceil_geometry() {
+    let facts = validation::inspect(include_bytes!("../../tests/fixtures/svg/aspect-3x1.svg")).unwrap();
+    assert_eq!(expected_height(&facts, 64), 22);
+    let correct = png_size(64, 22, [255, 0, 0, 255]);
+    assert!(compare_render(&correct, &correct, 64, expected_height(&facts, 64), Limits::default()).is_ok());
+    let rounded = png_size(64, 21, [255, 0, 0, 255]);
+    assert!(compare_render(&rounded, &rounded, 64, expected_height(&facts, 64), Limits::default()).is_err());
+}
+
 #[cfg(unix)]
 mod native {
     use super::*;

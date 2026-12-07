@@ -140,7 +140,7 @@ pub fn produce(plan: &Plan, root: &Path, cancelled: impl Fn() -> bool) -> Result
     })().with_context(|| format!("SVG attempt {id} refused; original is never replaced; inspect retained work if present"))
 }
 fn expected_height(facts: &model::SvgFacts, width: u32) -> u32 {
-    ((facts.height as f32 * width as f32 / facts.width as f32).round() as u32).max(1)
+    ((width as f32 * facts.height as f32 / facts.width as f32).ceil() as u32).max(1)
 }
 fn compare_render(a: &[u8], b: &[u8], width: u32, height: u32, limits: Limits) -> Result<RenderComparison> {
     let bytes = ByteValidationLimits {
