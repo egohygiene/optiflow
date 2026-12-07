@@ -55,7 +55,7 @@ human approval or native/release qualification to them.
 ## Decision
 
 Add an optional, source-preserving static-vector candidate profile. Select
-SVGO 4.0.0's complete browser bundle and an explicitly selected Node 22.16.0 executable,
+SVGO 4.0.0's complete browser bundle and an explicitly selected Node >=16 executable,
 observe their bytes and versions, and invoke an Optiflow-owned fixed driver
 through the existing bounded direct subprocess runner. The initial profile
 uses `plugins: []`, single-pass compact serialization and no numeric precision
@@ -72,6 +72,8 @@ changed inputs/tools, nonbenefit and disagreement refuse candidate commitment.
 
 Plan and production bind source, configuration and provider identities.
 Publish successful candidates only into separately sealed SVG artifact sets,
+with a confirmation bound to the marker written after rename and successful
+parent-directory synchronization,
 reusing existing private-state, no-follow, no-replace and recovery primitives.
 PNG/video schemas and the original file retain their meanings and bytes.
 Neither a plan nor a committed candidate grants replacement, disposal,
@@ -102,7 +104,7 @@ will reject otherwise valid SVGs, including content needing text/fonts, styles,
 images or external resources. Exact pixel agreement is specific to the declared
 renderer and viewports; it is not universal browser or perceptual equivalence.
 
-The Node 22.16.0 executable, SVGO bundle and renderer are separately prepared optional
+The Node executable, SVGO bundle and renderer are separately prepared optional
 providers. Their observed hashes establish byte identity, not publisher
 authenticity. An operator-supplied hash is not an observed official release
 checksum. The bounded runner is not an OS sandbox; full provider RSS, all

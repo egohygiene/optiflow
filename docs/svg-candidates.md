@@ -23,11 +23,19 @@ comparison viewports. Byte savings alone are not acceptance. Source/tool
 identity changes, missing required validation, unsupported content or a failed
 comparison refuse commitment.
 
+Root width/height must be explicit integral pixel dimensions from 1 through
+16384, with an explicit finite positive-extent viewBox. Fractional, absent or
+non-pixel viewport dimensions require a different transformation/profile; this
+optimizer does not infer or rewrite them. The configured decoded-render ceiling
+also limits admitted aspect ratios.
+
 The static-vector subset excludes active and resource-dependent content:
 scripts/event handlers, DTD/entities, foreign content, styles, rendered text and
 font assumptions, images/animation, external references and unsupported drawing
-namespaces. XML and SVG path/transform syntax are parsed independently through
-pinned Rust parsers. Viewport/dimensions, semantic structure, unique IDs and local
+namespaces. Metadata descendants are restricted to data-only records under the selected
+SVG/RDF/DC/CC namespace policy; embedding active HTML/CSS/images in metadata
+is not a resource-policy exception. XML and SVG path/transform syntax are parsed
+independently through pinned Rust parsers. Viewport/dimensions, semantic structure, unique IDs and local
 references, accessibility, required metadata and license comments must retain
 the profile's declared identity.
 
@@ -43,7 +51,8 @@ or all-resolution equivalence.
 Optiflow does not download or install providers, run npm/npx or contact a cloud
 service. Prepare trusted local providers before planning:
 
-- An explicitly selected Node 22.16.0 executable (`--version`: `v22.16.0`).
+- An explicitly selected Node >=16 executable with its exact expected version
+  output and byte hash; the example uses `v22.16.0`.
 - The complete SVGO 4.0.0 `dist/svgo.browser.js` bundle, not the Node-specific
   bundle or a repository's ambient module installation.
 - A resvg CLI 0.45.1 executable for the intended host.
@@ -144,8 +153,12 @@ Use the returned canonical UUID for inspection or recovery:
 ```
 
 SVG artifacts use a distinct protocol and private `svg-candidates` child root.
-A complete UUID directory contains `candidate.svg`, `evidence.json` and
-`svg-candidate-artifact-set.json`. The operator-owned state root must already
+A complete UUID directory contains `candidate.svg`, `evidence.json`,
+`svg-candidate-artifact-set.json` and `publication-confirmation.json`.
+The confirmation binds the canonical set ID and marker BLAKE3 and is written
+only after no-replace rename and successful parent-directory synchronization.
+A visible set missing that confirmation remains incomplete; read-only recovery
+never manufactures or promotes the confirmation. The operator-owned state root must already
 exist with private 0700 permissions; the CLI creates only its SVG child through
 the validated directory boundary. Existing PNG/video markers, schemas and
 recovery meanings do not change. Status/recovery classifies retained state and
@@ -158,7 +171,10 @@ authority. A committed result is still a separately reviewable candidate.
 The request defaults to 4 MiB source/candidate documents, 16 MiB encoded render
 captures, 32 MiB decoded renders, 64 MiB executable observations, 16 MiB bundle
 observations and a 30-second elapsed bound; these are explicit admission bounds,
-not permission to exceed fixed profile ceilings. Input/candidate bytes,
+not permission to exceed fixed profile ceilings. Timing evidence is sampled
+before publication. Deadline/cancellation checks are cooperative at operation
+boundaries; final filesystem durability operations are not preemptible.
+Input/candidate bytes,
 XML/geometry complexity, decoded images, capture streams,
 elapsed work and cancellation use explicit profile bounds. Providers run through
 the existing direct subprocess backend. Full provider RSS and all temporary

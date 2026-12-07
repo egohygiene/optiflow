@@ -42,8 +42,10 @@ Cargo-generated or resolver-verified. `cargo metadata --locked`,
 
 Selected upstream: SVGO 4.0.0,
 [commit 71e1f05a7efdb667ff61df53f621e8f3e48076fc](https://github.com/svg/svgo/tree/71e1f05a7efdb667ff61df53f621e8f3e48076fc).
-Its package manifest declares MIT and Node >=16; the selected Optiflow profile
-additionally pins the separately prepared Node runtime to 22.16.0. It exports the built
+Its package manifest declares MIT and Node >=16. The profile requires a
+separately prepared Node >=16 runtime with exact operator-declared version
+output and byte identity; 22.16.0 is the request example, not a global fixed
+runtime version. It exports the built
 `dist/svgo.browser.js` artifact. The
 [Rollup recipe](https://github.com/svg/svgo/blob/71e1f05a7efdb667ff61df53f621e8f3e48076fc/rollup.config.js)
 bundles browser dependencies; the Node-specific output leaves external

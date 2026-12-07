@@ -42,7 +42,7 @@ evidence and should not be committed or uploaded.
 | Provider identity | Wrong version/hash, changed executable/bundle/configuration and malformed/truncated provider output refuse | NOT RUN |
 | Independent comparison | Deliberately changed render pixels/dimensions refuse; missing renderer or failed decode never counts as accepted | NOT RUN |
 | Boundaries/cancellation | Timeout, stdout/stderr caps, cancellation and provider failure retain no accepted partial result | NOT RUN |
-| Artifact sealing/recovery | Marker/member tampering, links, incomplete staging and repeated inspection/recovery preserve the existing no-replace/private-state guarantees | NOT RUN |
+| Artifact sealing/recovery | Marker/member/confirmation tampering, links, incomplete staging, missing post-rename synchronization confirmation and repeated inspection/recovery preserve the existing no-replace/private-state guarantees | NOT RUN |
 
 These are required assertions and real-provider probes, not an assertion that
 every listed case has already executed. Test-source coverage and its limitations
@@ -79,7 +79,9 @@ equivalence. Unsupported content remains refused rather than silently omitted.
 | macOS ARM64 with separately prepared native renderer | NOT RUN |
 | Windows or other target runtime support | No qualification claimed; honor the implemented backend's explicit refusal |
 
-The runner bounds elapsed time, captured streams and cooperative cancellation
+The elapsed field is sampled before publication; final filesystem durability
+operations are not preemptible. The runner bounds elapsed work admission,
+captured streams and cooperative cancellation
 through its selected backend. It is not an OS sandbox. Full provider RSS,
 all temporary writes, dynamic system-library identities and elimination of a
 hostile final path-swap/exec race are not established by those limits. Native
