@@ -7,7 +7,7 @@ repository:
   continuity_path: "CONTINUITY.md"
 document:
   status: "active"
-  updated_at: "2026-12-07T23:40:22Z"
+  updated_at: "2026-12-07T23:43:59Z"
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
@@ -20,7 +20,7 @@ scope:
   canonical_sources: ["docs/evidence-explanations.md","docs/work/133/LOCAL-AVAILABILITY-2026-12-07.md","src/explanation/ollama/availability.rs","src/explanation/ollama/mod.rs","src/explanation/runtime.rs","src/app/explanation_commands.rs","https://github.com/egohygiene/optiflow/issues/133","docs/work/231/VALIDATION.md"]
 work:
   objective: "Preserve bounded redacted local availability while retaining existing process, validation and no-fallback boundaries."
-  success_conditions: ["Only the fixed local wrapper exposes recognized code/outcome/message pairs after SDK validation.","No failed local candidate or advisory is published; generation uncertainty stays explicit.","Execute new controls and retained SDK/fake-provider checks before acceptance."]
+  success_conditions: ["Only the v2 local-wrapper contract routes recognized code/outcome/message pairs after SDK validation.","No failed local candidate or advisory is published; generation uncertainty stays explicit.","Execute new controls and retained SDK/fake-provider checks before acceptance."]
   active_issue:
     provider: "github"
     id: "egohygiene/optiflow#133"
@@ -36,25 +36,28 @@ state:
   base:
     revision: "61f23ddf19f79aeb76b848462e7cead9e292ea85"
     ref: "61f23ddf19f79aeb76b848462e7cead9e292ea85"
-    verified_at: "2026-12-07T23:40:22Z"
+    verified_at: "2026-12-07T23:43:59Z"
   candidate:
     branch: "codex/133-local-availability-20261207"
     revision: null
-    pull_request: null
+    pull_request:
+      provider: "github"
+      id: "egohygiene/optiflow#243"
+      url: "https://github.com/egohygiene/optiflow/pull/243"
     handoff_state: "in-progress"
   live:
     status: "verified"
-    observed_at: "2026-12-07T23:40:22Z"
+    observed_at: "2026-12-07T23:43:59Z"
     default_branch_revision: "61f23ddf19f79aeb76b848462e7cead9e292ea85"
     issue_state: "open"
-    pull_request_state: "not-applicable"
-    notes: "Main contains merged SVG PR242; this branch is an unmerged local-availability checkpoint. No executable/native/release result is added."
+    pull_request_state: "draft"
+    notes: "Main contains merged SVG PR242; draft PR243 is an unmerged local-availability checkpoint. No executable/native/release result is added."
   parallel_changes: []
 review:
   status: "partial"
-  reviewed_at: "2026-12-07T23:40:22Z"
+  reviewed_at: "2026-12-07T23:43:59Z"
   reviewed_by: "Codex"
-  evidence: [{"command":"Immutable source, existing SDK outcome/validation and independent design review","outcome":"limited","observed_at":"2026-12-07T23:40:22Z","notes":"Private typed reasons reuse existing SDK outcomes and preserve invoke/generic-provider behavior. SDK unsuccessful effects must remain empty; this is not proof of zero network activity. Six controls are authored."},{"command":"Current compiler/tests/format/Clippy/schema-engine/native/model/CLI execution","outcome":"not-run","observed_at":"2026-12-07T23:40:22Z","notes":"This checkpoint is prepared through repository APIs only; no execution authority or result is inferred."}]
+  evidence: [{"command":"Immutable source, existing SDK outcome/validation and independent design review","outcome":"limited","observed_at":"2026-12-07T23:43:59Z","notes":"Private typed reasons reuse existing SDK outcomes and preserve invoke/generic-provider behavior. SDK unsuccessful effects must remain empty; this is not proof of zero network activity. Six controls are authored."},{"command":"Current compiler/tests/format/Clippy/schema-engine/native/model/CLI execution","outcome":"not-run","observed_at":"2026-12-07T23:43:59Z","notes":"This checkpoint is prepared through repository APIs only; no execution authority or result is inferred."}]
   environment_limitations: ["All new executable checks remain NOT RUN; source/readback is limited evidence.","No actual model/service/download, paid or hosted dispatch, source mutation, tag/release or platform promotion.","Existing fake-provider evidence and SVG source controls retain their original exact source and pending limits."]
 privacy:
   classification: "public-repository"
@@ -89,14 +92,17 @@ It includes SVG PR242. The local availability branch is an unmerged checkpoint u
 
 Private typed reasons distinguish missing service/model, changed version/digest, invalid protocol/response,
 deadline and cancellation. Existing SDK outcomes and public invoke signature remain unchanged.
-Only the fixed local wrapper's validated allowlisted diagnostic pair is mapped to an existing CLI envelope.
-Generic process providers and prior fake-provider receipts are untouched.
+Only the v2 local-wrapper contract's validated allowlisted diagnostic pair maps to an existing CLI envelope.
+Fixed mode/argv and the trusted operator lock do not attest executable authenticity or provider-reported truth.
+Generic v1 process providers and prior fake-provider receipts are untouched.
 
 ## Validation and review evidence
 
 Six new methods are authored, including independent synthetic HTTP path observations and status-forgery controls.
 Compiler/tests/format/Clippy/schema-engine/native/model/actual CLI checks are NOT RUN.
-Remote source/API and independent design inspection are limited; no runtime result is claimed.
+Remote source/API, independent design and exact181430e peer inspection found no definite blocker; these are
+limited evidence. Failed connections now recheck deadline/cancellation before availability classification.
+The actual SDK-process-to-CLI journey remains NOT RUN; no runtime result is claimed.
 
 ## Blockers, risks, unknowns, and deferred work
 

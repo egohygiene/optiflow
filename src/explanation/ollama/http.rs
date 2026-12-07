@@ -90,8 +90,15 @@ fn request_inner(
             && (1..=262_144).contains(&maximum),
         "unsupported bounded loopback request"
     );
-    let mut stream = TcpStream::connect_timeout(&endpoint, check(deadline, cancel)?)
-        .map_err(|_| Failure::ServiceUnavailable)?;
+    let mut stream = match TcpStream::connect_timeout(&endpoint, check(deadline, cancel)?) {
+        Ok(stream) => stream,
+        Err(_) => {
+            // Preserve a deadline/cancellation observed during the failed connect.
+            // This check launches no request and grants no retry.
+            check(deadline, cancel)?;
+            return Err(Failure::ServiceUnavailable.into());
+        }
+    };
     let header = format!(
         "{method} {path} HTTP/1.1\r\nHost: {endpoint}\r\nContent-Type: application/json\r\nAccept: application/json\r\nAccept-Encoding: identity\r\nConnection: close\r\nContent-Length: {}\r\n\r\n",
         body.len()

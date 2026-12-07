@@ -153,6 +153,11 @@ fn unavailable_cancelled_and_disabled_keep_separate_meanings() {
     config.deployment.endpoint = listener.local_addr().unwrap();
     drop(listener);
     assert_refused(&result(&config, &|| false), Failure::ServiceUnavailable);
+    let checks = std::sync::atomic::AtomicUsize::new(0);
+    let error = http::request(config.deployment.endpoint, "GET", "/api/version", b"", 4096,
+        Instant::now() + Duration::from_secs(1),
+        &|| checks.fetch_add(1, Ordering::SeqCst) > 0).unwrap_err();
+    assert_eq!(error.downcast_ref::<Failure>(), Some(&Failure::Cancelled));
 
     let service = Service::new("PRIVATE-SERVICE-BODY".into(), "{}".into(), "{}".into());
     config.deployment.endpoint = service.endpoint;

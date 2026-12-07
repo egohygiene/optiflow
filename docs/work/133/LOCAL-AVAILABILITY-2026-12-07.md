@@ -10,7 +10,7 @@ The fixed Ollama SDK wrapper now returns a single allowlisted, redacted
 diagnostic for known local service/model and response failures, using existing
 SDK v1 outcomes. No new SDK outcome, configuration schema, provider router,
 model selection, installation or credential authority is introduced.
-Public `runtime::invoke` keeps its signature. Generic process-provider behavior
+Public `runtime::invoke` keeps its signature. Generic v1 process-provider behavior
 and the existing fake-provider walkthrough/receipts are unchanged.
 
 | Fixed reason code | Existing SDK outcome | Meaning |
@@ -23,6 +23,13 @@ and the existing fake-provider walkthrough/receipts are unchanged.
 | local_response_invalid | failed | Generated response or cited candidate failed validation |
 | local_deadline_exceeded | failed | Cooperative deadline expired; generation may be unknown |
 | local_cancelled | cancelled | Cancellation observed; generation may be unknown |
+
+The runtime adapter is selected by the v2 local-wrapper configuration contract.
+Existing preparation requires its fixed `ollama-sdk-v1` mode/marker arguments,
+capability version and trusted operator lock. The byte-pinned selected process
+is trusted; these checks do not attest that it is an authentic Optiflow binary
+or that a provider-reported condition is independently true. Generic v1
+providers keep their existing path.
 
 The runtime accepts only the fixed code/outcome/message pair after normal SDK
 identity, provenance, schema and effect validation. Unknown codes, changed
@@ -61,7 +68,7 @@ Six new focused methods are authored:
   changed-runtime and malformed-preflight results; fixed diagnostic/outcome,
   public redaction and exact observed request paths.
 - Invalid generated JSON after one observed chat, with no accepted report.
-- Closed local service, pre-cancelled invocation and disabled mode, preserving
+- Closed local service, cancellation observed during failed connection, pre-cancelled invocation and disabled mode, preserving
   separate dispositions; cancelled/disabled fixture sends zero requests.
 - Expired HTTP deadline with zero connections.
 - Unknown/changed/effect-bearing status rejection.
@@ -99,3 +106,9 @@ Existing final/native/release owners and Flow #88 are unchanged. Do not close
 #133 or qualify any platform from source inclusion, merge or these authored
 controls. The November 14 fake-provider receipts retain their original exact
 source, dates and limited passing observations.
+
+Independent remote review at source `181430e16d99951ab7c49016450097d7a9cbb869`
+found no definite blocker in typed reason preservation, SDK schemas/invariants,
+fixture bindings or CLI mapping. The later source follow-up rechecks cancellation
+and deadline after a failed connection before classifying service availability.
+This remains source inspection, not an actual SDK process-to-CLI run.

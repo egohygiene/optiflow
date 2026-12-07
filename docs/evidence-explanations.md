@@ -150,7 +150,7 @@ No service/model, test, compiler, schema validator or CLI operation was invoked.
 
 ## Local availability reasons (December 7 source checkpoint)
 
-The fixed local wrapper preserves distinct missing-model, changed model/runtime
+The trusted v2 local-wrapper contract preserves distinct missing-model, changed model/runtime
 pin, unavailable-service, malformed-protocol/response, deadline and cancellation
 reasons through existing SDK outcomes and CLI diagnostics. It copies only fixed
 bounded messages, never raw service bodies or deployment locators. Ordinary
@@ -161,7 +161,7 @@ for a recognized local refusal.
 An unsuccessful SDK result's empty effects/contributions are required by SDK v1;
 they do not prove no network or generation occurred. Preflight can contact
 version/tags, and postflight refusal can follow a chat request. No automatic
-retry, model pull/substitution or remote fallback is added. Generic process
+retry, model pull/substitution or remote fallback is added. Generic v1 process
 providers and the public runtime invoke signature keep their existing behavior.
 
 Six controls are authored and **NOT RUN**, including independent synthetic
@@ -169,3 +169,7 @@ request-path observations for zero-chat preflight refusal and one-chat malformed
 response. See [the scoped ledger](work/133/LOCAL-AVAILABILITY-2026-12-07.md) for
 exact reason/outcome mapping, source limitations and commands. This checkpoint
 does not close #133 or qualify a real model, offline service, platform or release.
+
+The v2 adapter requires the existing fixed process mode/arguments and operator
+lock. It does not attest the selected executable's authenticity or independently
+prove reported provider conditions; generic v1 provider handling stays unchanged.
