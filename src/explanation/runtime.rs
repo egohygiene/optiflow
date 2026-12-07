@@ -276,6 +276,14 @@ pub fn invoke(
     };
     let client = ProcessExtensionClient::new(extension)?;
     let result = client.invoke(&invocation, cancel)?;
+    // Preserve the generic v1 provider path. This adapter is selected only for
+    // the v2 local-wrapper contract, whose fixed mode/argv and trusted operator
+    // lock were checked above. A pin is not executable-authenticity attestation.
+    if invocation.configuration.schema_id == super::ollama::CONFIG_SCHEMA
+        && let Some(reason) = super::ollama::availability::Failure::from_result(&result)
+    {
+        return Err(reason.into());
+    }
     let candidate = accepted(
         profile,
         packet,

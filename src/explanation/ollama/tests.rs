@@ -1,5 +1,5 @@
 use super::*;
-fn configuration() -> Configuration {
+pub(super) fn configuration() -> Configuration {
     let sha = "a".repeat(64);
     let template =
         "Return cited review suggestions and questions from only the supplied facts.".to_string();

@@ -188,6 +188,9 @@ pub(super) fn run(command: ExplainCommand, signals: &SignalState) -> Execution {
     match result {
         Ok(v) => Execution::success(&v),
         Err(_) if signals.is_cancelled() => super::interruption_execution(signals.current(), None),
+        Err(e) if e.downcast_ref::<explanation::ollama::availability::Failure>().is_some() => {
+            local_failure(*e.downcast_ref::<explanation::ollama::availability::Failure>().unwrap())
+        }
         Err(e) => Execution::failure(Diagnostic::new(
             DiagnosticCode::ExecutionPlanInvalid,
             DiagnosticSeverity::Error,
@@ -195,5 +198,42 @@ pub(super) fn run(command: ExplainCommand, signals: &SignalState) -> Execution {
             DiagnosticImpact::BlocksCommand,
             e.to_string(),
         )),
+    }
+}
+
+fn local_failure(reason: explanation::ollama::availability::Failure) -> Execution {
+    use explanation::ollama::availability::Failure;
+    let (code, classification) = if reason == Failure::Cancelled {
+        (DiagnosticCode::OperationInterrupted, DiagnosticClassification::Interruption)
+    } else {
+        (DiagnosticCode::RequiredCapabilityUnavailable, DiagnosticClassification::Capability)
+    };
+    let mut diagnostic = Diagnostic::new(code, DiagnosticSeverity::Error, classification,
+        DiagnosticImpact::BlocksCommand, reason.to_string());
+    diagnostic.retryable = Some(false);
+    Execution::failure(diagnostic)
+}
+
+#[cfg(test)]
+mod local_failure_tests {
+    use super::*;
+    use crate::outcome::CommandResult;
+    #[test]
+    fn local_dispositions_preserve_command_envelope_without_candidate_or_artifacts() {
+        use explanation::ollama::availability::Failure;
+        for reason in [Failure::ServiceUnavailable, Failure::ModelMissing,
+            Failure::RuntimeChanged, Failure::ModelChanged, Failure::ProtocolInvalid,
+            Failure::ResponseInvalid, Failure::DeadlineExceeded, Failure::Cancelled] {
+            let execution = local_failure(reason);
+            let result = CommandResult::resolve("explain invoke", execution.coverage,
+                execution.artifacts, execution.diagnostics, execution.result);
+            result.validate().unwrap();
+            assert_eq!(result.outcome.exit_code.get(),
+                if reason == Failure::Cancelled { 130 } else { 4 });
+            assert!(result.result.is_none() && result.artifacts.is_empty());
+            assert_eq!(result.diagnostics.len(), 1);
+            assert!(result.diagnostics[0].message.starts_with(reason.code()));
+            assert_eq!(result.diagnostics[0].retryable, Some(false));
+        }
     }
 }
