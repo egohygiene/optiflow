@@ -35,6 +35,7 @@ pub(super) fn run(
     let root = state.join("candidates");
     let recovered = matches!(&command, CandidateCommand::Recover(_));
     match command {
+        CandidateCommand::Svg(arguments) => super::svg_commands::run(arguments.command, state_directory, policy, signals),
         CandidateCommand::Video(arguments) => super::video_commands::candidate(&arguments, signals),
         CandidateCommand::Png(arguments) => png(&arguments, &state, &root, policy, signals),
         CandidateCommand::Status(arguments) | CandidateCommand::Recover(arguments) => {

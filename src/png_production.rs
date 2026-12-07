@@ -482,7 +482,7 @@ impl Drop for ProviderWork {
     }
 }
 
-fn read_source(path: &Path, maximum: usize) -> Result<(Vec<u8>, SourceSnapshot)> {
+pub(crate) fn read_source(path: &Path, maximum: usize) -> Result<(Vec<u8>, SourceSnapshot)> {
     #[cfg(unix)]
     {
         use rustix::fs::{Mode, OFlags, open, openat};
@@ -532,7 +532,7 @@ fn read_source(path: &Path, maximum: usize) -> Result<(Vec<u8>, SourceSnapshot)>
     }
 }
 
-fn recheck_source(
+pub(crate) fn recheck_source(
     path: &Path,
     maximum: usize,
     before: &SourceSnapshot,

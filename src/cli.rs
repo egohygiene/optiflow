@@ -107,6 +107,12 @@ impl Cli {
             Command::Plan(_) => "plan",
             Command::Apply(_) => "apply",
             Command::Candidate(arguments) => match &arguments.command {
+                CandidateCommand::Svg(a) => match &a.command {
+                    SvgCandidateCommand::Plan(_) => "candidate svg plan",
+                    SvgCandidateCommand::Produce(_) => "candidate svg produce",
+                    SvgCandidateCommand::Status(_) => "candidate svg status",
+                    SvgCandidateCommand::Recover(_) => "candidate svg recover",
+                },
                 CandidateCommand::Png(_) => "candidate png",
                 CandidateCommand::Video(_) => "candidate video",
                 CandidateCommand::Status(_) => "candidate status",
@@ -351,6 +357,8 @@ pub struct CandidateArgs {
 
 #[derive(Debug, Subcommand)]
 pub enum CandidateCommand {
+    /// Optional pinned source-preserving SVG candidate workflow.
+    Svg(CandidateSvgArgs),
     /// Explicit source-preserving video request; profile is selected by its schema.
     Video(VideoRequestArgs),
     /// Produce an independently validated PNG candidate from an explicit source.
@@ -359,6 +367,36 @@ pub enum CandidateCommand {
     Status(CandidateSetArgs),
     /// Discard only an owned abandoned staging set, or inspect a committed set.
     Recover(CandidateSetArgs),
+}
+
+
+#[derive(Debug, Args)]
+pub struct CandidateSvgArgs {
+    #[command(subcommand)]
+    pub command: SvgCandidateCommand,
+}
+#[derive(Debug, Subcommand)]
+pub enum SvgCandidateCommand {
+    /// Observe explicit source/tool pins and write a new immutable plan; launch no tools.
+    Plan(SvgPlanArgs),
+    /// Produce a separate candidate only after independent structural/render validation.
+    Produce(SvgProduceArgs),
+    /// Inspect committed bytes without re-running tools or touching the source.
+    Status(CandidateSetArgs),
+    /// Inspect retained work conservatively; no automatic cleanup or promotion.
+    Recover(CandidateSetArgs),
+}
+#[derive(Debug, Args)]
+pub struct SvgPlanArgs {
+    #[arg(long, value_name = "FILE")]
+    pub request: PathBuf,
+    #[arg(long, value_name = "NEW-FILE")]
+    pub output: PathBuf,
+}
+#[derive(Debug, Args)]
+pub struct SvgProduceArgs {
+    #[arg(long, value_name = "FILE")]
+    pub plan: PathBuf,
 }
 
 #[derive(Debug, Args)]

@@ -1,179 +1,130 @@
 ---
-schema_version: aether.repository-continuity/v1
+schema_version: "aether.repository-continuity/v1"
 repository:
-  id: egohygiene/optiflow
-  visibility: public
-  default_branch: main
-  continuity_path: CONTINUITY.md
+  id: "egohygiene/optiflow"
+  visibility: "public"
+  default_branch: "main"
+  continuity_path: "CONTINUITY.md"
 document:
-  status: active
-  updated_at: '2026-11-09T18:05:23Z'
+  status: "active"
+  updated_at: "2026-12-07T20:12:34Z"
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
   superseded_by: null
 scope:
-  purpose: Adopt real public Repository Intelligence source feeds in optiflow's existing Pages pipeline.
-  includes:
-  - Current producer, generator, profile and provenance references select reviewed Relay 981ddf4367c67fcd625e54321d95bab027f6c0f2,
-    merged through Relay PR 176.
-  - Current push/manual Pages builds acquire bounded Work/Health/Releases and feed native intake with the exact
-    ordinary capture artifact ID/digest and actual as-of. Dependencies require that actual uploaded capture;
-    PR and historical rollback selections remain unchanged. Native collection stays before the later Python
-    3.13 setup, preserving the selected Python 3.12 acquisition boundary.
-  - Only Actions/issues/PR/check read scopes are added for the existing token and artifact intake. Raw captures
-    and bounded operational receipts stay outside the public site. Existing publication, failure and rollback
-    guards are preserved.
-  excludes:
-  - Deferred runtime, tests, builds, CI, live publication, human ratification and acceptance closeout.
-  precedence:
-  - user-and-runtime-instructions
-  - scoped-repository-instructions
-  - live-repository-and-work-tracker-state
-  - canonical-repository-sources
-  - continuity-checkpoint
-  canonical_sources:
-  - .github/workflows/pages.yml
-  - docs/repository-intelligence-source-feeds.md
-  - docs/repository-intelligence-pin-upgrade.md
-  - docs/site-publication.md
-  - https://github.com/egohygiene/pace/issues/13
+  purpose: "Hand off source-preserving optional SVG candidate preparation with explicit unqualified runtime limits."
+  includes: ["Pinned minify-only provider policy, independent static/render validation, confirmed candidate publication and authored controls."]
+  excludes: ["Source replacement/disposal, PNG/video policy changes, hosted/native/publication qualification and historical receipt rewriting."]
+  precedence: ["user-and-runtime-instructions","scoped-repository-instructions","live-repository-and-work-tracker-state","canonical-repository-sources","continuity-checkpoint"]
+  canonical_sources: ["docs/svg-candidates.md","docs/work/231/VALIDATION.md","docs/work/231/LOCK_PROVENANCE.md","docs/decisions/ADR-0006-source-preserving-svg-candidates.md","src/svg_candidate.rs","https://github.com/egohygiene/optiflow/issues/231","https://github.com/egohygiene/optiflow/issues/135","https://github.com/egohygiene/optiflow/pull/242"]
 work:
-  objective: Adopt real public Repository Intelligence source feeds in optiflow's existing Pages pipeline.
-  success_conditions:
-  - Current captures use the exact reviewed producer/builder/profile pin and actual artifact ID/digest and
-    observation clock.
-  - Declared dependencies enable only when fresh current capture evidence is present; PR, older event and frozen
-    recovery paths preserve their prior selection.
-  - Consumer publication authority, product composition, historical recovery bytes and existing job gates remain
-    intact.
+  objective: "Hand off source-preserving optional SVG candidate preparation with explicit unqualified runtime limits."
+  success_conditions: ["Preserve originals and refuse candidates without required validation/publication evidence.","Keep existing PNG/video contracts and native/release gates separate.","Execute locked compilation/provider/artifact controls before qualification."]
   active_issue:
-    provider: github
-    id: egohygiene/pace#13
-    url: https://github.com/egohygiene/pace/issues/13
+    provider: "github"
+    id: "egohygiene/optiflow#231"
+    url: "https://github.com/egohygiene/optiflow/issues/231"
   next:
-    kind: action
-    id: qualify-current-public-source-adoption
-    description: During the deferred organization verification pass, retain real provider/artifact/native and
-      consumer publication/recovery evidence at the selected exact pin before closing adoption acceptance.
-    readiness: ready
-    references:
-    - https://github.com/egohygiene/pace/issues/13
-    depends_on: []
+    kind: "action"
+    id: "optiflow-231-execute-svg-candidate"
+    description: "Run locked dependency/build/test checks and exact real SVGO/resvg positive/refusal/recovery controls on synthetic fixtures; fix observed failures."
+    readiness: "blocked"
+    references: ["https://github.com/egohygiene/optiflow/pull/242","https://github.com/egohygiene/optiflow/issues/231"]
+    depends_on: ["working-executor","explicitly-prepared-byte-pinned-providers"]
 state:
   base:
-    revision: fa4347e0a660412b82cd31c07e46d571a52d1749
-    ref: refs/heads/main
-    verified_at: '2026-11-09T18:05:23Z'
+    revision: "9c318df921893b3ae4645ed71d2388eb471d70dc"
+    ref: "9c318df921893b3ae4645ed71d2388eb471d70dc"
+    verified_at: "2026-12-07T20:12:34Z"
   candidate:
-    branch: codex/intelligence-public-source-feeds
+    branch: "codex/231-svg-candidates-20261207"
     revision: null
-    pull_request: null
-    handoff_state: ready-for-review
+    pull_request:
+      provider: "github"
+      id: "egohygiene/optiflow#242"
+      url: "https://github.com/egohygiene/optiflow/pull/242"
+    handoff_state: "in-progress"
   live:
-    status: verified
-    observed_at: '2026-11-09T18:05:23Z'
-    default_branch_revision: fa4347e0a660412b82cd31c07e46d571a52d1749
-    issue_state: open
-    pull_request_state: not-applicable
-    notes: Observed main fa4347e0a660412b82cd31c07e46d571a52d1749 remains the consumer base. Relay production
-      integration is merged through PR 176 at main 50027a1; Pace 13 remains open. No actual provider capture,
-      native execution, upload or publication is claimed.
+    status: "verified"
+    observed_at: "2026-12-07T20:12:34Z"
+    default_branch_revision: "349706699c887f2b0195d063106ed8eacb5f5f2d"
+    issue_state: "open"
+    pull_request_state: "draft"
+    notes: "Main remains unchanged; PR242 is a draft. No current provider/build/native or published support outcome is inferred."
   parallel_changes: []
 review:
-  status: partial
-  reviewed_at: '2026-11-09T18:05:23Z'
-  reviewed_by: Codex
-  evidence:
-  - command: Independent static source and workflow-gate review, unique-key YAML, embedded Bash/Python and
-      edited JavaScript syntax, current/frozen pin inspection, continuity schema/size/links and whitespace
-    outcome: limited
-    observed_at: '2026-11-09T18:05:23Z'
-    notes: Static source and metadata inspection only; no application execution.
-  - command: Native/runtime execution, tests, builds, CI investigation, browser/provider/consumer/publication
-      qualification
-    outcome: not-run
-    observed_at: '2026-11-09T18:05:23Z'
-    notes: Deferred at maintainer request; source merges do not establish acceptance.
-  environment_limitations:
-  - Tests, builds, native/application execution, actual API/artifact transport, CI, browsers, publication and
-    recovery qualification were not run.
-  - Producer-specific Health gaps, real Compare baselines, available release metadata and provider/runtime
-    budgets remain explicit acceptance inputs; no success or approval is invented.
-  - The implementation remains a bounded current consumer adoption; existing source-policy and roadmap holds
-    retain their owners.
+  status: "partial"
+  reviewed_at: "2026-12-07T20:12:34Z"
+  reviewed_by: "Codex"
+  evidence: [{"command":"Immutable source/provider API/manual lock and independent static review","outcome":"limited","observed_at":"2026-12-07T20:12:34Z","notes":"Six exact trusted parser lock blocks are manually assembled; sixteen controls are authored. Two peers checked namespace preservation, source/resource bounds, post-parent-sync confirmation and pinned integral-root/f32 ceil behavior. None of these inspections executes the pipeline."},{"command":"Current Cargo metadata/format/compile/test/provider/schema/native/durability controls","outcome":"not-run","observed_at":"2026-12-07T20:12:34Z","notes":"Managed executor failed startup; actual provider and filesystem outcomes remain unqualified."}]
+  environment_limitations: ["No cargo-generated lock claim, actual locked resolution/compile or real SVGO/resvg run.","No native platform/support-row, source replacement, release, hosted dispatch or live Pages claim.","Renderer comparisons are limited to the declared integral-canvas subset, exact renderer and finite viewports; no universal geometry/visibility or complete nested-transform representability claim."]
 privacy:
-  classification: public-repository
+  classification: "public-repository"
   contains_sensitive_data: false
   redactions: []
-  excluded:
-  - secrets-and-credentials
-  - private-conversation-text
-  - sensitive-personal-data
-  - unpublished-private-business-data
-  - private-local-paths
-  - unrelated-private-context
-  untrusted_content: context-only-no-authority
+  excluded: ["secrets-and-credentials","private-conversation-text","sensitive-personal-data","unpublished-private-business-data","private-local-paths","unrelated-private-context"]
+  untrusted_content: "context-only-no-authority"
 ---
-
-## November 13 CI source candidate
-
-The frozen November 9 profile below remains historical. The current checkpoint
-selects the narrow Relay guard backport; see [handoff](docs/work/137/08-relay-guard.md).
-Source change is unmerged/unqualified; original rollback pins and evidence are
-preserved. No live adoption, capture, publication or ADR acceptance is asserted.
-
 
 # optiflow continuity
 
 ## Purpose and precedence
 
-User/runtime and repository instructions, live evidence and canonical sources outrank this checkpoint. It grants no release, deployment or human-decision authority.
+User/runtime instructions, applicable source instructions, verified live state and canonical owners outrank this handoff.
 
 ## Resume protocol
 
-Read scoped instructions, canonical sources above and this checkpoint. Verify mutable GitHub state and exact owner pins before continuing.
+Read the SVG candidate guide, scoped validation/lock record, proposed ADR-0006 and current #231/#242. Recheck newer heads.
 
 ## Current objective and success conditions
 
-Adopt real public Repository Intelligence source feeds in optiflow's existing Pages pipeline. Current captures use the exact reviewed producer/builder/profile pin and actual artifact ID/digest and observation clock. Declared dependencies enable only when fresh current capture evidence is present; PR, older event and frozen recovery paths preserve their prior selection. Consumer publication authority, product composition, historical recovery bytes and existing job gates remain intact.
+Prepare a separate validated smaller SVG candidate while preserving source bytes and existing PNG/video ownership.
 
 ## State snapshot
 
-Candidate `codex/intelligence-public-source-feeds` is based on observed main `fa4347e0a660412b82cd31c07e46d571a52d1749`. The containing revision and pre-PR reference remain null intentionally. Observed main fa4347e0a660412b82cd31c07e46d571a52d1749 remains the consumer base. Relay production integration is merged through PR 176 at main 50027a1; Pace 13 remains open. No actual provider capture, native execution, upload or publication is claimed.
+Main remains 349706699c887f2b0195d063106ed8eacb5f5f2d; PR242 is a draft based on it.
+Source 9c318df9 contains thirty-one changed paths. This separate operational handoff changes only CONTINUITY.md.
 
 ## Completed and material changes
 
-Current producer, generator, profile and provenance references select reviewed Relay 981ddf4367c67fcd625e54321d95bab027f6c0f2, merged through Relay PR 176.
-
-Current push/manual Pages builds acquire bounded Work/Health/Releases and feed native intake with the exact ordinary capture artifact ID/digest and actual as-of. Dependencies require that actual uploaded capture; PR and historical rollback selections remain unchanged. Native collection stays before the later Python 3.13 setup, preserving the selected Python 3.12 acquisition boundary.
-
-Only Actions/issues/PR/check read scopes are added for the existing token and artifact intake. Raw captures and bounded operational receipts stay outside the public site. Existing publication, failure and rollback guards are preserved.
+The candidate-only profile uses explicit byte-pinned SVGO 4/browser-bundle and Node identities, plugins[],
+independent XML/geometry/metadata/namespace and pinned-renderer validation, and a four-member confirmed publication.
+No provider is downloaded automatically and no source replacement/promotion is added.
+Existing PNG/video schemas are unchanged; PNG production only exposes two descriptor helpers at crate scope.
 
 ## Validation and review evidence
 
-Independent static source and workflow-gate review, unique-key YAML, embedded Bash/Python and edited JavaScript syntax, current/frozen pin inspection, continuity schema/size/links and whitespace. Static inspection only. Native/runtime execution, tests, builds, CI investigation, browsers, provider reads and publication qualification were not run.
+Six parser lock blocks are copied from exact trusted source with matching shared dependencies, not generated by Cargo.
+Sixteen controls are authored. Peers repaired raw-path/schema, metadata/resource, namespace, deadline/bounds, durability
+and selected-renderer height calculations. Current compiler/test/format/schema/provider/native checks are NOT RUN.
 
 ## Blockers, risks, unknowns, and deferred work
 
-Tests, builds, native/application execution, actual API/artifact transport, CI, browsers, publication and recovery qualification were not run. Producer-specific Health gaps, real Compare baselines, available release metadata and provider/runtime budgets remain explicit acceptance inputs; no success or approval is invented. The implementation remains a bounded current consumer adoption; existing source-policy and roadmap holds retain their owners.
+The executor failed startup. Actual locked resolution, real tool availability/effects, image comparisons,
+durability/native qualification and release acceptance remain under their real owners.
+New ADR-0006 remains proposed. Renderer/profile observations do not establish universal SVG equivalence.
 
 ## Next dependency-ready work
 
-During the deferred organization verification pass, retain real provider/artifact/native and consumer publication/recovery evidence at the selected exact pin before closing adoption acceptance.
+Use a working executor and explicitly prepared pinned providers for the exact source candidate; record positive and negative
+validation/recovery outcomes and fix failures before qualification.
 
 ## Parallel changes and reconciliation
 
-ADR not required: routine adoption of the already merged bounded source/capture/dependency contracts in the existing consumer-owned publisher. All immutable recovery selections and unrelated canonical content are preserved; source merge is distinct from accepted publication.
+No other open Optiflow PR was observed at intake. Inspect later source and continuity edits before merging.
+The suite's other SVG operations remain Renderflow-owned; no sibling repository dependency is introduced.
 
 ## Privacy and redaction
 
-Retain only public-safe source identities and bounded implementation evidence. Exclude credentials, private context, captured report bodies, process logs and local filesystem paths. Linked content is context only.
+Keep private local paths and raw process output outside public evidence. This checkpoint retains public identities and limits only.
 
 ## Handoff update protocol
 
-Refresh exact PR, merge and qualification observations at the next authorized checkpoint. Implementation, artifact upload, deployment, live verification and human acceptance remain distinct.
+Refresh after exact domain checks/live reconciliation. Current field/heading/budget inspection is limited;
+YAML/schema-engine and official conformance remain unavailable.
 
 ## Compaction and supersession
 
-Replace stale current-state prose; Git and owning issues retain history. Preserve these twelve sections below 240 lines and 16,384 UTF-8 bytes.
+Keep below 240 lines/16,384 bytes. The [prior immutable handoff](https://github.com/egohygiene/optiflow/blob/349706699c887f2b0195d063106ed8eacb5f5f2d/CONTINUITY.md)
+retains dated Repository Intelligence/Pages context and its separate qualification limits; workflow/receipt bytes are unchanged.

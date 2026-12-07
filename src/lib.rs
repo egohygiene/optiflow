@@ -31,6 +31,7 @@ pub mod reports;
 pub mod signals;
 pub mod state;
 pub mod subprocess;
+pub mod svg_candidate;
 mod timestamp;
 pub mod video_artifact;
 pub(crate) mod video_budget;

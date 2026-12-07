@@ -23,6 +23,7 @@ mod optimize_commands;
 mod replacement_commands;
 mod reporting;
 mod scan;
+mod svg_commands;
 mod video_commands;
 
 pub(super) struct Execution {

@@ -403,3 +403,12 @@ The maintainer selected four-digit numbering in [Hygiene #73](https://github.com
 ## Proposed evidence explanation boundary (#133)
 
 [ADR-0003](docs/decisions/ADR-0003-evidence-explanations.md) proposes optional SDK v1 report sidecars over pinned normalized facts. It grants no current source, physical savings or apply authority. Source inclusion and merge do not ratify it.
+
+## Proposed SVG candidate boundary (#231)
+
+[ADR-0006](docs/decisions/ADR-0006-source-preserving-svg-candidates.md) proposes
+optional SVGO 4.0.0 static-vector candidates under explicit provider, preservation
+and independent rendered-comparison profiles. It preserves original sources and
+existing PNG/video contracts. Source preparation and authored tests are
+unqualified; candidate commitment grants no replacement/disposal authority,
+native release acceptance or human ADR disposition.

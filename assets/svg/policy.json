@@ -1,0 +1,31 @@
+{
+  "schema": "optiflow.svg-optimizer-policy.v1",
+  "profile": "optiflow.svg-static-preserve.v1",
+  "svgo_version": "4.0.0",
+  "configuration": {
+    "plugins": [],
+    "multipass": false,
+    "js2svg": {
+      "pretty": false,
+      "indent": 0,
+      "eol": "lf",
+      "finalNewline": true,
+      "useShortTags": true
+    }
+  },
+  "resource_policy": "static-vector-no-text-css-images-external-resources",
+  "renderer": {
+    "name": "resvg",
+    "version": "0.45.1",
+    "widths": [
+      64,
+      256,
+      1024
+    ],
+    "dpi": 96,
+    "languages": "en",
+    "system_fonts": false,
+    "max_channel_difference": 0,
+    "differing_pixels": 0
+  }
+}
