@@ -89,7 +89,8 @@ impl Records {
         )
     }
 }
-pub(super) fn run(command: ExplainCommand, signals: &SignalState) -> Execution {
+pub(super) fn run(command: ExplainCommand, selection: &crate::configuration::explanation::State,
+    signals: &SignalState) -> Execution {
     let result = (|| -> Result<serde_json::Value> {
         match command {
             ExplainCommand::SetupLocal(a) => {
@@ -106,6 +107,13 @@ pub(super) fn run(command: ExplainCommand, signals: &SignalState) -> Execution {
                 explanation::ollama::setup::inspect(&a.directory, signals)?,
             )?),
             ExplainCommand::Invoke(a) => {
+                // Configuration was parsed by the existing resolver. This veto
+                // precedes subject/output reads, preflight and provider setup.
+                if !selection.enabled {
+                    return Ok(serde_json::json!({"status":"disabled",
+                        "process_invocation_observed":false,"model_execution_qualified":false,
+                        "selection":selection}));
+                }
                 ensure!(
                     a.output != a.sdk_result_output,
                     "candidate and SDK result require distinct output records"

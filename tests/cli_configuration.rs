@@ -15,6 +15,7 @@ const CONFIGURATION_ENVIRONMENT: &[&str] = &[
     "OPTIFLOW_INCLUDE_HIDDEN",
     "OPTIFLOW_CROSS_FILESYSTEMS",
     "OPTIFLOW_PROBE_MEDIA",
+    "OPTIFLOW_EXPLANATION_ENABLED",
     "XDG_CONFIG_HOME",
     "XDG_STATE_HOME",
 ];
@@ -714,4 +715,171 @@ fn configuration_symlinks_are_rejected() {
         document["diagnostics"][0]["code"],
         "configuration_not_regular_file"
     );
+}
+
+#[test]
+fn explanation_gate_uses_existing_precedence_and_path_free_ai_explanations() {
+    let workspace = tempdir().unwrap();
+    let xdg = workspace.path().join("PRIVATE-CONFIG-LOCATION");
+    let user = user_configuration_path(workspace.path(), &xdg);
+    write_config(&user, "schema = \"optiflow.config.v1\"\n[explanation]\nenabled = false\n");
+    write_config(&workspace.path().join("optiflow.toml"),
+        "schema = \"optiflow.config.v1\"\n[explanation]\nenabled = true\n");
+    let mut process = command(workspace.path());
+    process.env("XDG_CONFIG_HOME", &xdg)
+        .args(["--json", "config", "explain", "explanation.enabled"]);
+    let (status, value, stderr) = json_output(process);
+    assert_eq!(status.code(), Some(0));
+    assert!(stderr.is_empty());
+    assert_eq!(value["result"]["value"], true);
+    assert_eq!(value["result"]["provenance"]["source"], "project_configuration");
+    let shadowed = value["result"]["shadowed_values"].as_array().unwrap();
+    assert_eq!(shadowed.len(), 2);
+    assert_eq!(shadowed[0]["provenance"]["source"], "compiled_default");
+    assert_eq!(shadowed[1]["provenance"]["source"], "user_configuration");
+    assert_eq!(shadowed[1]["value"], false);
+    assert!(!serde_json::to_string(&value["result"]).unwrap().contains("PRIVATE-CONFIG-LOCATION"));
+    assert!(value["result"]["provenance"].get("path").is_none());
+
+    let mut environment = command(workspace.path());
+    environment.env("XDG_CONFIG_HOME", &xdg).env("OPTIFLOW_EXPLANATION_ENABLED", "false")
+        .args(["--json", "config", "explain", "explanation.enabled"]);
+    let (status, value, _) = json_output(environment);
+    assert_eq!(status.code(), Some(0));
+    assert_eq!(value["result"]["value"], false);
+    assert_eq!(value["result"]["provenance"]["source"], "environment");
+    assert_eq!(value["result"]["shadowed_values"].as_array().unwrap().len(), 3);
+}
+
+fn explanation_invocation(process: &mut Command, directory: &Path) {
+    process.args(["--json", "--state-directory"])
+        .arg(directory.join("must-not-create-state"))
+        .args(["explain", "invoke", "--manifest"]).arg(directory.join("missing-manifest.json"))
+        .arg("--lock").arg(directory.join("missing-lock.json"))
+        .arg("--profile").arg(directory.join("missing-profile.json"))
+        .arg("--packet").arg(directory.join("missing-packet.json"))
+        .arg("--output").arg(directory.join("occupied-candidate.json"))
+        .arg("--sdk-result-output").arg(directory.join("occupied-sdk.json"));
+}
+#[test]
+fn disabled_gate_precedes_subject_and_output_checks_and_cli_can_override_it() {
+    let workspace = tempdir().unwrap();
+    for name in ["occupied-candidate.json", "occupied-sdk.json"] {
+        fs::write(workspace.path().join(name), b"preserve-canary").unwrap();
+    }
+    write_config(&workspace.path().join("optiflow.toml"),
+        "schema = \"optiflow.config.v1\"\n[explanation]\nenabled = false\n");
+    let mut process = command(workspace.path());
+    explanation_invocation(&mut process, workspace.path());
+    let (status, value, stderr) = json_output(process);
+    assert_eq!(status.code(), Some(0));
+    assert!(stderr.is_empty());
+    assert_eq!(value["result"]["status"], "disabled");
+    assert_eq!(value["result"]["process_invocation_observed"], false);
+    assert_eq!(value["result"]["selection"]["provenance"]["source"], "project_configuration");
+
+    let mut cli = command(workspace.path());
+    cli.env("OPTIFLOW_EXPLANATION_ENABLED", "true");
+    explanation_invocation(&mut cli, workspace.path());
+    cli.args(["--enabled", "false"]);
+    let (status, value, _) = json_output(cli);
+    assert_eq!(status.code(), Some(0));
+    assert_eq!(value["result"]["selection"]["provenance"]["source"], "command_line");
+    assert_eq!(value["result"]["selection"]["shadowed_values"].as_array().unwrap().len(), 3);
+    for name in ["occupied-candidate.json", "occupied-sdk.json"] {
+        assert_eq!(fs::read(workspace.path().join(name)).unwrap(), b"preserve-canary");
+    }
+    assert!(!workspace.path().join("must-not-create-state").exists());
+
+    // True permits existing admission; it is not model availability or authority.
+    let mut allowed = command(workspace.path());
+    allowed.env("OPTIFLOW_EXPLANATION_ENABLED", "false");
+    explanation_invocation(&mut allowed, workspace.path());
+    allowed.args(["--enabled", "true"]);
+    let (status, value, _) = json_output(allowed);
+    assert_eq!(status.code(), Some(2));
+    assert!(value["result"].is_null());
+    assert!(!workspace.path().join("must-not-create-state").exists());
+    assert_eq!(fs::read(workspace.path().join("occupied-candidate.json")).unwrap(), b"preserve-canary");
+}
+
+#[test]
+fn explanation_gate_preserves_explicit_selection_and_no_config_environment_rules() {
+    let workspace = tempdir().unwrap();
+    write_config(&workspace.path().join("optiflow.toml"), "deliberately invalid project TOML");
+    let explicit = workspace.path().join("selected.toml");
+    write_config(&explicit, "schema = \"optiflow.config.v1\"\n[explanation]\nenabled = false\n");
+    let mut process = command(workspace.path());
+    process.arg("--json").arg("--config").arg(&explicit)
+        .args(["config", "explain", "explanation.enabled"]);
+    let (status, value, _) = json_output(process);
+    assert_eq!(status.code(), Some(0));
+    assert_eq!(value["result"]["value"], false);
+    assert_eq!(value["result"]["provenance"]["source"], "explicit_configuration");
+
+    let mut suppressed = command(workspace.path());
+    suppressed.env("OPTIFLOW_CONFIG", workspace.path().join("missing-config.toml"))
+        .env("OPTIFLOW_EXPLANATION_ENABLED", "false")
+        .args(["--json", "--no-config", "config", "explain", "explanation.enabled"]);
+    let (status, value, _) = json_output(suppressed);
+    assert_eq!(status.code(), Some(0));
+    assert_eq!(value["result"]["value"], false);
+    assert_eq!(value["result"]["provenance"]["source"], "environment");
+    assert_eq!(value["result"]["shadowed_values"].as_array().unwrap().len(), 1);
+}
+
+#[test]
+fn invalid_explanation_options_refuse_without_echoing_values_or_creating_state() {
+    let workspace = tempdir().unwrap();
+    let config = workspace.path().join("bad-ai.toml");
+    for (contents, code) in [
+        ("schema = \"optiflow.config.v1\"\n[explanation]\nenabled = \"PRIVATE-TOKEN\"\n",
+            "configuration_value_invalid"),
+        ("schema = \"optiflow.config.v1\"\n[explanation]\napi_key = \"PRIVATE-TOKEN\"\n",
+            "configuration_unknown_key"),
+        ("schema = \"optiflow.config.v1\"\nexplanation = \"PRIVATE-TOKEN\"\n",
+            "configuration_value_invalid"),
+    ] {
+        write_config(&config, contents);
+        let mut process = command(workspace.path());
+        process.arg("--config").arg(&config);
+        explanation_invocation(&mut process, workspace.path());
+        process.args(["--enabled", "false"]);
+        let (status, value, _) = json_output(process);
+        assert_eq!(status.code(), Some(2));
+        assert_eq!(value["diagnostics"][0]["code"], code);
+        assert!(!serde_json::to_string(&value).unwrap().contains("PRIVATE-TOKEN"));
+        assert!(!workspace.path().join("must-not-create-state").exists());
+    }
+    let mut environment = command(workspace.path());
+    environment.env("OPTIFLOW_EXPLANATION_ENABLED", "PRIVATE-TOKEN")
+        .args(["--json", "--no-config", "config", "show"]);
+    let (status, value, _) = json_output(environment);
+    assert_eq!(status.code(), Some(2));
+    assert_eq!(value["diagnostics"][0]["code"], "configuration_environment_invalid");
+    assert!(!serde_json::to_string(&value).unwrap().contains("PRIVATE-TOKEN"));
+}
+#[test]
+fn explanation_only_settings_leave_entire_deterministic_policy_identical() {
+    let workspace = tempdir().unwrap();
+    let mut policies = Vec::new();
+    for enabled in ["true", "false"] {
+        let mut process = command(workspace.path());
+        process.env("OPTIFLOW_EXPLANATION_ENABLED", enabled)
+            .args(["--json", "--no-config", "config", "show"]);
+        let (status, value, _) = json_output(process);
+        assert_eq!(status.code(), Some(0));
+        policies.push(serde_json::to_vec(&value["result"]["policy"]).unwrap());
+        assert_eq!(value["result"]["explanation"]["enabled"], enabled == "true");
+        let ai = serde_json::to_string(&value["result"]["explanation"]).unwrap();
+        assert!(!ai.contains(workspace.path().to_string_lossy().as_ref()));
+    }
+    assert_eq!(policies[0], policies[1]);
+
+    let mut defaults = command(workspace.path());
+    defaults.args(["--json", "--no-config", "config", "explain", "explanation.enabled"]);
+    let (status, value, _) = json_output(defaults);
+    assert_eq!(status.code(), Some(0));
+    assert_eq!(value["result"]["value"], true);
+    assert_eq!(value["result"]["provenance"]["source"], "compiled_default");
 }

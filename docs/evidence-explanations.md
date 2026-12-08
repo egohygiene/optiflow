@@ -173,3 +173,23 @@ does not close #133 or qualify a real model, offline service, platform or releas
 The v2 adapter requires the existing fixed process mode/arguments and operator
 lock. It does not attest the selected executable's authenticity or independently
 prove reported provider conditions; generic v1 provider handling stays unchanged.
+
+## Configuration veto for explicit invocation
+
+`[explanation] enabled = false`, `OPTIFLOW_EXPLANATION_ENABLED=false` or
+`explain invoke --enabled false` can veto an explicitly requested runtime call.
+The existing configuration precedence chooses the value. True is the compiled
+permission default for backward compatibility; it neither starts AI on ordinary
+commands nor enables a disabled SDK configuration/lock.
+
+A resolved false returns disabled before reading the supplied profile, packet,
+manifest or lock and before output checks/writes. Configuration parsing and
+required command-line arguments still apply. Keep supplying the existing six
+invocation locator/output options; disabled placeholders are not opened.
+The redacted AI setting diagnostics are available through
+`config explain explanation.enabled`; general config source records retain
+their existing local-path behavior.
+
+This one setting does not enter deterministic scan/recovery policy identity or
+replace versioned model/template settings. See [the scoped gate ledger](work/133/INVOCATION-GATE-2026-12-07.md).
+Seven controls are authored; all current executable checks are **NOT RUN**.

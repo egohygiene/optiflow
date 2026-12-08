@@ -1,4 +1,5 @@
 mod document;
+pub mod explanation;
 pub mod mp4;
 mod policy;
 mod resolver;

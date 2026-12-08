@@ -100,3 +100,21 @@ fn runtime_cli_never_accepts_inherited_environment_or_remote_fallback_options() 
         .is_err()
     );
 }
+
+#[test]
+fn invocation_gate_accepts_explicit_booleans_and_keeps_subject_arguments_required() {
+    use clap::Parser;
+    for value in ["true", "false"] {
+        let cli = crate::cli::Cli::try_parse_from(["optiflow", "explain", "invoke",
+            "--enabled", value, "--manifest", "m", "--lock", "l", "--profile", "p",
+            "--packet", "k", "--output", "c", "--sdk-result-output", "r"]).unwrap();
+        let crate::cli::Command::Explain(args) = cli.command else { panic!("explain"); };
+        let crate::cli::ExplainCommand::Invoke(args) = args.command else { panic!("invoke"); };
+        assert_eq!(args.enabled, Some(value == "true"));
+    }
+    assert!(crate::cli::Cli::try_parse_from(["optiflow", "explain", "invoke",
+        "--enabled", "false"]).is_err());
+    assert!(crate::cli::Cli::try_parse_from(["optiflow", "explain", "invoke",
+        "--manifest", "m", "--lock", "l", "--profile", "p", "--packet", "k",
+        "--output", "c", "--sdk-result-output", "r", "--enabled"]).is_err());
+}

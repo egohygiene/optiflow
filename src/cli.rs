@@ -919,6 +919,9 @@ pub struct ExplanationInspectArgs {
 
 #[derive(Debug, Args)]
 pub struct ExplanationInvokeArgs {
+    /// Permit or veto this explicit invocation; the SDK configuration/lock still applies.
+    #[arg(long, action = clap::ArgAction::Set, value_name = "BOOL")]
+    pub enabled: Option<bool>,
     #[arg(long)]
     pub manifest: PathBuf,
     #[arg(long)]

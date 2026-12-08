@@ -5,7 +5,7 @@ use std::net::{SocketAddr, TcpListener};
 use std::sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}};
 use std::thread::JoinHandle;
 
-fn invocation(config: &Configuration) -> ExtensionInvocationV1 {
+pub(super) fn invocation(config: &Configuration) -> ExtensionInvocationV1 {
     let mut packet = Packet {
         schema: PACKET_SCHEMA.into(), packet_fingerprint: Digest::blake3(b""),
         sources: vec![SourceIdentity { record_id: "report".into(),
