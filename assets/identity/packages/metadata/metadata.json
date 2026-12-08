@@ -1,0 +1,10 @@
+{
+  "displayName": "OptiFlow",
+  "projectId": "optiflow",
+  "repository": "https://github.com/egohygiene/optiflow",
+  "schema": "identity.public-metadata/v1",
+  "social": {
+    "githubPreview": "github/social-preview.png"
+  },
+  "tagline": "A local-first review tool for exact duplicate-media evidence."
+}

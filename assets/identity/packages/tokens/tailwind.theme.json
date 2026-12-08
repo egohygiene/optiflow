@@ -1,0 +1,20 @@
+{
+  "schema": "identity.tailwind-theme/v1",
+  "theme": {
+    "extend": {
+      "colors": {
+        "action-primary": "#00829e",
+        "brand-primary": "#00829e",
+        "canvas": "#f8f8fc",
+        "text": "#111526"
+      },
+      "fontFamily": {
+        "body": [
+          "Inter",
+          "system-ui",
+          "sans-serif"
+        ]
+      }
+    }
+  }
+}
