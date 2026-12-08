@@ -69,10 +69,11 @@ jobs:
 
       - name: Generate public repository intelligence
         # Reviewed immutable source candidate; hosted consumer qualification remains separate.
-        uses: egohygiene/relay/actions/repository-intelligence@ae37eb55d30e26a6df590efc39a8edcfe579825a
+        uses: egohygiene/relay/actions/repository-intelligence@652711b0eae7f01dffad6ddc12df67bab6cd93c6
         with:
           identity-manifest: "assets/identity/.identity-manifest.json"
           identity-model: "assets/identity/packages/renderer/brand-kit.view-model.json"
+          organization-dashboard-url: "https://egohygiene.github.io/.github/intelligence/"
           collect-journey: "true"
           search-attribution: "true"
           source-capture-artifact-id: "${{ steps.source_capture_upload.outputs.artifact-id }}"
