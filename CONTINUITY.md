@@ -1,140 +1,60 @@
 ---
 schema_version: "aether.repository-continuity/v1"
-repository:
-  id: "egohygiene/optiflow"
-  visibility: "public"
-  default_branch: "main"
-  continuity_path: "CONTINUITY.md"
-document:
-  status: "active"
-  updated_at: "2026-12-08T00:19:17Z"
-  max_bytes: 16384
-  max_lines: 240
-  stale_reason: null
-  superseded_by: null
-scope:
-  purpose: "Hand off one explicit explanation invocation configuration gate with unchanged SDK and deterministic policy authority."
-  includes: ["Existing source precedence, redacted AI-only diagnostics, early disabled veto and authored controls."]
-  excludes: ["Model/template/resource overlays, application telemetry, actual model/executable qualification, native/release promotion and historical receipt rewriting."]
-  precedence: ["user-and-runtime-instructions","scoped-repository-instructions","live-repository-and-work-tracker-state","canonical-repository-sources","continuity-checkpoint"]
-  canonical_sources: ["docs/configuration.md","docs/evidence-explanations.md","docs/work/133/INVOCATION-GATE-2026-12-07.md","src/configuration/explanation.rs","src/configuration/resolver.rs","src/app/explanation_commands.rs","https://github.com/egohygiene/optiflow/issues/133","docs/work/231/VALIDATION.md"]
-work:
-  objective: "Resolve a bounded optional runtime-invocation gate without enabling AI on ordinary commands or weakening the operator lock."
-  success_conditions: ["False vetoes explicit invocation before subject/output processing; configuration I/O and CLI syntax remain required.","AI-only changes leave serialized EffectivePolicyV1 and both fingerprints unchanged.","Execute new CLI/configuration and disabled-lock controls before acceptance."]
-  active_issue:
-    provider: "github"
-    id: "egohygiene/optiflow#133"
-    url: "https://github.com/egohygiene/optiflow/issues/133"
-  next:
-    kind: "action"
-    id: "optiflow-133-review-and-execute-invocation-gate"
-    description: "Review the exact draft, compile and exercise source precedence, redaction, disabled-path/canary and SDK-lock controls; repair observed failures."
-    readiness: "blocked"
-    references: ["https://github.com/egohygiene/optiflow/issues/133","docs/work/133/INVOCATION-GATE-2026-12-07.md"]
-    depends_on: ["working-executor"]
-state:
-  base:
-    revision: "a80adb21ab3b64173b5884471389ce64847abd09"
-    ref: "a80adb21ab3b64173b5884471389ce64847abd09"
-    verified_at: "2026-12-08T00:19:17Z"
-  candidate:
-    branch: "codex/133-invocation-gate-20261207"
-    revision: null
-    pull_request:
-      provider: "github"
-      id: "egohygiene/optiflow#244"
-      url: "https://github.com/egohygiene/optiflow/pull/244"
-    handoff_state: "in-progress"
-  live:
-    status: "verified"
-    observed_at: "2026-12-08T00:19:17Z"
-    default_branch_revision: "a80adb21ab3b64173b5884471389ce64847abd09"
-    issue_state: "open"
-    pull_request_state: "draft"
-    notes: "Main includes merged PR243 and its exact reviewed local-availability source; draft PR244 is a new unmerged gate checkpoint. Source merges supply no executable/native/release result."
-  parallel_changes: []
-review:
-  status: "partial"
-  reviewed_at: "2026-12-08T00:19:17Z"
-  reviewed_by: "Codex"
-  evidence: [{"command":"Immutable source, existing configuration/SDK owner and independent design review","outcome":"limited","observed_at":"2026-12-08T00:19:17Z","notes":"One permission gate follows existing source selection. Separate AI State preserves deterministic policy code/schema/fingerprints. Seven controls are authored. Existing local availability and November receipts retain their original scope."},{"command":"Current compiler/tests/format/Clippy/schema-engine/CLI/SDK/native/model execution","outcome":"not-run","observed_at":"2026-12-08T00:19:17Z","notes":"Repository APIs only; source inclusion and authored controls establish no runtime result."}]
-  environment_limitations: ["All new executable checks remain NOT RUN; remote source/readback is limited evidence.","No model/service/download, paid or hosted dispatch, user media, native qualification, tag/release or platform promotion.","General configuration source diagnostics retain existing local paths; only the new AI-specific projection and typed AI-value errors are path/value redacted."]
-privacy:
-  classification: "public-repository"
-  contains_sensitive_data: false
-  redactions: []
-  excluded: ["secrets-and-credentials","private-conversation-text","sensitive-personal-data","unpublished-private-business-data","private-local-paths","unrelated-private-context"]
-  untrusted_content: "context-only-no-authority"
+repository: {"id":"egohygiene/optiflow","visibility":"public","default_branch":"main","continuity_path":"CONTINUITY.md"}
+document: {"status":"active","updated_at":"2026-12-08T02:59:16.199997+00:00","max_bytes":16384,"max_lines":240,"stale_reason":null,"superseded_by":null}
+scope: {"purpose":"Prepare the existing approved public identity as a reproducible browser pack and select it only in existing Intelligence consumers.","includes":["Explicit native web/PWA profile selection, original public masters, immutable producer and local output/source evidence.","Existing current Intelligence action inputs where a publisher already exists."],"excludes":["New artwork/approvals, owner/source-contract changes, new publishers, release or deployment activation.","Unrelated product/runtime, native platform and broader organization acceptance."],"precedence":["user-and-runtime-instructions","scoped-repository-instructions","live-repository-and-work-tracker-state","canonical-repository-sources","continuity-checkpoint"],"canonical_sources":["docs/identity/browser-pack.md","docs/identity/browser-pack-verification.json",".identity/identity.json",".identity/targets/profiles.json","assets/identity/.identity-manifest.json","assets/identity/packages/renderer/brand-kit.view-model.json","https://github.com/egohygiene/identity/issues/98","https://github.com/egohygiene/identity/issues/116"]}
+work: {"objective":"Make this repository browser identity consumable through the existing native pack and shared renderer.","success_conditions":["Original approved master/governance bytes are preserved.","Actual native public outputs, manifest/model binding and repeat generation are verified.","Existing publisher inputs use a reviewed immutable Relay source; absent publisher stays explicit."],"active_issue":null,"next":{"kind":"action","id":"review-browser-pack-source","description":"Review this source candidate, qualify the existing publisher where applicable, then verify actual served icon/variant bytes before adoption acceptance.","readiness":"ready","references":["https://github.com/egohygiene/identity/issues/98","https://github.com/egohygiene/identity/issues/116"],"depends_on":[]}}
+state: {"base":{"revision":"23f0c16936890f0b8a26c61dae7180040a59570c","ref":"refs/heads/main","verified_at":"2026-12-08T02:54:29.347264+00:00"},"candidate":{"branch":"feat/website-identity-pack-20261208","revision":"17ad6550a5e73031c0be7fad0b6dccaea9e98f91","pull_request":null,"handoff_state":"ready-for-review"},"live":{"status":"verified","observed_at":"2026-12-08T02:54:29.347264+00:00","default_branch_revision":"23f0c16936890f0b8a26c61dae7180040a59570c","issue_state":"not-applicable","pull_request_state":"not-applicable","notes":"Direct user-requested source slice; no candidate PR existed at observation. Identity coordination98/116 remained open; no new publication was requested or observed."},"parallel_changes":[]}
+review: {"status":"partial","reviewed_at":"2026-12-08T02:56:48.862552+00:00","reviewed_by":"Codex","evidence":[{"command":"Immutable provider main and open-PR readback; Identity #98/#116 states","outcome":"passed","observed_at":"2026-12-08T02:54:29.347264+00:00","notes":"Observed main 23f0c16936890f0b8a26c61dae7180040a59570c; this candidate had no PR. Known peers are listed independently. Coordination issues were open."},{"command":"Pinned Identity native v1-generate and v1-verify; output hash/dimension/source preservation checks","outcome":"passed","observed_at":"2026-12-08T02:49:49.035205+00:00","notes":"25 selected outputs checked; 1 public master(s), six web/PWA image downloads. Native generate/verify exit0; all output sizes/SHA256 and PNG dimensions match. Original governance/master bytes unchanged."},{"command":"Two independent fresh-copy native generations and byte inventories","outcome":"passed","observed_at":"2026-12-08T02:56:48.862552+00:00","notes":"All selected output artifacts and sourceDigest agree across three roots; two fresh manifests agree. Native planDigest may differ for existing-output upgrade versus empty creation."},{"command":"Producer cargo build --locked --release and cargo test --locked --release --lib brandkit::tests","outcome":"passed","observed_at":"2026-12-08T02:56:48.862552+00:00","notes":"Rust1.97.1; exact Identity2501 compiles. Eight focused Brand Kit tests pass on identical runtime bytes. Original3f77 failed three missing Result propagations; that observed failure is retained in source proof."},{"command":"Hosted/current publisher, live assets, broad holistic/native/release acceptance","outcome":"not-run","observed_at":"2026-12-08T02:56:48.862552+00:00","notes":"No manual provider dispatch, release or deployment. Native pack metadata remains generated."}],"environment_limitations":["Source preparation is not a new Identity release, hosted consumer qualification, deployment or whole-repository conformance.","Existing approval/master bytes and accepted ADR dispositions are preserved; broad lint/CI/native/release gates remain separately owned."]}
+privacy: {"classification":"public-repository","contains_sensitive_data":false,"redactions":[],"excluded":["secrets-and-credentials","private-conversation-text","sensitive-personal-data","unpublished-private-business-data","private-local-paths","unrelated-private-context"],"untrusted_content":"context-only-no-authority"}
 ---
 
 # optiflow continuity
 
 ## Purpose and precedence
 
-User/runtime instructions, scoped instructions, verified live state and canonical owners outrank this handoff.
+User/runtime instructions, scoped instructions, live evidence and canonical source outrank this checkpoint. Identity owns deterministic profiles and public selection; this repository owns its canonical source and any existing publisher.
 
 ## Resume protocol
 
-Read current main, #133, configuration owner and scoped gate ledger. Recheck live branches before editing.
-Preserve separate SDK availability, SVG, native and release qualification owners.
+Read the canonical sources above and fresh provider heads/PRs. Verify native source/public model/output hashes before consuming a pack; generated bytes alone do not establish public selection or new approval.
 
 ## Current objective and success conditions
 
-Resolve explanation.enabled using the existing source precedence and veto an explicit invocation early.
-The true compatibility default is permission for an explicit command, not automatic AI execution.
+Prepare real SVG/32px/64px browser icons and192px/512px/maskable derivatives from existing approved public masters. Preserve all actual selected variants and explicit missing states.
 
 ## State snapshot
 
-Main is a80adb21ab3b64173b5884471389ce64847abd09, tree 4f79f1aa0240c6acfd270bf5282f2e5b23e08fb6.
-PR243 is merged. This separate gate branch is an unmerged source checkpoint under #133.
+This branch is based on `23f0c16936890f0b8a26c61dae7180040a59570c`. Provider main was `23f0c16936890f0b8a26c61dae7180040a59570c` at `2026-12-08T02:54:29.347264+00:00`. This containing handoff is a source candidate; no PR or deployment is inferred.
 
 ## Completed and material changes
 
-The optional boolean follows existing user/project or selected-file resolution, recognized environment and
-explicit invoke CLI precedence. A false gate precedes subject/output checks and provider setup.
-True retains unchanged SDK configuration, profile, operator lock and effect validation.
-The AI setting/provenance remain separate from deterministic effective policy and fingerprints.
+`.identity/targets/profiles.json` explicitly enables existing web/PWA1.0.0 and removes prior inapplicability where present. Native generation supplies 25 selected outputs. Masters, approvals, guidance and token layers remain byte-preserved. Existing current Intelligence calls select Relay`ae37eb55d30e26a6df590efc39a8edcfe579825a` and both native manifest/model inputs. Frozen rollback dependencies remain unchanged.
 
 ## Validation and review evidence
 
-Seven methods are authored: precedence/redaction, missing-subject/occupied-output veto, source selectors,
-invalid settings, complete deterministic policy identity, CLI shape and independent configuration/lock vetoes.
-Compiler/tests/formatter/Clippy/schema-engine/actual CLI/SDK/native/model checks are NOT RUN.
-Independent source review at 5fe4fc61 found no definite blocker. A 158-Rust-file remote text scan
-accounted for the new public constructors and call site; it is not AST/compiler proof.
-All 17 changed files had exact readbacks; 549 other baseline blobs/modes were unchanged with no removals.
+The paired verification JSON retains actual source/model/manifest/output digests and PNG dimensions. Native generate/verify and two fresh-copy generations pass. Exact Identity`2501d5fc25d5216519be0dfdf211f1736c032b53` builds with locked Rust1.97.1; eight scoped Brand Kit tests pass on identical runtime bytes. Original3f77 compile errors remain recorded; old receipts are not relabeled.
 
 ## Blockers, risks, unknowns, and deferred work
 
-Configuration parsing/discovery remains read-only I/O and validates selected lower-precedence sources.
-The six original invocation locator/output flags remain required even when disabled.
-AI-specific diagnostics omit paths; general config source records retain their existing local diagnostic behavior.
-A working executor is needed for current controls and retained availability/fake-provider checks.
+Source preparation is not a new Identity release, hosted consumer qualification, deployment or whole-repository conformance. Existing approval/master bytes and accepted ADR dispositions are preserved; broad lint/CI/native/release gates remain separately owned.
 
 ## Next dependency-ready work
 
-Review and execute this exact draft. #133 still owns model/template/resource overlays, observability and
-actual usefulness/resources. #231 retains real provider/render/artifact proof; native/release and Flow #88 remain separate.
+Review the source candidate and exact immutable dependencies. Existing publisher owners then qualify preview/composition/current publication and actual favicon/variant bytes. A prepared pack without a publisher remains prepared.
 
 ## Parallel changes and reconciliation
 
-Inspect newer main/PRs before integration. This checkpoint changes no SDK protocol schema, operator lock,
-runtime profile, installer, provider router, release workflow or deterministic-policy owner.
+Known open peers are recorded above. Reconcile shared continuity semantically before integration; do not concatenate unrelated work or mutate source approvals. Existing product, SDK, installer, release and rollout lanes remain independently owned.
 
 ## Privacy and redaction
 
-New effective AI diagnostics contain boolean values and fixed source details, never configuration file paths.
-Well-formed invalid AI tables receive fixed value/key diagnostics; this is not a general malformed-TOML audit.
-Only fictional canaries and identifiers appear in authored controls.
+Only public source facts, hashes and bounded outcomes are retained. Credentials, private local paths and unrelated conversation are excluded.
 
 ## Handoff update protocol
 
-Refresh exact source, live state and actual checks together. ADR-0003 remains proposed and unchanged.
-No new ADR is required for a gate following the existing configuration and SDK authority.
-Metadata/heading/budget inspection is limited; YAML/schema-engine and official conformance are NOT RUN.
+After final source review, refresh actual branch/PR state and validation. Recheck strict schema/formats, twelve headings, local links, size and scope. Implementation/merge does not ratify a proposed ADR.
 
 ## Compaction and supersession
 
-Keep below 240 lines/16,384 bytes. [The prior immutable handoff](https://github.com/egohygiene/optiflow/blob/a80adb21ab3b64173b5884471389ce64847abd09/CONTINUITY.md)
-retains local-availability and SVG source limits. Existing November fake-provider/native receipts retain
-their original exact sources, bytes, dates and unresolved qualification.
+This compact source handoff replaces prior operational prose; Git and canonical receipts preserve the original chronology and acceptance limits. ADR not required: selecting existing profiles and approved artwork, plus routine Result propagation, adds no new authority or contract.

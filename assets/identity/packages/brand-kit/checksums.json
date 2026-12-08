@@ -1,0 +1,66 @@
+{
+  "algorithm": "sha256",
+  "files": {
+    "brand/mark.svg": {
+      "bytes": 323,
+      "sha256": "76e9c7811799800605d29d6fb22176427a79ef05568a8212aa983b9ace2f25b3"
+    },
+    "docs/document.css": {
+      "bytes": 655,
+      "sha256": "978ba40254ee01cf1eef48cfeeaeb0be2748c809a8d36c10d35debec4b3a2bbc"
+    },
+    "github/social-preview.png": {
+      "bytes": 8314,
+      "sha256": "acf873bf016133bb53e70e52c2fc1c99d4ef192dbf4e205e2824d2ff3658ff48"
+    },
+    "guidance/README.md": {
+      "bytes": 7517,
+      "sha256": "1961b1b89268926f9ce09acf7557ea869fe871d561a6f8b491660e6ce4dac619"
+    },
+    "metadata/metadata.json": {
+      "bytes": 238,
+      "sha256": "589467050c3066af93a9c0e04be24c44bb8c26404d6568ebe2cef9f27b059820"
+    },
+    "metadata/open-graph.html": {
+      "bytes": 421,
+      "sha256": "eb415906fdc0b7bd1e81b974d8a4ba1582572fd24dedbc85ef87b883ac831cf5"
+    },
+    "pwa/icon-192.png": {
+      "bytes": 2815,
+      "sha256": "622c63ef74997c2157ca6cb8a1f705911a2afb1517d8ae8f93a47ff2b37daf1e"
+    },
+    "pwa/icon-512.png": {
+      "bytes": 7571,
+      "sha256": "fd58760d24f92900b51f813d09b56eebe0965c4e3d04b0b06d40212059a37028"
+    },
+    "pwa/icon-maskable-512.png": {
+      "bytes": 5599,
+      "sha256": "0692026be5f0bf2116231aea57083bbacd528360e7051049a57e16708333bc77"
+    },
+    "social/card-1200x630.png": {
+      "bytes": 7948,
+      "sha256": "c46c704f416e82ee379ec13717e735b542ea45ffb67275d6c840b82007ab1aae"
+    },
+    "tokens/tailwind.theme.json": {
+      "bytes": 363,
+      "sha256": "962ef71e0ad24dae204d1e6da1defa39a741d373e21b8a14d201936ab3e9f5c5"
+    },
+    "tokens/tokens.css": {
+      "bytes": 376,
+      "sha256": "a6e4a2491d193c8853d0bbd15e86cf64462a23979093584af3144e9f0f4be3d2"
+    },
+    "tokens/tokens.d.ts": {
+      "bytes": 344,
+      "sha256": "3e8f23156481845d31e3964c302887c503da69041a2e5af3779ddd08a75290ea"
+    },
+    "tokens/tokens.js": {
+      "bytes": 862,
+      "sha256": "75178738cd3ce1156de460d9b9dfcd906e3dce8c91677e9c9926feea641766f3"
+    },
+    "tokens/tokens.json": {
+      "bytes": 3357,
+      "sha256": "92eb5a6a6806acfe21147154b4ea65c1669667b31d5c3a4c8f68b9b653e18571"
+    }
+  },
+  "schema": "identity.brand-kit-checksums/v1"
+}

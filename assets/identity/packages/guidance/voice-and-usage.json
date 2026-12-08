@@ -1,0 +1,252 @@
+{
+  "projectId": "optiflow",
+  "schema": "identity.guidance-package/v1",
+  "status": {
+    "usage": "declared",
+    "voice": "declared"
+  },
+  "usage": {
+    "$schema": "https://egohygiene.github.io/identity/contracts/v1/usage.schema.json",
+    "accessibility": {
+      "governance": {
+        "approval": "approve-optiflow-usage",
+        "provenance": {
+          "capturedAt": "2026-08-27T12:13:00Z",
+          "method": "human-authored",
+          "source": "DESIGN.md"
+        },
+        "state": "approved",
+        "subject": "usage:optiflow",
+        "visibility": "public"
+      },
+      "rules": [
+        "Honor reduced motion",
+        "Provide contextual alternative text"
+      ],
+      "summary": "Status and recommended action must remain understandable without color or the mark."
+    },
+    "assets": [
+      {
+        "availability": "public",
+        "downloadName": "optiflow-mark.svg",
+        "governance": {
+          "approval": "approve-optiflow-usage",
+          "provenance": {
+            "capturedAt": "2026-08-27T12:13:00Z",
+            "method": "human-authored",
+            "source": ".identity/governance/provenance.json#mark"
+          },
+          "state": "approved",
+          "subject": "usage:optiflow",
+          "visibility": "public"
+        },
+        "id": "mark",
+        "kind": "mark",
+        "label": "OptiFlow evidence mark",
+        "notes": "Use only the approved source or generated projections.",
+        "path": ".identity/sources/mark.svg",
+        "replacement": null,
+        "status": "active"
+      }
+    ],
+    "legal": {
+      "attribution": "Preserve the governed attribution when distributing the mark.",
+      "copyright": "Copyright 2026 Ego Hygiene.",
+      "governance": {
+        "approval": "approve-optiflow-usage",
+        "provenance": {
+          "capturedAt": "2026-08-27T12:13:00Z",
+          "method": "human-authored",
+          "source": ".identity/governance/provenance.json#mark"
+        },
+        "state": "approved",
+        "subject": "usage:optiflow",
+        "visibility": "public"
+      },
+      "thirdPartyLicenses": [
+        {
+          "attribution": "Copyright 2026 Ego Hygiene",
+          "name": "OptiFlow mark",
+          "spdx": "MIT"
+        }
+      ],
+      "trademark": "OptiFlow names and marks identify this project without implying endorsement."
+    },
+    "schema": "identity.usage/v1",
+    "sections": [
+      {
+        "description": "Keep the mark direct, legible, and subordinate to actual proof.",
+        "id": "evidence-mark",
+        "rules": [
+          {
+            "category": "mark",
+            "contexts": [
+              "review-plan",
+              "documentation"
+            ],
+            "details": [
+              "Minimum standalone size: 16 CSS pixels"
+            ],
+            "governance": {
+              "approval": "approve-optiflow-usage",
+              "provenance": {
+                "capturedAt": "2026-08-27T12:13:00Z",
+                "method": "human-authored",
+                "source": "DESIGN.md"
+              },
+              "state": "approved",
+              "subject": "usage:optiflow",
+              "visibility": "public"
+            },
+            "id": "mark-in-context",
+            "instruction": "Use the mark with a clear evidence summary and reviewed status text.",
+            "kind": "do",
+            "rationale": "Brand expression must not replace the proof behind a proposed action."
+          }
+        ],
+        "title": "Evidence mark"
+      }
+    ]
+  },
+  "voice": {
+    "$schema": "https://egohygiene.github.io/identity/contracts/v1/voice.schema.json",
+    "characteristics": [
+      {
+        "description": "State findings, uncertainty, and recovery paths before recommending action.",
+        "governance": {
+          "approval": "approve-optiflow-voice",
+          "provenance": {
+            "capturedAt": "2026-08-27T12:12:00Z",
+            "method": "human-authored",
+            "source": "DESIGN.md"
+          },
+          "state": "approved",
+          "subject": "voice:optiflow",
+          "visibility": "public"
+        },
+        "id": "evidence-led",
+        "label": "Evidence-led"
+      }
+    ],
+    "contexts": [
+      {
+        "antiExamples": [
+          {
+            "governance": {
+              "approval": "approve-optiflow-voice",
+              "provenance": {
+                "capturedAt": "2026-08-27T12:12:00Z",
+                "method": "human-authored",
+                "source": "DESIGN.md"
+              },
+              "state": "approved",
+              "subject": "voice:optiflow",
+              "visibility": "public"
+            },
+            "id": "review-plan-overclaim",
+            "rationale": "It claims mutation where review is still required.",
+            "text": "OptiFlow has cleaned up your files automatically."
+          }
+        ],
+        "audience": "An operator deciding whether to apply a proposed media change.",
+        "avoidedLanguage": [
+          "cleanup",
+          "safe to delete",
+          "magic"
+        ],
+        "capitalization": "Use sentence case.",
+        "characteristics": [
+          "evidence-led"
+        ],
+        "examples": [
+          {
+            "governance": {
+              "approval": "approve-optiflow-voice",
+              "provenance": {
+                "capturedAt": "2026-08-27T12:12:00Z",
+                "method": "human-authored",
+                "source": "DESIGN.md"
+              },
+              "state": "approved",
+              "subject": "voice:optiflow",
+              "visibility": "public"
+            },
+            "id": "review-plan-evidence",
+            "rationale": "It preserves operator authority and verification.",
+            "text": "Review the exact duplicate evidence before applying this plan."
+          }
+        ],
+        "governance": {
+          "approval": "approve-optiflow-voice",
+          "provenance": {
+            "capturedAt": "2026-08-27T12:12:00Z",
+            "method": "human-authored",
+            "source": "DESIGN.md"
+          },
+          "state": "approved",
+          "subject": "voice:optiflow",
+          "visibility": "public"
+        },
+        "id": "review-plan",
+        "intent": "Make evidence, scope, and recovery explicit.",
+        "label": "Review plan",
+        "naming": "Use OptiFlow on first mention.",
+        "preferredVocabulary": [
+          "evidence",
+          "review",
+          "plan"
+        ],
+        "punctuation": "Use short declarative sentences.",
+        "tone": "Direct, precise, and non-alarmist."
+      }
+    ],
+    "foundation": {
+      "audience": [
+        "operators",
+        "reviewers",
+        "maintainers"
+      ],
+      "governance": {
+        "approval": "approve-optiflow-voice",
+        "provenance": {
+          "capturedAt": "2026-08-27T12:12:00Z",
+          "method": "human-authored",
+          "source": "DESIGN.md"
+        },
+        "state": "approved",
+        "subject": "voice:optiflow",
+        "visibility": "public"
+      },
+      "personality": [
+        "precise",
+        "calm",
+        "accountable"
+      ],
+      "positioning": "A technical, review-first tool that proves duplicate-media findings before action.",
+      "purpose": "Help people decide about media changes from clear, local evidence."
+    },
+    "localization": {
+      "fallback": "Keep the OptiFlow name unchanged and request human review for uncovered locales.",
+      "governance": {
+        "approval": "approve-optiflow-voice",
+        "provenance": {
+          "capturedAt": "2026-08-27T12:12:00Z",
+          "method": "human-authored",
+          "source": "DESIGN.md"
+        },
+        "state": "approved",
+        "subject": "voice:optiflow",
+        "visibility": "public"
+      },
+      "sourceLanguage": "en-US",
+      "supportedLanguages": [
+        {
+          "coverage": "reviewed",
+          "notes": "Canonical OptiFlow guidance.",
+          "tag": "en-US"
+        }
+      ]
+    },
+    "schema": "identity.voice/v1"
+  }
+}

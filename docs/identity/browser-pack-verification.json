@@ -1,0 +1,107 @@
+{
+  "schema": "egohygiene.local.browser-identity-source-proof/v1",
+  "repository": "egohygiene/optiflow",
+  "consumer_base_revision": "23f0c16936890f0b8a26c61dae7180040a59570c",
+  "observed_at_utc": "2026-12-08T02:55:26.352089+00:00",
+  "producer": {
+    "repository": "egohygiene/identity",
+    "revision": "2501d5fc25d5216519be0dfdf211f1736c032b53",
+    "rust_version": "1.97.1",
+    "command": "cargo build --locked --release",
+    "binary_sha256_observed_linux": "c543e292cdf00bc543730f40ac92401d67529241176798da2df0b7b8269d3758",
+    "package_version": "1.0.0",
+    "new_release_created": false,
+    "runtime_repair": "Propagate existing fallible CSS/TypeScript serializers with ? at three caller sites; exact source compiles."
+  },
+  "native": {
+    "source_digest": "89d917314881964947b616bdd10bf822051341e9e36271c10392fc04c27e5781",
+    "manifest_sha256": "435444780996ddcf7a4e94b247107e027d79d954bdbb14b1d829a103eecb42cf",
+    "model_sha256": "ec095bd97659b74b5fd97a36cdad1661eda0cb22e101cfd2a8f4c6ffb217e616",
+    "outputs": 25,
+    "public_assets": 1,
+    "public_downloads": 8,
+    "public_web_downloads": [
+      "pwa-icon-192",
+      "pwa-icon-512",
+      "pwa-maskable-512",
+      "web-favicon-32",
+      "web-favicon-64",
+      "web-favicon-svg"
+    ],
+    "icon_checks": [
+      {
+        "target": "pwa-icon-192",
+        "size": [
+          192,
+          192
+        ],
+        "sha256": "622c63ef74997c2157ca6cb8a1f705911a2afb1517d8ae8f93a47ff2b37daf1e"
+      },
+      {
+        "target": "pwa-icon-512",
+        "size": [
+          512,
+          512
+        ],
+        "sha256": "fd58760d24f92900b51f813d09b56eebe0965c4e3d04b0b06d40212059a37028"
+      },
+      {
+        "target": "pwa-maskable-512",
+        "size": [
+          512,
+          512
+        ],
+        "sha256": "0692026be5f0bf2116231aea57083bbacd528360e7051049a57e16708333bc77"
+      },
+      {
+        "target": "web-favicon-32",
+        "size": [
+          32,
+          32
+        ],
+        "sha256": "2e756455f0e73ab0583ddd852e1b67e5c6fd9e09666c0339e984aaa91f5c860a"
+      },
+      {
+        "target": "web-favicon-64",
+        "size": [
+          64,
+          64
+        ],
+        "sha256": "3d669643416d509f8515eb4037d835c59d5097e6d314554128a963b33f60d411"
+      }
+    ],
+    "release_status": "generated"
+  },
+  "checks": {
+    "native_generate_exit_code": 0,
+    "native_verify_exit_code": 0,
+    "all_output_sizes_and_sha256": true,
+    "png_dimensions_checked": true,
+    "original_master_approval_guidance_bytes_preserved": true,
+    "two_fresh_generated_output_sets_byte_equal": true,
+    "fresh_source_bytes_preserved": true,
+    "compiler_manifest_plan_note": "Native planDigest binds prior generated-output state. Fresh creation can differ from upgrading existing output; all selected artifact bytes and sourceDigest match. The manifest was not edited.",
+    "focused_producer_brandkit_tests": {
+      "passed": 8,
+      "failed": 0
+    }
+  },
+  "relay_adoption": {
+    "source_revision": "ae37eb55d30e26a6df590efc39a8edcfe579825a",
+    "identity_manifest": "assets/identity/.identity-manifest.json",
+    "identity_model": "assets/identity/packages/renderer/brand-kit.view-model.json",
+    "scope": "Current existing Intelligence generation only",
+    "hosted_or_live_qualification": false
+  },
+  "limits": [
+    "Local source proof, not a signed release or hosted deployment.",
+    "Web/PWA profiles are mechanical exports of already approved public masters; no new artwork, recolor, rights or human decision was authored.",
+    "SVG/32px/64px favicon and192px/512px/maskable icons exist; v1 supplies no universal ICO or180px Apple touch adapter.",
+    "Each publisher must separately qualify the new immutable source and actual served bytes."
+  ],
+  "coordination": [
+    "https://github.com/egohygiene/identity/issues/98",
+    "https://github.com/egohygiene/identity/issues/116"
+  ],
+  "consumer_candidate_revision": "17ad6550a5e73031c0be7fad0b6dccaea9e98f91"
+}
