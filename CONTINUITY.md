@@ -7,7 +7,7 @@ repository:
   continuity_path: "CONTINUITY.md"
 document:
   status: "active"
-  updated_at: "2026-12-08T00:15:26Z"
+  updated_at: "2026-12-08T00:19:17Z"
   max_bytes: 16384
   max_lines: 240
   stale_reason: null
@@ -36,25 +36,28 @@ state:
   base:
     revision: "a80adb21ab3b64173b5884471389ce64847abd09"
     ref: "a80adb21ab3b64173b5884471389ce64847abd09"
-    verified_at: "2026-12-08T00:15:26Z"
+    verified_at: "2026-12-08T00:19:17Z"
   candidate:
     branch: "codex/133-invocation-gate-20261207"
     revision: null
-    pull_request: null
+    pull_request:
+      provider: "github"
+      id: "egohygiene/optiflow#244"
+      url: "https://github.com/egohygiene/optiflow/pull/244"
     handoff_state: "in-progress"
   live:
     status: "verified"
-    observed_at: "2026-12-08T00:15:26Z"
+    observed_at: "2026-12-08T00:19:17Z"
     default_branch_revision: "a80adb21ab3b64173b5884471389ce64847abd09"
     issue_state: "open"
-    pull_request_state: "not-applicable"
-    notes: "Main includes merged PR243 and its exact reviewed local-availability source; this branch is a new unmerged gate checkpoint. Source merges supply no executable/native/release result."
+    pull_request_state: "draft"
+    notes: "Main includes merged PR243 and its exact reviewed local-availability source; draft PR244 is a new unmerged gate checkpoint. Source merges supply no executable/native/release result."
   parallel_changes: []
 review:
   status: "partial"
-  reviewed_at: "2026-12-08T00:15:26Z"
+  reviewed_at: "2026-12-08T00:19:17Z"
   reviewed_by: "Codex"
-  evidence: [{"command":"Immutable source, existing configuration/SDK owner and independent design review","outcome":"limited","observed_at":"2026-12-08T00:15:26Z","notes":"One permission gate follows existing source selection. Separate AI State preserves deterministic policy code/schema/fingerprints. Seven controls are authored. Existing local availability and November receipts retain their original scope."},{"command":"Current compiler/tests/format/Clippy/schema-engine/CLI/SDK/native/model execution","outcome":"not-run","observed_at":"2026-12-08T00:15:26Z","notes":"Repository APIs only; source inclusion and authored controls establish no runtime result."}]
+  evidence: [{"command":"Immutable source, existing configuration/SDK owner and independent design review","outcome":"limited","observed_at":"2026-12-08T00:19:17Z","notes":"One permission gate follows existing source selection. Separate AI State preserves deterministic policy code/schema/fingerprints. Seven controls are authored. Existing local availability and November receipts retain their original scope."},{"command":"Current compiler/tests/format/Clippy/schema-engine/CLI/SDK/native/model execution","outcome":"not-run","observed_at":"2026-12-08T00:19:17Z","notes":"Repository APIs only; source inclusion and authored controls establish no runtime result."}]
   environment_limitations: ["All new executable checks remain NOT RUN; remote source/readback is limited evidence.","No model/service/download, paid or hosted dispatch, user media, native qualification, tag/release or platform promotion.","General configuration source diagnostics retain existing local paths; only the new AI-specific projection and typed AI-value errors are path/value redacted."]
 privacy:
   classification: "public-repository"
@@ -97,7 +100,9 @@ The AI setting/provenance remain separate from deterministic effective policy an
 Seven methods are authored: precedence/redaction, missing-subject/occupied-output veto, source selectors,
 invalid settings, complete deterministic policy identity, CLI shape and disabled SDK configuration.
 Compiler/tests/formatter/Clippy/schema-engine/actual CLI/SDK/native/model checks are NOT RUN.
-Independent design and source/API inspection are limited evidence, not an executed result.
+Independent source review at 5fe4fc61 found no definite blocker. A 158-Rust-file remote text scan
+accounted for the new public constructors and call site; it is not AST/compiler proof.
+All 17 changed files had exact readbacks; 549 other baseline blobs/modes were unchanged with no removals.
 
 ## Blockers, risks, unknowns, and deferred work
 
