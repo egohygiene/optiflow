@@ -278,3 +278,20 @@ fn changed_generation_limits_invalidate_the_declared_profile() {
     changed.deployment.output_tokens += 1;
     assert!(changed.validate().is_err());
 }
+
+#[cfg(unix)]
+#[test]
+fn permitted_invocation_gate_does_not_enable_disabled_operator_configuration() {
+    let (_temporary, request, output) = setup_fixture();
+    assert!(!request.enabled);
+    let prepared = setup::prepare(&request, &crate::signals::SignalState::default()).unwrap();
+    setup::write(&request, &output, &crate::signals::SignalState::default()).unwrap();
+    let catalog = ExtensionCatalog::load(&[output.join("manifest.json")],
+        &[output.join("lock.json")]).unwrap();
+    let selected = crate::configuration::explanation::State::default();
+    assert!(selected.enabled);
+    let invocation = super::availability_tests::invocation(&configuration());
+    let packet: Packet = serde_json::from_value(invocation.input_evidence[0].value.clone()).unwrap();
+    assert!(runtime::prepare_invocation(&catalog.extensions()[0], &prepared.profile,
+        &packet, &|| false).unwrap().is_none());
+}

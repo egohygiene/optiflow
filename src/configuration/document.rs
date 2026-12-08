@@ -16,6 +16,8 @@ pub struct ConfigDocumentV1 {
     pub scan: Option<ScanConfigDocument>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mp4_delivery: Option<super::mp4::Settings>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub explanation: Option<super::explanation::Settings>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

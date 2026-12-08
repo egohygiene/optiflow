@@ -612,3 +612,13 @@ bundle over selected executable bytes. Its read-only status reobserves those
 bytes; neither setup nor status contacts a model. Domain local-only policy stays
 separate from SDK v1's explicit network-effect declaration for the loopback
 transport. There is no new general environment, installer or registry owner.
+
+### Explicit explanation invocation permission
+
+The existing configuration owner resolves one optional `explanation.enabled`
+permission across its existing file, environment and explicit command-line
+layers. A false value vetoes runtime invocation before subject/output handling;
+true preserves all SDK configuration/lock/effect checks. The true compatibility
+default does not schedule AI for deterministic commands. The AI-specific
+diagnostic projection omits paths and remains outside deterministic policy
+identity; existing general config source diagnostics retain their ownership.

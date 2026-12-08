@@ -186,7 +186,7 @@ pub fn run(cli: Cli, signals: &SignalState) -> (CommandResult, OutputFormat) {
         Command::ReleaseContract => Execution::success(&crate::release_contract::describe()),
         Command::Mp4Delivery(a) => mp4_commands::run(&a.command, Some(&resolution), signals),
         Command::Doctor => run_doctor(&state_directory),
-        Command::Explain(a) => explanation_commands::run(a.command, signals),
+        Command::Explain(a) => explanation_commands::run(a.command, &resolution.explanation, signals),
         Command::VideoFolder(a) => video_commands::folder(a.command, signals),
         Command::Optimize(arguments) => {
             optimize_commands::run(arguments.command, &effective_policy, signals)

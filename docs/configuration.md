@@ -79,6 +79,7 @@ missing explicitly selected file is also invalid input.
 | `scan.include_hidden` | boolean | `false` | Yes | `OPTIFLOW_INCLUDE_HIDDEN` | `--include-hidden`, `--exclude-hidden` | Evidence | Yes |
 | `scan.cross_filesystems` | boolean | `false` | Yes | `OPTIFLOW_CROSS_FILESYSTEMS` | `--cross-filesystems`, `--stay-on-filesystem` | Evidence | Yes |
 | `scan.probe_media` | boolean | `true` | Yes | `OPTIFLOW_PROBE_MEDIA` | `--probe`, `--no-probe` | Evidence | Yes |
+| `explanation.enabled` | boolean invocation permission | `true` | Yes | `OPTIFLOW_EXPLANATION_ENABLED` | `explain invoke --enabled true\|false` | Optional explanation | No |
 
 Environment booleans accept exactly `true` or `false`, lower case. Output format
 accepts exactly `human` or `json`. An empty recognized environment value is not
@@ -202,3 +203,27 @@ revalidate independently.
 - Configuration never executes a shell, expands commands or globs, stores raw
   environment snapshots, persists secrets, enables mutation, or bypasses
   validation and atomic commit.
+
+## Explicit explanation invocation permission
+
+The optional `[explanation]` table currently contains only `enabled`.
+Its true default preserves the existing explicit `explain invoke` command;
+it does not start AI on ordinary deterministic commands. False vetoes that
+explicit invocation before subject/output processing or provider setup.
+True still requires the selected SDK configuration, operator lock and all
+existing input/effect constraints.
+
+Use `config explain explanation.enabled` for its resolved source and shadowed
+booleans. The AI-specific projection omits paths; existing general source
+records retain their original local diagnostic behavior. The gate is separate
+from the deterministic effective policy and both its fingerprints.
+
+The existing user/project/explicit-file selectors and environment precedence
+apply. Configuration is still validated/read before the veto, including invalid
+recognized environment values; the new flag cannot bypass invalid configuration.
+The six original invocation locator/output flags remain required even when
+disabled, but their paths will not be opened.
+
+See [the checkpoint ledger](work/133/INVOCATION-GATE-2026-12-07.md). Seven controls
+are authored and **NOT RUN**; source inclusion does not qualify a provider,
+platform or release.

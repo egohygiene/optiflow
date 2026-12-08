@@ -32,6 +32,8 @@ pub struct ConfigurationResolution {
     pub shadowed_values: Vec<ShadowedValue>,
     #[serde(skip_serializing_if = "super::mp4::State::is_empty")]
     pub mp4_delivery: super::mp4::State,
+    #[serde(skip_serializing_if = "super::explanation::State::is_default")]
+    pub explanation: super::explanation::State,
     #[serde(skip)]
     pub runtime: RuntimePolicy,
 }
@@ -60,6 +62,7 @@ struct ResolvedValue<T> {
 
 struct WorkingPolicy {
     mp4_delivery: super::mp4::State,
+    explanation: super::explanation::State,
     output_format: ResolvedValue<OutputFormat>,
     state_directory: ResolvedValue<PathBuf>,
     follow_symlinks: ResolvedValue<bool>,
@@ -78,6 +81,7 @@ struct CapturedEnvironment {
     cross_filesystems: Option<OsString>,
     probe_media: Option<OsString>,
     xdg_state_home: Option<OsString>,
+    explanation_enabled: Option<OsString>,
 }
 
 pub fn resolve(cli: &Cli) -> Result<ConfigurationResolution, Box<Diagnostic>> {
@@ -106,6 +110,7 @@ pub fn resolve(cli: &Cli) -> Result<ConfigurationResolution, Box<Diagnostic>> {
     };
     let mut working = WorkingPolicy {
         mp4_delivery: super::mp4::State::default(),
+        explanation: super::explanation::State::default(),
         output_format: ResolvedValue {
             value: OutputFormat::Human,
             provenance: default("compiled output default"),
@@ -235,6 +240,7 @@ pub fn resolve(cli: &Cli) -> Result<ConfigurationResolution, Box<Diagnostic>> {
         policy,
         sources,
         mp4_delivery: working.mp4_delivery,
+        explanation: working.explanation,
         shadowed_values: working.shadowed,
         runtime,
     })
@@ -242,6 +248,9 @@ pub fn resolve(cli: &Cli) -> Result<ConfigurationResolution, Box<Diagnostic>> {
 
 impl ConfigurationResolution {
     pub fn explain(&self, requested: &str) -> Result<SettingExplanation, Box<Diagnostic>> {
+        if requested == super::explanation::SETTING {
+            return Ok(self.explanation.explain());
+        }
         let canonical = canonical_setting(requested).ok_or_else(|| {
             let mut diagnostic = diagnostic(
                 DiagnosticCode::ConfigurationSettingUnknown,
@@ -428,6 +437,9 @@ fn apply_document(
         detail: detail.to_owned(),
         path: Some(SerializedPath::from_path(path)),
     };
+    if let Some(enabled) = document.explanation.as_ref().and_then(|settings| settings.enabled) {
+        working.explanation.apply(enabled, source);
+    }
     if let Some(settings) = &document.mp4_delivery {
         working
             .mp4_delivery
@@ -512,6 +524,10 @@ fn apply_environment(
     cwd: &Path,
     working: &mut WorkingPolicy,
 ) -> Result<(), Box<Diagnostic>> {
+    if let Some(value) = &environment.explanation_enabled {
+        working.explanation.apply(parse_boolean_environment(super::explanation::ENVIRONMENT, value)?,
+            PolicySourceKind::Environment);
+    }
     if let Some(value) = &environment.output_format {
         let format = parse_unicode_environment("OPTIFLOW_OUTPUT_FORMAT", value)?;
         let format = match format {
@@ -596,6 +612,12 @@ fn apply_command_line(
         detail: argument.to_owned(),
         path: None,
     };
+    if let Command::Explain(arguments) = &cli.command
+        && let crate::cli::ExplainCommand::Invoke(invoke) = &arguments.command
+        && let Some(enabled) = invoke.enabled
+    {
+        working.explanation.apply(enabled, PolicySourceKind::CommandLine);
+    }
     if cli.json {
         replace(
             "presentation_policy.output_format",
@@ -714,6 +736,7 @@ fn load_document(
             "locked safety invariants cannot be configured",
         ));
     }
+    validate_explanation_table(&loose)?;
     let document: ConfigDocumentV1 =
         toml::from_str(&text).map_err(|error| toml_diagnostic(path, &text, error))?;
     contracts::validate(Contract::Config, &document).map_err(|error| {
@@ -724,6 +747,23 @@ fn load_document(
         )
     })?;
     Ok(document)
+}
+
+
+fn validate_explanation_table(document: &toml::Value) -> Result<(), Box<Diagnostic>> {
+    let Some(value) = document.get("explanation") else { return Ok(()); };
+    let table = value.as_table().ok_or_else(|| setting_diagnostic(
+        DiagnosticCode::ConfigurationValueInvalid, "explanation",
+        "explanation must be a table containing only optional boolean enabled"))?;
+    if table.keys().any(|key| key != "enabled") {
+        return Err(setting_diagnostic(DiagnosticCode::ConfigurationUnknownKey, "explanation",
+            "unknown explanation setting; only enabled is supported"));
+    }
+    if table.get("enabled").is_some_and(|value| value.as_bool().is_none()) {
+        return Err(setting_diagnostic(DiagnosticCode::ConfigurationValueInvalid,
+            super::explanation::SETTING, "explanation.enabled must be a boolean"));
+    }
+    Ok(())
 }
 
 fn stable_read(path: &Path, explicitly_selected: bool) -> Result<String, Box<Diagnostic>> {
@@ -884,6 +924,7 @@ fn capture_environment() -> CapturedEnvironment {
         cross_filesystems: std::env::var_os("OPTIFLOW_CROSS_FILESYSTEMS"),
         probe_media: std::env::var_os("OPTIFLOW_PROBE_MEDIA"),
         xdg_state_home: std::env::var_os("XDG_STATE_HOME"),
+        explanation_enabled: std::env::var_os(super::explanation::ENVIRONMENT),
     }
 }
 
