@@ -294,4 +294,16 @@ fn permitted_invocation_gate_does_not_enable_disabled_operator_configuration() {
     let packet: Packet = serde_json::from_value(invocation.input_evidence[0].value.clone()).unwrap();
     assert!(runtime::prepare_invocation(&catalog.extensions()[0], &prepared.profile,
         &packet, &|| false).unwrap().is_none());
+
+    // Independently retain lock authority even when its configuration permits AI.
+    let mut lock = prepared.lock.clone();
+    let configured = lock.configurations.get_mut(CONFIG_SCHEMA).unwrap();
+    configured.values["enabled"] = serde_json::json!(true);
+    configured.fingerprint = fingerprint(&configured.values).unwrap();
+    let lock_only = _temporary.path().join("disabled-lock-only.json");
+    std::fs::write(&lock_only, serde_json::to_vec(&lock).unwrap()).unwrap();
+    let catalog = ExtensionCatalog::load(&[output.join("manifest.json")], &[lock_only]).unwrap();
+    assert!(!catalog.extensions()[0].lock().enabled);
+    assert!(runtime::prepare_invocation(&catalog.extensions()[0], &prepared.profile,
+        &packet, &|| false).is_err());
 }

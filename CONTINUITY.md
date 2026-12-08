@@ -98,7 +98,7 @@ The AI setting/provenance remain separate from deterministic effective policy an
 ## Validation and review evidence
 
 Seven methods are authored: precedence/redaction, missing-subject/occupied-output veto, source selectors,
-invalid settings, complete deterministic policy identity, CLI shape and disabled SDK configuration.
+invalid settings, complete deterministic policy identity, CLI shape and independent configuration/lock vetoes.
 Compiler/tests/formatter/Clippy/schema-engine/actual CLI/SDK/native/model checks are NOT RUN.
 Independent source review at 5fe4fc61 found no definite blocker. A 158-Rust-file remote text scan
 accounted for the new public constructors and call site; it is not AST/compiler proof.

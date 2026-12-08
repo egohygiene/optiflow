@@ -88,7 +88,8 @@ Seven new methods are authored:
    compiled-default meaning.
 6. Explicit boolean CLI parsing and unchanged required subject arguments.
 7. True invocation permission still returning the existing disabled SDK
-   configuration result without starting the inert selected executable.
+   configuration result, and refusing an independently disabled operator lock
+   when configuration is enabled, without starting the inert executable.
 
 Required checks on a working executor:
 
@@ -130,3 +131,7 @@ Rust parsing, type checking or a passing test.
 All 17 candidate files had exact remote readbacks. The other 549 baseline blobs
 and modes were unchanged, with no removed paths. These source-integrity checks
 do not qualify execution. The later handoff-only commit changes no product code.
+
+A final test-only extension separates disabled configuration from a disabled
+operator lock; both retain their existing veto under true invocation permission.
+It is authored and NOT RUN, like the other controls.
