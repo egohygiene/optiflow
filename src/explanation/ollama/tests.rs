@@ -304,6 +304,17 @@ fn permitted_invocation_gate_does_not_enable_disabled_operator_configuration() {
     std::fs::write(&lock_only, serde_json::to_vec(&lock).unwrap()).unwrap();
     let catalog = ExtensionCatalog::load(&[output.join("manifest.json")], &[lock_only]).unwrap();
     assert!(!catalog.extensions()[0].lock().enabled);
+    let error = runtime::prepare_invocation(&catalog.extensions()[0], &prepared.profile,
+        &packet, &|| false).unwrap_err();
+    assert_eq!(error.to_string(),
+        "explicit trusted local process and subprocess-only grants required; no fallbacks");
+
+    // The matching enabled fixture must prepare successfully without execution.
+    lock.enabled = true;
+    lock.grants_digest = lock.expected_grants_digest().unwrap();
+    let permitted_lock = _temporary.path().join("enabled-lock-only.json");
+    std::fs::write(&permitted_lock, serde_json::to_vec(&lock).unwrap()).unwrap();
+    let catalog = ExtensionCatalog::load(&[output.join("manifest.json")], &[permitted_lock]).unwrap();
     assert!(runtime::prepare_invocation(&catalog.extensions()[0], &prepared.profile,
-        &packet, &|| false).is_err());
+        &packet, &|| false).unwrap().is_some());
 }

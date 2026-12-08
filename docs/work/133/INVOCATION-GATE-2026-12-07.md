@@ -89,7 +89,8 @@ Seven new methods are authored:
 6. Explicit boolean CLI parsing and unchanged required subject arguments.
 7. True invocation permission still returning the existing disabled SDK
    configuration result, and refusing an independently disabled operator lock
-   when configuration is enabled, without starting the inert executable.
+   when configuration is enabled. The same fixture with lock permission and its
+   grant digest updated must prepare successfully, without executing the inert binary.
 
 Required checks on a working executor:
 
@@ -134,4 +135,6 @@ do not qualify execution. The later handoff-only commit changes no product code.
 
 A final test-only extension separates disabled configuration from a disabled
 operator lock; both retain their existing veto under true invocation permission.
-It is authored and NOT RUN, like the other controls.
+The negative case requires the existing lock-authority error; the matching
+permission-enabled fixture must return a prepared invocation. This is authored
+and NOT RUN, like the other controls.
