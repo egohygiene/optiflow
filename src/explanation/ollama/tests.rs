@@ -318,3 +318,51 @@ fn permitted_invocation_gate_does_not_enable_disabled_operator_configuration() {
     assert!(runtime::prepare_invocation(&catalog.extensions()[0], &prepared.profile,
         &packet, &|| false).unwrap().is_some());
 }
+
+
+#[cfg(unix)]
+#[test]
+fn setup_limit_resolution_rebinds_fresh_profiles_and_locks_without_live_override() {
+    use std::os::unix::fs::PermissionsExt;
+    use crate::configuration::{explanation::{GenerationLimits, State, resolve_setup}, PolicySourceKind};
+    let (temporary, mut original, old_root) = setup_fixture();
+    original.enabled = true;
+    let signals = crate::signals::SignalState::default();
+    let old_prepared = setup::prepare(&original, &signals).unwrap();
+    setup::write(&original, &old_root, &signals).unwrap();
+    let mut selection = serde_json::to_value(&original).unwrap();
+    selection["schema"] = serde_json::json!("optiflow.local-explanation-setup-selection.v1");
+    selection["deployment"].as_object_mut().unwrap().remove("context_tokens");
+    selection["deployment"].as_object_mut().unwrap().remove("output_tokens");
+    let mut selected = State::default();
+    selected.enabled = false; // Invoke veto does not rewrite setup input/SDK grants.
+    selected.setup_limits.apply(&GenerationLimits {
+        context_tokens: Some(16_384), output_tokens: Some(256),
+    }, PolicySourceKind::ExplicitConfiguration, "fixture").unwrap();
+    let resolved = resolve_setup(&serde_json::to_vec(&selection).unwrap(),
+        &selected, &GenerationLimits::default()).unwrap();
+    assert!(resolved.request.enabled);
+    let fresh = setup::prepare(&resolved.request, &signals).unwrap();
+    assert_ne!(fresh.profile.fingerprint, old_prepared.profile.fingerprint);
+    assert_ne!(fingerprint(&fresh.configuration).unwrap(), fingerprint(&old_prepared.configuration).unwrap());
+    assert_ne!(fresh.lock.configurations[CONFIG_SCHEMA].fingerprint,
+        old_prepared.lock.configurations[CONFIG_SCHEMA].fingerprint);
+    assert_eq!(fresh.manifest.requested_effects, old_prepared.manifest.requested_effects);
+    assert_eq!(fresh.lock.granted_effects, old_prepared.lock.granted_effects);
+    let packet_invocation = super::availability_tests::invocation(&configuration());
+    let packet: Packet = serde_json::from_value(packet_invocation.input_evidence[0].value.clone()).unwrap();
+    let old_catalog = ExtensionCatalog::load(&[old_root.join("manifest.json")],
+        &[old_root.join("lock.json")]).unwrap();
+    assert!(runtime::prepare_invocation(&old_catalog.extensions()[0], &fresh.profile,
+        &packet, &|| false).is_err());
+    let new_root = temporary.path().join("new-resolved-setup");
+    std::fs::create_dir(&new_root).unwrap();
+    std::fs::set_permissions(&new_root, std::fs::Permissions::from_mode(0o700)).unwrap();
+    setup::write(&resolved.request, &new_root, &signals).unwrap();
+    let new_catalog = ExtensionCatalog::load(&[new_root.join("manifest.json")],
+        &[new_root.join("lock.json")]).unwrap();
+    assert!(runtime::prepare_invocation(&new_catalog.extensions()[0], &fresh.profile,
+        &packet, &|| false).unwrap().is_some());
+    // The old marker remains bound to its original complete request.
+    setup::inspect(&old_root, &signals).unwrap();
+}

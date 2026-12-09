@@ -123,6 +123,7 @@ enum SetupInput {
     Complete(Request),
     Selection(Selection),
 }
+#[derive(Debug)]
 pub struct SetupResolution {
     pub request: Request,
     pub context_tokens: SettingExplanation,
@@ -199,3 +200,6 @@ pub fn resolve_setup(bytes: &[u8], configured: &State, overrides: &GenerationLim
     })
 }
 
+
+#[cfg(test)]
+mod tests;

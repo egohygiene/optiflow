@@ -80,6 +80,8 @@ missing explicitly selected file is also invalid input.
 | `scan.cross_filesystems` | boolean | `false` | Yes | `OPTIFLOW_CROSS_FILESYSTEMS` | `--cross-filesystems`, `--stay-on-filesystem` | Evidence | Yes |
 | `scan.probe_media` | boolean | `true` | Yes | `OPTIFLOW_PROBE_MEDIA` | `--probe`, `--no-probe` | Evidence | Yes |
 | `explanation.enabled` | boolean invocation permission | `true` | Yes | `OPTIFLOW_EXPLANATION_ENABLED` | `explain invoke --enabled true\|false` | Optional explanation | No |
+| `explanation.context_tokens` | integer 512..32768; setup only | none | Yes | `OPTIFLOW_EXPLANATION_CONTEXT_TOKENS` | `explain setup-local --context-tokens` | Optional setup | No |
+| `explanation.output_tokens` | integer 1..2048 and below resolved context; setup only | none | Yes | `OPTIFLOW_EXPLANATION_OUTPUT_TOKENS` | `explain setup-local --output-tokens` | Optional setup | No |
 
 Environment booleans accept exactly `true` or `false`, lower case. Output format
 accepts exactly `human` or `json`. An empty recognized environment value is not
@@ -206,7 +208,8 @@ revalidate independently.
 
 ## Explicit explanation invocation permission
 
-The optional `[explanation]` table currently contains only `enabled`.
+The optional `[explanation]` table separates the `enabled` invocation gate from
+numeric limits used only while explicitly preparing a fresh setup bundle.
 Its true default preserves the existing explicit `explain invoke` command;
 it does not start AI on ordinary deterministic commands. False vetoes that
 explicit invocation before subject/output processing or provider setup.
@@ -227,3 +230,56 @@ disabled, but their paths will not be opened.
 See [the checkpoint ledger](work/133/INVOCATION-GATE-2026-12-07.md). Seven controls
 are authored and **NOT RUN**; source inclusion does not qualify a provider,
 platform or release.
+
+## Setup-only generation limits
+
+Optional context/output settings use the same file selection, user/project and
+recognized-environment rules above. Their environment values are unsigned
+decimal digits without signs, spaces or empty values. No generation defaults
+are invented. `config explain explanation.context_tokens` and
+`config explain explanation.output_tokens` show a number or null plus
+path-free source/shadowing information. General source records retain their
+existing local diagnostic behavior.
+
+For setup, the complete order is configured file/environment values, then
+explicit request/selection fields, then setup CLI flags. The existing complete
+`optiflow.local-explanation-setup-request.v1` remains exact: both explicit
+limits win over conflicting file/environment values. To inherit a configured
+leaf, select the distinct
+[local-explanation-setup-selection.v1](../schemas/local-explanation-setup-selection-v1.schema.json)
+input and omit that deployment leaf. All model, runtime, endpoint, template,
+executable, working-directory and enabled choices remain explicit; those
+fields are not configuration overlays.
+
+For example:
+
+```toml
+[explanation]
+context_tokens = 8192
+output_tokens = 512
+```
+
+Then supply the [selection example](../examples/local-explanation-setup-selection-v1.json)
+after replacing its inert paths and declared pins with intended prepared local
+subjects:
+
+```text
+optiflow explain setup-local --request selection.json --output-directory /absolute/private-empty-setup --output-tokens 256
+```
+
+Both final limits must exist and satisfy the existing per-field bounds and
+output < context relation before setup publication. The materialized complete
+v1 request is saved as the existing `request.json`; the unchanged setup
+owner generates the profile, configuration and operator lock from those exact
+values. Its report schema and five-member-plus-marker layout remain unchanged.
+
+Later configuration changes never amend a saved bundle or the values used by
+`explain invoke`. Invocation still requires its exact selected profile
+and SDK lock; changed limits require an explicitly generated fresh setup.
+The enabled configuration gate stays invocation-only and cannot rewrite the
+setup enabled field or grant SDK permission. These settings stay outside the
+complete deterministic effective policy and both fingerprints.
+
+See [the setup-limit ledger](work/133/SETUP-LIMITS-20261208.md). Source and
+authored controls do not establish compiler, runtime/model, native or release
+qualification.

@@ -16,6 +16,8 @@ const CONFIGURATION_ENVIRONMENT: &[&str] = &[
     "OPTIFLOW_CROSS_FILESYSTEMS",
     "OPTIFLOW_PROBE_MEDIA",
     "OPTIFLOW_EXPLANATION_ENABLED",
+    "OPTIFLOW_EXPLANATION_CONTEXT_TOKENS",
+    "OPTIFLOW_EXPLANATION_OUTPUT_TOKENS",
     "XDG_CONFIG_HOME",
     "XDG_STATE_HOME",
 ];
@@ -882,4 +884,174 @@ fn explanation_only_settings_leave_entire_deterministic_policy_identical() {
     assert_eq!(status.code(), Some(0));
     assert_eq!(value["result"]["value"], true);
     assert_eq!(value["result"]["provenance"]["source"], "compiled_default");
+}
+
+
+#[test]
+fn setup_limit_configuration_uses_file_environment_precedence_and_path_free_projection() {
+    let workspace = tempdir().unwrap();
+    let xdg = workspace.path().join("PRIVATE-LIMIT-CONFIG");
+    let user = user_configuration_path(workspace.path(), &xdg);
+    write_config(&user,
+        "schema = \"optiflow.config.v1\"\n[explanation]\ncontext_tokens = 4096\noutput_tokens = 64\n");
+    write_config(&workspace.path().join("optiflow.toml"),
+        "schema = \"optiflow.config.v1\"\n[explanation]\ncontext_tokens = 8192\n");
+    let mut process = command(workspace.path());
+    process.env("XDG_CONFIG_HOME", &xdg)
+        .args(["--json", "config", "explain", "explanation.context_tokens"]);
+    let (status, value, stderr) = json_output(process);
+    assert_eq!(status.code(), Some(0));
+    assert!(stderr.is_empty());
+    assert_eq!(value["result"]["value"], 8192);
+    assert_eq!(value["result"]["provenance"]["source"], "project_configuration");
+    let history = value["result"]["shadowed_values"].as_array().unwrap();
+    assert_eq!(history.len(), 2);
+    assert_eq!(history[1]["value"], 4096);
+    assert_eq!(history[1]["provenance"]["source"], "user_configuration");
+    assert!(!serde_json::to_string(&value["result"]).unwrap().contains("PRIVATE-LIMIT-CONFIG"));
+    assert!(value["result"]["provenance"].get("path").is_none());
+
+    let mut environment = command(workspace.path());
+    environment.env("XDG_CONFIG_HOME", &xdg)
+        .env("OPTIFLOW_EXPLANATION_CONTEXT_TOKENS", "16384")
+        .args(["--json", "config", "explain", "explanation.context_tokens"]);
+    let (status, value, _) = json_output(environment);
+    assert_eq!(status.code(), Some(0));
+    assert_eq!(value["result"]["value"], 16384);
+    assert_eq!(value["result"]["provenance"]["source"], "environment");
+    assert_eq!(value["result"]["shadowed_values"].as_array().unwrap().len(), 3);
+
+    let mut missing = command(workspace.path());
+    missing.args(["--json", "--no-config", "config", "explain", "explanation.output_tokens"]);
+    let (status, value, _) = json_output(missing);
+    assert_eq!(status.code(), Some(0));
+    assert!(value["result"]["value"].is_null());
+    assert_eq!(value["result"]["provenance"]["source"], "compiled_default");
+}
+
+#[test]
+fn setup_limit_configuration_is_separate_from_the_complete_deterministic_policy() {
+    let workspace = tempdir().unwrap();
+    let mut baseline = command(workspace.path());
+    baseline.args(["--json", "--no-config", "config", "show"]);
+    let (status, initial, _) = json_output(baseline);
+    assert_eq!(status.code(), Some(0));
+    assert!(initial["result"].get("explanation").is_none());
+    for (context, output) in [("512", "1"), ("8192", "512"), ("32768", "2048")] {
+        let mut configured = command(workspace.path());
+        configured.env("OPTIFLOW_EXPLANATION_CONTEXT_TOKENS", context)
+            .env("OPTIFLOW_EXPLANATION_OUTPUT_TOKENS", output)
+            .args(["--json", "--no-config", "config", "show"]);
+        let (status, value, _) = json_output(configured);
+        assert_eq!(status.code(), Some(0));
+        assert_eq!(value["result"]["policy"], initial["result"]["policy"]);
+        assert_eq!(value["result"]["explanation"]["setup_limits"]["context_tokens"]["value"],
+            context.parse::<u64>().unwrap());
+        assert_eq!(value["result"]["explanation"]["setup_limits"]["output_tokens"]["value"],
+            output.parse::<u64>().unwrap());
+        let projection = serde_json::to_string(&value["result"]["explanation"]).unwrap();
+        assert!(!projection.contains(workspace.path().to_string_lossy().as_ref()));
+    }
+}
+
+#[test]
+fn invalid_setup_limits_refuse_without_value_leaks_or_state_creation() {
+    let workspace = tempdir().unwrap();
+    let selected = workspace.path().join("private-selection.toml");
+    for contents in [
+        "context_tokens = \"PRIVATE-LIMIT-VALUE\"",
+        "context_tokens = -1",
+        "context_tokens = 32769",
+        "output_tokens = 0",
+        "output_tokens = 2049",
+        "context_tokens = [8192]",
+        "unknown_limit = \"PRIVATE-LIMIT-VALUE\"",
+    ] {
+        write_config(&selected,
+            &format!("schema = \"optiflow.config.v1\"\n[explanation]\n{contents}\n"));
+        let mut process = command(workspace.path());
+        process.arg("--config").arg(&selected);
+        explanation_invocation(&mut process, workspace.path());
+        process.args(["--enabled", "false"]);
+        let (status, value, _) = json_output(process);
+        assert_eq!(status.code(), Some(2));
+        assert!(!serde_json::to_string(&value).unwrap().contains("PRIVATE-LIMIT-VALUE"));
+        assert!(!workspace.path().join("must-not-create-state").exists());
+    }
+    for (name, value) in [
+        ("OPTIFLOW_EXPLANATION_CONTEXT_TOKENS", "PRIVATE-LIMIT-VALUE"),
+        ("OPTIFLOW_EXPLANATION_CONTEXT_TOKENS", "18446744073709551616"),
+        ("OPTIFLOW_EXPLANATION_OUTPUT_TOKENS", ""),
+        ("OPTIFLOW_EXPLANATION_OUTPUT_TOKENS", "+1"),
+        ("OPTIFLOW_EXPLANATION_OUTPUT_TOKENS", "2049"),
+    ] {
+        let mut process = command(workspace.path());
+        process.env(name, value).args(["--json", "--no-config", "config", "show"]);
+        let (status, result, _) = json_output(process);
+        assert_eq!(status.code(), Some(2));
+        assert_eq!(result["diagnostics"][0]["code"], "configuration_environment_invalid");
+        assert!(!serde_json::to_string(&result).unwrap().contains("PRIVATE-LIMIT-VALUE"));
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn setup_cli_freezes_resolved_limits_and_status_never_reapplies_new_configuration() {
+    use std::os::unix::fs::PermissionsExt;
+    let workspace = tempdir().unwrap();
+    let root = captured_working_directory(workspace.path());
+    let binary = root.join("inert-provider");
+    fs::write(&binary, b"inert setup fixture; never executed").unwrap();
+    fs::set_permissions(&binary, fs::Permissions::from_mode(0o700)).unwrap();
+    let work = root.join("private-work");
+    let bundle = root.join("private-bundle");
+    for directory in [&work, &bundle] {
+        fs::create_dir(directory).unwrap();
+        fs::set_permissions(directory, fs::Permissions::from_mode(0o700)).unwrap();
+    }
+    let config = root.join("setup.toml");
+    write_config(&config,
+        "schema = \"optiflow.config.v1\"\n[explanation]\nenabled = false\ncontext_tokens = 4096\noutput_tokens = 128\n");
+    let mut selection: serde_json::Value = serde_json::from_str(include_str!(
+        "../examples/local-explanation-setup-request-v1.json")).unwrap();
+    selection["schema"] = serde_json::json!("optiflow.local-explanation-setup-selection.v1");
+    selection["executable"] = serde_json::to_value(&binary).unwrap();
+    selection["working_directory"] = serde_json::to_value(&work).unwrap();
+    selection["deployment"]["context_tokens"] = serde_json::json!(8192);
+    selection["deployment"].as_object_mut().unwrap().remove("output_tokens");
+    let input = root.join("selection.json");
+    fs::write(&input, serde_json::to_vec(&selection).unwrap()).unwrap();
+    let original_input = fs::read(&input).unwrap();
+    let mut process = command(&root);
+    process.env("OPTIFLOW_EXPLANATION_CONTEXT_TOKENS", "1024")
+        .env("OPTIFLOW_EXPLANATION_OUTPUT_TOKENS", "256")
+        .arg("--json").arg("--config").arg(&config)
+        .args(["explain", "setup-local", "--request"]).arg(&input)
+        .arg("--output-directory").arg(&bundle).args(["--output-tokens", "64"]);
+    let (status, value, stderr) = json_output(process);
+    assert_eq!(status.code(), Some(0));
+    assert!(stderr.is_empty());
+    assert_eq!(value["result"]["process_invocation_observed"], false);
+    assert_eq!(value["result"]["model_execution_qualified"], false);
+    let saved: serde_json::Value = serde_json::from_slice(
+        &fs::read(bundle.join("request.json")).unwrap()).unwrap();
+    assert_eq!(saved["schema"], "optiflow.local-explanation-setup-request.v1");
+    assert_eq!(saved["deployment"]["context_tokens"], 8192);
+    assert_eq!(saved["deployment"]["output_tokens"], 64);
+    assert_eq!(saved["enabled"], false);
+    assert_eq!(fs::read(&input).unwrap(), original_input);
+    assert_eq!(fs::read(&binary).unwrap(), b"inert setup fixture; never executed");
+    let names = ["profile.json", "configuration.json", "manifest.json", "lock.json", "request.json", "setup.json"];
+    let before: Vec<_> = names.iter().map(|name| fs::read(bundle.join(name)).unwrap()).collect();
+    write_config(&config,
+        "schema = \"optiflow.config.v1\"\n[explanation]\nenabled = true\ncontext_tokens = 32768\noutput_tokens = 2048\n");
+    let mut inspect = command(&root);
+    inspect.arg("--json").arg("--config").arg(&config)
+        .args(["explain", "setup-status", "--directory"]).arg(&bundle);
+    let (status, current, _) = json_output(inspect);
+    assert_eq!(status.code(), Some(0));
+    assert_eq!(current["result"], value["result"]);
+    for (name, bytes) in names.iter().zip(before) {
+        assert_eq!(fs::read(bundle.join(name)).unwrap(), bytes);
+    }
 }

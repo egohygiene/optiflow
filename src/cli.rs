@@ -956,6 +956,7 @@ pub struct VideoPlanArgs {
 
 #[derive(Debug, Args)]
 pub struct ExplanationSetupArgs {
+    /// Complete setup request or opt-in selection with optional generation limits.
     #[arg(long)]
     pub request: PathBuf,
     #[arg(long)]
