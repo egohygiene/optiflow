@@ -4,7 +4,12 @@ Source checkpoint for [Optiflow #133](https://github.com/egohygiene/optiflow/iss
 December 8, 2026 (America/New_York). Immutable base:
 `b0f5376866d38142ef441d87956fad0970fa8e33`.
 Branch: `codex/133-explanation-setup-limits-20261208`.
-This is source review, not runtime, model, platform or release qualification.
+[Draft #247](https://github.com/egohygiene/optiflow/pull/247) is open against that main.
+Full functional/controls source: a347c123f5fae21e1181ec9c1fd9afb55a14c55b.
+All17 intended paths read back exactly;582 unrelated predecessor blobs/modes are
+preserved, with five additions and no deletions/mode changes. Independent final
+static review found no definite blocker. This is source review, not runtime,
+model, platform or release qualification.
 
 ## Result and authority
 
