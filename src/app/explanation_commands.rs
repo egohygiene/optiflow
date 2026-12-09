@@ -89,10 +89,85 @@ impl Records {
         )
     }
 }
+
+fn separate_optimization_output(directory: &std::path::Path, output: &std::path::Path) -> Result<()> {
+    ensure!(directory.is_absolute() && directory.canonicalize()?.as_path() == directory,
+        "canonical selected optimization run required");
+    let parent = output.parent().ok_or_else(||anyhow::anyhow!("advisory parent absent"))?;
+    ensure!(output.is_absolute() && parent.canonicalize()?.as_path() == parent,
+        "canonical explicit advisory output required");
+    ensure!(!output.starts_with(directory) && !directory.starts_with(output),
+        "advisory output must be disjoint from retained optimization run");
+    crate::record_io::preflight_new(output)
+}
+
+fn optimization_packet(inputs: &crate::cli::OptimizationExplanationInputs, signals: &SignalState) -> Result<Packet> {
+    let pin = |value: &str| crate::domain::EvidenceDigest {
+        algorithm:"blake3-256".into(), value:value.into(),
+    };
+    explanation::optimization::prepare_mp4_folder(
+        true, &inputs.directory, &pin(&inputs.request_blake3), &pin(&inputs.inventory_blake3),
+        &|| signals.is_cancelled(),
+    )?.ok_or_else(||anyhow::anyhow!("optimization explanation unavailable"))
+}
+fn optimization_sidecar(
+    inputs: &crate::cli::OptimizationExplanationInputs, packet: &Packet,
+    candidate: &Candidate, signals: &SignalState,
+) -> Result<Sidecar> {
+    let pin = |value: &str| crate::domain::EvidenceDigest {
+        algorithm:"blake3-256".into(), value:value.into(),
+    };
+    explanation::optimization::validate_current(
+        &inputs.directory, &pin(&inputs.request_blake3), &pin(&inputs.inventory_blake3),
+        packet, candidate, &|| signals.is_cancelled(),
+    )
+}
+
 pub(super) fn run(command: ExplainCommand, selection: &crate::configuration::explanation::State,
     signals: &SignalState) -> Execution {
     let result = (|| -> Result<serde_json::Value> {
         match command {
+            ExplainCommand::SetupOptimizationLocal(a) => {
+                let resolution = crate::configuration::explanation::resolve_setup(
+                    &crate::record_io::read(&a.request,32_768,signals)?,
+                    selection,
+                    &crate::configuration::explanation::GenerationLimits {
+                        context_tokens:a.context_tokens, output_tokens:a.output_tokens,
+                    },
+                )?;
+                Ok(serde_json::to_value(explanation::ollama::setup::write_for_packet(
+                    &resolution.request,&a.output_directory,explanation::optimization::PACKET_SCHEMA,signals,
+                )?)?)
+            }
+            ExplainCommand::PrepareOptimization(a) => {
+                separate_optimization_output(&a.inputs.directory,&a.output)?;
+                let packet = optimization_packet(&a.inputs,signals)?;
+                ensure!(optimization_packet(&a.inputs,signals)? == packet,
+                    "retained optimization evidence changed before packet publication");
+                crate::record_io::write_new(&a.output,&packet,65_536)?;
+                Ok(serde_json::to_value(packet)?)
+            }
+            ExplainCommand::AcceptOptimization(a) => {
+                separate_optimization_output(&a.inputs.directory,&a.output)?;
+                let packet = Packet::from_json_slice(&crate::record_io::read(&a.packet,65_536,signals)?)?;
+                let candidate = Candidate::from_json_slice(&crate::record_io::read(&a.candidate,65_536,signals)?)?;
+                let sidecar = optimization_sidecar(&a.inputs,&packet,&candidate,signals)?;
+                ensure!(optimization_sidecar(&a.inputs,&packet,&candidate,signals)? == sidecar,
+                    "retained optimization evidence changed before advisory publication");
+                crate::record_io::write_new(&a.output,&sidecar,131_072)?;
+                Ok(serde_json::to_value(sidecar)?)
+            }
+            ExplainCommand::InspectOptimization(a) => {
+                let packet = Packet::from_json_slice(&crate::record_io::read(&a.packet,65_536,signals)?)?;
+                let candidate = Candidate::from_json_slice(&crate::record_io::read(&a.candidate,65_536,signals)?)?;
+                let bytes = crate::record_io::read(&a.sidecar,131_072,signals)?;
+                let raw:serde_json::Value = serde_json::from_slice(&bytes)?;
+                crate::contracts::validate(crate::contracts::Contract::ExplanationSidecarV2,&raw)?;
+                let sidecar:Sidecar = serde_json::from_slice(&bytes)?;
+                ensure!(optimization_sidecar(&a.inputs,&packet,&candidate,signals)? == sidecar,
+                    "advisory differs from current retained optimization evidence");
+                Ok(serde_json::to_value(sidecar)?)
+            }
             ExplainCommand::SetupLocal(a) => {
                 let resolution = crate::configuration::explanation::resolve_setup(
                     &crate::record_io::read(&a.request, 32_768, signals)?,

@@ -292,7 +292,7 @@ fn permitted_invocation_gate_does_not_enable_disabled_operator_configuration() {
     assert!(selected.enabled);
     let invocation = super::availability_tests::invocation(&configuration());
     let packet: Packet = serde_json::from_value(invocation.input_evidence[0].value.clone()).unwrap();
-    assert!(runtime::prepare_invocation(&catalog.extensions()[0], &prepared.profile,
+    assert!(crate::explanation::runtime::prepare_invocation(&catalog.extensions()[0], &prepared.profile,
         &packet, &|| false).unwrap().is_none());
 
     // Independently retain lock authority even when its configuration permits AI.
@@ -304,7 +304,7 @@ fn permitted_invocation_gate_does_not_enable_disabled_operator_configuration() {
     std::fs::write(&lock_only, serde_json::to_vec(&lock).unwrap()).unwrap();
     let catalog = ExtensionCatalog::load(&[output.join("manifest.json")], &[lock_only]).unwrap();
     assert!(!catalog.extensions()[0].lock().enabled);
-    let error = runtime::prepare_invocation(&catalog.extensions()[0], &prepared.profile,
+    let error = crate::explanation::runtime::prepare_invocation(&catalog.extensions()[0], &prepared.profile,
         &packet, &|| false).unwrap_err();
     assert_eq!(error.to_string(),
         "explicit trusted local process and subprocess-only grants required; no fallbacks");
@@ -315,7 +315,7 @@ fn permitted_invocation_gate_does_not_enable_disabled_operator_configuration() {
     let permitted_lock = _temporary.path().join("enabled-lock-only.json");
     std::fs::write(&permitted_lock, serde_json::to_vec(&lock).unwrap()).unwrap();
     let catalog = ExtensionCatalog::load(&[output.join("manifest.json")], &[permitted_lock]).unwrap();
-    assert!(runtime::prepare_invocation(&catalog.extensions()[0], &prepared.profile,
+    assert!(crate::explanation::runtime::prepare_invocation(&catalog.extensions()[0], &prepared.profile,
         &packet, &|| false).unwrap().is_some());
 }
 
@@ -353,7 +353,7 @@ fn setup_limit_resolution_rebinds_fresh_profiles_and_locks_without_live_override
     let packet: Packet = serde_json::from_value(packet_invocation.input_evidence[0].value.clone()).unwrap();
     let old_catalog = ExtensionCatalog::load(&[old_root.join("manifest.json")],
         &[old_root.join("lock.json")]).unwrap();
-    assert!(runtime::prepare_invocation(&old_catalog.extensions()[0], &fresh.profile,
+    assert!(crate::explanation::runtime::prepare_invocation(&old_catalog.extensions()[0], &fresh.profile,
         &packet, &|| false).is_err());
     let new_root = temporary.path().join("new-resolved-setup");
     std::fs::create_dir(&new_root).unwrap();
@@ -361,8 +361,45 @@ fn setup_limit_resolution_rebinds_fresh_profiles_and_locks_without_live_override
     setup::write(&resolved.request, &new_root, &signals).unwrap();
     let new_catalog = ExtensionCatalog::load(&[new_root.join("manifest.json")],
         &[new_root.join("lock.json")]).unwrap();
-    assert!(runtime::prepare_invocation(&new_catalog.extensions()[0], &fresh.profile,
+    assert!(crate::explanation::runtime::prepare_invocation(&new_catalog.extensions()[0], &fresh.profile,
         &packet, &|| false).unwrap().is_some());
     // The old marker remains bound to its original complete request.
     setup::inspect(&old_root, &signals).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn optimization_setup_is_fresh_versioned_and_cannot_reuse_a_v1_manifest() {
+    let (_temp,mut request,out)=setup_fixture();
+    request.enabled=true;
+    let signals=crate::signals::SignalState::default();
+    let legacy=setup::prepare(&request,&signals).unwrap();
+    let explicit_v1=setup::prepare_for_packet(&request,PACKET_SCHEMA,&signals).unwrap();
+    assert_eq!(serde_json::to_vec(&legacy.manifest).unwrap(),serde_json::to_vec(&explicit_v1.manifest).unwrap());
+    assert_eq!(serde_json::to_vec(&legacy.lock).unwrap(),serde_json::to_vec(&explicit_v1.lock).unwrap());
+    let report=setup::write_for_packet(&request,&out,crate::explanation::optimization::PACKET_SCHEMA,&signals).unwrap();
+    assert_eq!(report.schema,"optiflow.local-explanation-setup-report.v2");
+    assert!(!report.process_invocation_observed && !report.model_execution_qualified);
+    let catalog=ExtensionCatalog::load(&[out.join("manifest.json")],&[out.join("lock.json")]).unwrap();
+    let prepared=setup::prepare_for_packet(&request,crate::explanation::optimization::PACKET_SCHEMA,&signals).unwrap();
+    assert_eq!(prepared.manifest.capabilities[0].accepts,vec![crate::explanation::optimization::PACKET_SCHEMA.to_owned()]);
+    assert_ne!(prepared.lock.manifest_digest,legacy.lock.manifest_digest);
+    let packet=crate::explanation::optimization::test_packet();
+    let invocation=crate::explanation::runtime::prepare_invocation(&catalog.extensions()[0],&prepared.profile,&packet,&||false).unwrap().unwrap();
+    assert_eq!(invocation.input_artifacts[0].schema,crate::explanation::optimization::PACKET_SCHEMA);
+    let old_out=out.parent().unwrap().join("legacy-output");
+    std::fs::create_dir(&old_out).unwrap();
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(&old_out,std::fs::Permissions::from_mode(0o700)).unwrap();
+    setup::write(&request,&old_out,&signals).unwrap();
+    let old=ExtensionCatalog::load(&[old_out.join("manifest.json")],&[old_out.join("lock.json")]).unwrap();
+    assert!(crate::explanation::runtime::prepare_invocation(&old.extensions()[0],&legacy.profile,&packet,&||false).is_err());
+    assert_eq!(setup::inspect(&out,&signals).unwrap().schema,report.schema);
+}
+#[cfg(unix)]
+#[test]
+fn unknown_packet_version_does_not_create_setup_members() {
+    let (_temp,request,out)=setup_fixture();
+    assert!(setup::write_for_packet(&request,&out,"unrecognized",&crate::signals::SignalState::default()).is_err());
+    assert_eq!(std::fs::read_dir(&out).unwrap().count(),0);
 }

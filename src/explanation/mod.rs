@@ -6,6 +6,7 @@ use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 mod provider;
+pub mod optimization;
 pub use provider::{Configuration, SuppliedExplanationProvider};
 #[cfg(test)]
 mod tests;
@@ -82,10 +83,15 @@ impl Packet {
         ensure!(bytes.len() <= 65_536, "explanation packet exceeds64KiB");
         let p: Self = serde_json::from_slice(bytes)
             .context("closed normalized explanation packet required")?;
+        if p.schema == optimization::PACKET_SCHEMA {
+            let raw: serde_json::Value = serde_json::from_slice(bytes)?;
+            contracts::validate(Contract::ExplanationPacketV2, &raw)?;
+        }
         p.validate()?;
         Ok(p)
     }
     pub fn validate(&self) -> Result<()> {
+        if self.schema == optimization::PACKET_SCHEMA { return optimization::validate_packet(self); }
         ensure!(
             self.schema == PACKET_SCHEMA
                 && self.packet_fingerprint == packet_fingerprint(self)?
@@ -359,7 +365,7 @@ pub fn validate_candidate(
         ensure!(!cancel(), "explanation cancelled");
     }
     let mut out = Sidecar {
-        schema: SIDECAR_SCHEMA.into(),
+        schema: if packet.schema == optimization::PACKET_SCHEMA { optimization::SIDECAR_SCHEMA } else { SIDECAR_SCHEMA }.into(),
         sidecar_fingerprint: Digest::blake3(b""),
         packet_fingerprint: packet.packet_fingerprint.clone(),
         candidate_fingerprint: fingerprint(c)?,
@@ -376,7 +382,7 @@ pub fn validate_candidate(
         apply_authority: false,
     };
     out.sidecar_fingerprint = fingerprint(&out)?;
-    contracts::validate(Contract::ExplanationSidecar, &out)?;
+    contracts::validate(if packet.schema == optimization::PACKET_SCHEMA { Contract::ExplanationSidecarV2 } else { Contract::ExplanationSidecar }, &out)?;
     ensure!(!cancel(), "explanation cancelled");
     Ok(out)
 }

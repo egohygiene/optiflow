@@ -67,6 +67,10 @@ impl Cli {
             Command::Doctor => "doctor",
             Command::Explain(a) => match &a.command {
                 ExplainCommand::SetupLocal(_) => "explain setup-local",
+                ExplainCommand::SetupOptimizationLocal(_) => "explain setup-optimization-local",
+                ExplainCommand::PrepareOptimization(_) => "explain prepare-optimization",
+                ExplainCommand::AcceptOptimization(_) => "explain accept-optimization",
+                ExplainCommand::InspectOptimization(_) => "explain inspect-optimization",
                 ExplainCommand::SetupStatus(_) => "explain setup-status",
                 ExplainCommand::Invoke(_) => "explain invoke",
                 ExplainCommand::Prepare(_) => "explain prepare",
@@ -870,12 +874,57 @@ pub struct ExplainArgs {
 #[derive(Debug, Subcommand)]
 pub enum ExplainCommand {
     SetupLocal(ExplanationSetupArgs),
+    SetupOptimizationLocal(ExplanationSetupArgs),
+    PrepareOptimization(OptimizationExplanationPrepareArgs),
+    AcceptOptimization(OptimizationExplanationAcceptArgs),
+    InspectOptimization(OptimizationExplanationInspectArgs),
     SetupStatus(ExplanationSetupStatusArgs),
     Invoke(ExplanationInvokeArgs),
     Prepare(ExplanationPrepareArgs),
     Accept(ExplanationAcceptArgs),
     Inspect(ExplanationInspectArgs),
 }
+
+#[derive(Debug, Args)]
+pub struct OptimizationExplanationInputs {
+    /// Explicit existing private MP4 folder run; no source-folder discovery.
+    #[arg(long)]
+    pub directory: PathBuf,
+    #[arg(long)]
+    pub request_blake3: String,
+    #[arg(long)]
+    pub inventory_blake3: String,
+}
+#[derive(Debug, Args)]
+pub struct OptimizationExplanationPrepareArgs {
+    #[command(flatten)]
+    pub inputs: OptimizationExplanationInputs,
+    #[arg(long)]
+    pub output: PathBuf,
+}
+#[derive(Debug, Args)]
+pub struct OptimizationExplanationAcceptArgs {
+    #[command(flatten)]
+    pub inputs: OptimizationExplanationInputs,
+    #[arg(long)]
+    pub packet: PathBuf,
+    #[arg(long)]
+    pub candidate: PathBuf,
+    #[arg(long)]
+    pub output: PathBuf,
+}
+#[derive(Debug, Args)]
+pub struct OptimizationExplanationInspectArgs {
+    #[command(flatten)]
+    pub inputs: OptimizationExplanationInputs,
+    #[arg(long)]
+    pub packet: PathBuf,
+    #[arg(long)]
+    pub candidate: PathBuf,
+    #[arg(long)]
+    pub sidecar: PathBuf,
+}
+
 #[derive(Debug, Args)]
 pub struct ExplanationInputs {
     #[arg(long)]

@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/egohygiene/optiflow/schemas/explanation-packet-v2.schema.json",
+  "$comment": "Authored/unvalidated. Exact recorded facts and citation membership are distinct from semantic grounding, source freshness, physical savings and mutation authority.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "packet_fingerprint",
+    "sources",
+    "facts",
+    "omissions",
+    "source_freshness",
+    "physical_space_reclaimed",
+    "mutation_authority"
+  ],
+  "properties": {
+    "schema": {
+      "const": "optiflow.explanation-packet.v2"
+    },
+    "packet_fingerprint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "value"
+      ],
+      "properties": {
+        "algorithm": {
+          "const": "blake3-256"
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "record_id",
+          "schema_version",
+          "digest",
+          "byte_count"
+        ],
+        "properties": {
+          "record_id": {
+            "const": "mp4_folder_comparison"
+          },
+          "schema_version": {
+            "const": "optiflow.mp4-folder-comparison.v1"
+          },
+          "digest": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "algorithm",
+              "value"
+            ],
+            "properties": {
+              "algorithm": {
+                "const": "blake3-256"
+              },
+              "value": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          },
+          "byte_count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16777216
+          }
+        }
+      }
+    },
+    "facts": {
+      "type": "array",
+      "minItems": 20,
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fact_id",
+          "record_id",
+          "recorded_value"
+        ],
+        "properties": {
+          "fact_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9._-]+$",
+            "enum": [
+              "mp4_recorded_discovered_entries",
+              "mp4_recorded_files_seen",
+              "mp4_recorded_inspected_files",
+              "mp4_recorded_eligible_files",
+              "mp4_recorded_optimized_files",
+              "mp4_recorded_unchanged_files",
+              "mp4_recorded_unsupported_entries",
+              "mp4_recorded_skipped_entries",
+              "mp4_recorded_failed_files",
+              "mp4_recorded_results",
+              "mp4_recorded_pending_entries",
+              "mp4_recorded_uncertain_attempts",
+              "mp4_accepted_source_bytes",
+              "mp4_accepted_candidate_bytes",
+              "mp4_recorded_encoded_bytes_saved",
+              "mp4_lossy_quality_review_required",
+              "mp4_native_qualified",
+              "mp4_current_originals_reobserved",
+              "mp4_physical_reclamation_established",
+              "mp4_replacement_authority"
+            ]
+          },
+          "record_id": {
+            "const": "mp4_folder_comparison"
+          },
+          "recorded_value": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "omissions": {
+      "const": [
+        "original_collection_and_external_origin_not_reobserved",
+        "raw_paths_names_and_content_omitted",
+        "current_native_decode_and_human_quality_not_established",
+        "physical_reclamation_unknown",
+        "no_provider_or_model_execution",
+        "no_plan_approval_or_mutation"
+      ]
+    },
+    "source_freshness": {
+      "const": "reconciled_retained_candidate_subset_only; originals_and_current_native_decode_not_reobserved"
+    },
+    "physical_space_reclaimed": {
+      "const": false
+    },
+    "mutation_authority": {
+      "const": false
+    }
+  }
+}

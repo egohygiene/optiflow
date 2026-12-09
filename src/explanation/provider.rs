@@ -54,7 +54,7 @@ impl ReportProvider for SuppliedExplanationProvider {
                 || inv
                     .input_artifacts
                     .iter()
-                    .any(|a| a.schema != PACKET_SCHEMA))
+                    .any(|a| a.schema != PACKET_SCHEMA && a.schema != optimization::PACKET_SCHEMA))
             || !inv.authorization.granted_effects.is_empty()
             || !inv.checkpoint_references.is_empty()
         {
@@ -126,8 +126,10 @@ impl ReportProvider for SuppliedExplanationProvider {
             )));
         }
         let evidence = &inv.input_evidence[0];
-        if evidence.schema != PACKET_SCHEMA
+        if (evidence.schema != PACKET_SCHEMA && evidence.schema != optimization::PACKET_SCHEMA)
             || evidence.fingerprint != fingerprint(&evidence.value).map_err(failure)?
+            || inv.input_artifacts[0].schema != evidence.schema
+            || cap.accepts != vec![evidence.schema.clone()]
             || inv.input_artifacts[0].artifact_id != evidence.evidence_id
             || inv.input_artifacts[0].content_digest != evidence.fingerprint
         {
@@ -135,15 +137,18 @@ impl ReportProvider for SuppliedExplanationProvider {
         }
         let packet: Packet = serde_json::from_value(evidence.value.clone())
             .map_err(|_| failure(anyhow::anyhow!("closed packet")))?;
+        if packet.schema != evidence.schema { return Err(failure(anyhow::anyhow!("packet schema differs"))); }
         let sidecar =
             validate_candidate(&packet, candidate, &|| context.is_cancelled()).map_err(failure)?;
+        let sidecar_schema = sidecar.schema.clone();
+        if cap.produces != vec![sidecar_schema.clone()] { return Err(failure(anyhow::anyhow!("sidecar capability differs"))); }
         let value = serde_json::to_value(sidecar)
             .map_err(|_| failure(anyhow::anyhow!("sidecar encoding")))?;
         out.outcome = ExtensionOutcome::Produced;
         out.consumed_artifacts = vec![inv.input_artifacts[0].artifact_id.clone()];
         out.reports.push(ReportContribution {
             report_id: "evidence-explanation".into(),
-            schema: SIDECAR_SCHEMA.into(),
+            schema: sidecar_schema,
             fingerprint: fingerprint(&value).map_err(failure)?,
             value,
         });

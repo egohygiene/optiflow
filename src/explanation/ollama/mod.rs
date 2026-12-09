@@ -200,14 +200,15 @@ pub fn execute(bytes: &[u8], cancel: &impl Fn() -> bool) -> Result<ExtensionResu
     let e = &inv.input_evidence[0];
     let a = &inv.input_artifacts[0];
     ensure!(
-        e.schema == PACKET_SCHEMA
-            && a.schema == PACKET_SCHEMA
+        (e.schema == PACKET_SCHEMA || e.schema == super::optimization::PACKET_SCHEMA)
+            && a.schema == e.schema
             && a.artifact_id == e.evidence_id
             && e.fingerprint == fingerprint(&e.value)?
             && a.content_digest == e.fingerprint,
         "local packet references differ"
     );
     let packet = Packet::from_json_slice(&serde_json::to_vec(&e.value)?)?;
+    ensure!(packet.schema == e.schema, "local packet declared schema differs");
     let packet_text = serde_json::to_string(&packet)?;
     let input_upper = packet_text
         .len()

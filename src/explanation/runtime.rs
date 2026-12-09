@@ -146,7 +146,7 @@ pub fn prepare_invocation(
     ensure!(
         capability.kind == CapabilityKind::ReportProvider
             && capability.configuration_schema == configuration_schema
-            && capability.accepts == [PACKET_SCHEMA]
+            && capability.accepts == vec![packet.schema.clone()]
             && capability.produces == [CANDIDATE_SCHEMA]
             && capability.effects == effects
             && !capability.content_changes
@@ -176,7 +176,7 @@ pub fn prepare_invocation(
         ensure!(
             name == "ollama-sdk-v1"
                 && arguments == &vec![super::ollama::MARKER.to_string()]
-                && capability.capability_version == "1.0.0",
+                && capability.capability_version == if packet.schema == super::optimization::PACKET_SCHEMA { "2.0.0" } else { "1.0.0" },
             "fixed local provider mode/arguments/version required"
         );
     }
@@ -194,12 +194,12 @@ pub fn prepare_invocation(
         capability_kind: CapabilityKind::ReportProvider,
         input_artifacts: vec![ImmutableArtifactReference {
             artifact_id: "normalized-records".into(),
-            schema: PACKET_SCHEMA.into(),
+            schema: packet.schema.clone(),
             content_digest: input_fingerprint.clone(),
         }],
         input_evidence: vec![EvidenceContribution {
             evidence_id: "normalized-records".into(),
-            schema: PACKET_SCHEMA.into(),
+            schema: packet.schema.clone(),
             fingerprint: input_fingerprint,
             value,
         }],
