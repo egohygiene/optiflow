@@ -39,3 +39,20 @@ version pin. Generation settings changes cannot retain old candidate/profile
 identity. Reported usage beyond those requested limits refuses, without claiming
 independently measured token enforcement, model weight proof or offline isolation.
 This source-review extension remains proposed and unqualified.
+
+December 8, 2026 proposed setup-only resolution detail: optional numeric
+context/output leaves use the existing configuration owner and a distinct inert
+setup-selection input. Configured values precede explicit document values and
+setup CLI overrides. Missing required values refuse; no generation defaults are
+invented. The complete v1 request and setup/report/member formats retain their
+meanings. The existing writer generates fresh profile/configuration and SDK-lock
+bindings from the materialized request; invocation never live-overrides locked
+values. Numeric source explanations omit paths and do not enter deterministic
+policy or AI identity. This extends the same proposed authority/identity boundary,
+not a new provider or configuration framework. The record's existing Proposed
+status and human disposition remain unchanged; this source amendment is not
+ratification or a governance/index migration. See
+[the bounded source ledger](../work/133/SETUP-LIMITS-20261208.md).
+
+Implementation review: [draft #247](https://github.com/egohygiene/optiflow/pull/247).
+No human disposition or executed qualification is inferred from this link.

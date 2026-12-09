@@ -121,7 +121,7 @@ The command itself never starts a service, installs/downloads, queries a model
 or performs inference.
 
 `explain setup-local --request ABS --output-directory ABS` creates profile,
-configuration, manifest, executable-bound operator lock and original private
+configuration, manifest, executable-bound operator lock and complete private
 request in an existing empty private directory. A last `setup.json` marker pins
 every byte. Failed publication remains incomplete and is never auto-cleaned.
 `explain setup-status --directory ABS` rechecks those files and selected current
@@ -193,3 +193,31 @@ their existing local-path behavior.
 This one setting does not enter deterministic scan/recovery policy identity or
 replace versioned model/template settings. See [the scoped gate ledger](work/133/INVOCATION-GATE-2026-12-07.md).
 Seven controls are authored; all current executable checks are **NOT RUN**.
+
+## Setup-only limit selection (December 8 source checkpoint)
+
+A separate `optiflow.local-explanation-setup-selection.v1` accepts optional
+deployment context/output leaves while every other setup choice stays required.
+The [configuration resolver](configuration.md#setup-only-generation-limits)
+provides explicitly configured numbers, the supplied document wins for leaves
+it includes, and `setup-local --context-tokens` / `--output-tokens`
+win last. The complete legacy request retains explicit-value precedence;
+absent limits have no compiled fallback.
+
+The public pure `configuration::explanation::resolve_setup` returns the
+complete existing setup request and two numeric, path-free setting explanations.
+It observes no executable, service, directory or model. The unchanged setup
+owner publishes only the resolved complete request and its existing
+profile/configuration/manifest/operator-lock members. No original selection
+or provenance member is silently added; source provenance is explanatory and
+does not enter profile identity.
+
+Changed limits change the existing runtime revision and profile/configuration/
+lock bindings. Invocation never reapplies current configuration to a saved lock.
+Setup-status rechecks its saved complete request and selected executable. The
+existing invocation veto changes neither setup enabled state nor SDK grants.
+
+Thirteen controls are authored, **NOT RUN**. No model, process, service,
+compiler, test, schema engine, native check or CI was invoked. Model/template
+overlays, telemetry, actual usefulness, hardware/offline and release
+qualification remain open. See [the scoped ledger](work/133/SETUP-LIMITS-20261208.md).

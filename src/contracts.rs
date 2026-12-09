@@ -10,6 +10,7 @@ pub enum Contract {
     SvgCandidateEvidence,
     SvgCandidateArtifactSet,
     ExplanationLocalSetupRequest,
+    ExplanationLocalSetupSelection,
     ExplanationLocalSetupReport,
     ExplanationOllamaConfig,
     ExplanationLocalNotes,
@@ -129,6 +130,9 @@ pub fn schema(contract: Contract) -> Result<Value> {
         Contract::SvgCandidateArtifactSet => include_str!("../schemas/svg-candidate-artifact-set-v1.schema.json"),
         Contract::ExplanationLocalSetupRequest => {
             include_str!("../schemas/local-explanation-setup-request-v1.schema.json")
+        }
+        Contract::ExplanationLocalSetupSelection => {
+            include_str!("../schemas/local-explanation-setup-selection-v1.schema.json")
         }
         Contract::ExplanationLocalSetupReport => {
             include_str!("../schemas/local-explanation-setup-report-v1.schema.json")

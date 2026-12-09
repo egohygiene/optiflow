@@ -956,10 +956,17 @@ pub struct VideoPlanArgs {
 
 #[derive(Debug, Args)]
 pub struct ExplanationSetupArgs {
+    /// Complete setup request or opt-in selection with optional generation limits.
     #[arg(long)]
     pub request: PathBuf,
     #[arg(long)]
     pub output_directory: PathBuf,
+    /// Override the resolved setup context limit; does not affect later invocation.
+    #[arg(long, value_parser = clap::value_parser!(u64).range(512..=32_768))]
+    pub context_tokens: Option<u64>,
+    /// Override the resolved setup output limit; it must remain below context.
+    #[arg(long, value_parser = clap::value_parser!(u64).range(1..=2048))]
+    pub output_tokens: Option<u64>,
 }
 #[derive(Debug, Args)]
 pub struct ExplanationSetupStatusArgs {

@@ -162,6 +162,16 @@
       "properties": {
         "enabled": {
           "type": "boolean"
+        },
+        "context_tokens": {
+          "type": "integer",
+          "minimum": 512,
+          "maximum": 32768
+        },
+        "output_tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2048
         }
       }
     }

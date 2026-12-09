@@ -94,9 +94,14 @@ pub(super) fn run(command: ExplainCommand, selection: &crate::configuration::exp
     let result = (|| -> Result<serde_json::Value> {
         match command {
             ExplainCommand::SetupLocal(a) => {
-                let request = explanation::ollama::setup::Request::from_json_slice(
+                let resolution = crate::configuration::explanation::resolve_setup(
                     &crate::record_io::read(&a.request, 32_768, signals)?,
+                    selection,
+                    &crate::configuration::explanation::GenerationLimits {
+                        context_tokens: a.context_tokens, output_tokens: a.output_tokens,
+                    },
                 )?;
+                let request = resolution.request;
                 Ok(serde_json::to_value(explanation::ollama::setup::write(
                     &request,
                     &a.output_directory,

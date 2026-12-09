@@ -82,6 +82,8 @@ struct CapturedEnvironment {
     probe_media: Option<OsString>,
     xdg_state_home: Option<OsString>,
     explanation_enabled: Option<OsString>,
+    explanation_context_tokens: Option<OsString>,
+    explanation_output_tokens: Option<OsString>,
 }
 
 pub fn resolve(cli: &Cli) -> Result<ConfigurationResolution, Box<Diagnostic>> {
@@ -250,6 +252,9 @@ impl ConfigurationResolution {
     pub fn explain(&self, requested: &str) -> Result<SettingExplanation, Box<Diagnostic>> {
         if requested == super::explanation::SETTING {
             return Ok(self.explanation.explain());
+        }
+        if let Some(explanation) = self.explanation.setup_limits.explain(requested) {
+            return Ok(explanation);
         }
         let canonical = canonical_setting(requested).ok_or_else(|| {
             let mut diagnostic = diagnostic(
@@ -440,6 +445,11 @@ fn apply_document(
     if let Some(enabled) = document.explanation.as_ref().and_then(|settings| settings.enabled) {
         working.explanation.apply(enabled, source);
     }
+    if let Some(settings) = &document.explanation {
+        working.explanation.setup_limits.apply(&settings.generation_limits(), source, "configuration")
+            .map_err(|_| setting_diagnostic(DiagnosticCode::ConfigurationValueInvalid,
+                "explanation", "explanation setup token limit is outside its supported bound"))?;
+    }
     if let Some(settings) = &document.mp4_delivery {
         working
             .mp4_delivery
@@ -527,6 +537,25 @@ fn apply_environment(
     if let Some(value) = &environment.explanation_enabled {
         working.explanation.apply(parse_boolean_environment(super::explanation::ENVIRONMENT, value)?,
             PolicySourceKind::Environment);
+    }
+    for (name, captured, context) in [
+        (super::explanation::CONTEXT_ENVIRONMENT, &environment.explanation_context_tokens, true),
+        (super::explanation::OUTPUT_ENVIRONMENT, &environment.explanation_output_tokens, false),
+    ] {
+        if let Some(value) = captured {
+            let raw = parse_unicode_environment(name, value)?;
+            let parsed = if !raw.is_empty() && raw.bytes().all(|byte| byte.is_ascii_digit()) {
+                raw.parse::<u64>().ok()
+            } else { None };
+            let valid = parsed.filter(|n| if context { (512..=32_768).contains(n) } else { (1..=2048).contains(n) });
+            let value = valid.ok_or_else(|| environment_diagnostic(name,
+                "expected a bounded unsigned decimal setup token limit"))?;
+            let limits = super::explanation::GenerationLimits {
+                context_tokens: context.then_some(value), output_tokens: (!context).then_some(value),
+            };
+            working.explanation.setup_limits.apply(&limits, PolicySourceKind::Environment, name)
+                .map_err(|_| environment_diagnostic(name, "invalid setup token limit"))?;
+        }
     }
     if let Some(value) = &environment.output_format {
         let format = parse_unicode_environment("OPTIFLOW_OUTPUT_FORMAT", value)?;
@@ -754,14 +783,21 @@ fn validate_explanation_table(document: &toml::Value) -> Result<(), Box<Diagnost
     let Some(value) = document.get("explanation") else { return Ok(()); };
     let table = value.as_table().ok_or_else(|| setting_diagnostic(
         DiagnosticCode::ConfigurationValueInvalid, "explanation",
-        "explanation must be a table containing only optional boolean enabled"))?;
-    if table.keys().any(|key| key != "enabled") {
+        "explanation must be a table of supported optional settings"))?;
+    if table.keys().any(|key| !matches!(key.as_str(), "enabled" | "context_tokens" | "output_tokens")) {
         return Err(setting_diagnostic(DiagnosticCode::ConfigurationUnknownKey, "explanation",
-            "unknown explanation setting; only enabled is supported"));
+            "unknown explanation setting; only enabled and setup token limits are supported"));
     }
     if table.get("enabled").is_some_and(|value| value.as_bool().is_none()) {
         return Err(setting_diagnostic(DiagnosticCode::ConfigurationValueInvalid,
             super::explanation::SETTING, "explanation.enabled must be a boolean"));
+    }
+    for (key, minimum, maximum) in [("context_tokens", 512, 32_768), ("output_tokens", 1, 2048)] {
+        if table.get(key).is_some_and(|value| value.as_integer()
+            .is_none_or(|number| !(minimum..=maximum).contains(&number))) {
+            return Err(setting_diagnostic(DiagnosticCode::ConfigurationValueInvalid,
+                &format!("explanation.{key}"), "explanation setup token limit requires a bounded integer"));
+        }
     }
     Ok(())
 }
@@ -925,6 +961,8 @@ fn capture_environment() -> CapturedEnvironment {
         probe_media: std::env::var_os("OPTIFLOW_PROBE_MEDIA"),
         xdg_state_home: std::env::var_os("XDG_STATE_HOME"),
         explanation_enabled: std::env::var_os(super::explanation::ENVIRONMENT),
+        explanation_context_tokens: std::env::var_os(super::explanation::CONTEXT_ENVIRONMENT),
+        explanation_output_tokens: std::env::var_os(super::explanation::OUTPUT_ENVIRONMENT),
     }
 }
 
