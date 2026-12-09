@@ -16,3 +16,9 @@ schema/native/model/usefulness/host checks remain NOT RUN. Static Git/source/
 reference readback is limited evidence. Existing v1 schemas remain unchanged,
 and proposed ADR-0003 is extended without ratification. Broader PNG/SVG/FFV1
 evidence and #133/Flow#88 acceptance remain open.
+
+## Draft handoff — 2026-12-09
+
+Draft: https://github.com/egohygiene/optiflow/pull/255. It is independent of
+Flow162→163 and Renderflow538→539 and remains unmerged. Seven unrelated
+Dependabot PRs248–254 are untouched. Ten authored controls remain NOT RUN.
