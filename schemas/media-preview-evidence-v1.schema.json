@@ -1,0 +1,1907 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://egohygiene.io/schemas/optiflow/media-preview-evidence/v1.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "plan",
+    "candidate_digest",
+    "candidate_bytes",
+    "candidate",
+    "source_probe",
+    "candidate_probe",
+    "candidate_video_framehash",
+    "candidate_audio_framehash",
+    "candidate_video",
+    "candidate_audio",
+    "decoded_audio_tail_samples",
+    "invocations",
+    "full_native_decode_observed",
+    "visual_reference_comparison",
+    "audio_content_equivalence",
+    "native_qualified",
+    "quality_review",
+    "source_unchanged_at_precommit",
+    "source_mutation",
+    "replacement_authority",
+    "upload_authority"
+  ],
+  "properties": {
+    "schema": {
+      "const": "optiflow.media-preview-evidence.v1"
+    },
+    "plan": {
+      "$ref": "#/$defs/plan"
+    },
+    "candidate_digest": {
+      "$ref": "#/$defs/digest"
+    },
+    "candidate_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "candidate": {
+      "$ref": "#/$defs/summary"
+    },
+    "source_probe": {
+      "type": "string",
+      "maxLength": 2097152
+    },
+    "candidate_probe": {
+      "type": "string",
+      "maxLength": 2097152
+    },
+    "candidate_video_framehash": {
+      "type": "string",
+      "maxLength": 12582912
+    },
+    "candidate_audio_framehash": {
+      "type": "string",
+      "maxLength": 12582912
+    },
+    "candidate_video": {
+      "$ref": "#/$defs/trace"
+    },
+    "candidate_audio": {
+      "$ref": "#/$defs/trace"
+    },
+    "decoded_audio_tail_samples": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2048
+    },
+    "invocations": {
+      "type": "array",
+      "minItems": 7,
+      "maxItems": 7,
+      "items": {
+        "$ref": "#/$defs/invocation"
+      }
+    },
+    "full_native_decode_observed": {
+      "const": true
+    },
+    "visual_reference_comparison": {
+      "const": false
+    },
+    "audio_content_equivalence": {
+      "const": false
+    },
+    "native_qualified": {
+      "const": false
+    },
+    "quality_review": {
+      "const": "required; preview_video_and_AAC_are_explicitly_lossy"
+    },
+    "source_unchanged_at_precommit": {
+      "const": true
+    },
+    "source_mutation": {
+      "const": false
+    },
+    "replacement_authority": {
+      "const": false
+    },
+    "upload_authority": {
+      "const": false
+    }
+  },
+  "$defs": {
+    "base_digest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "value"
+      ],
+      "properties": {
+        "algorithm": {
+          "const": "blake3-256"
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "backend_digest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "value"
+      ],
+      "properties": {
+        "algorithm": {
+          "const": "blake3-256"
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "backend_profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "backend",
+        "container",
+        "pixel_format",
+        "width",
+        "height",
+        "width_alignment",
+        "height_alignment"
+      ],
+      "properties": {
+        "backend": {
+          "enum": [
+            "software",
+            "media_codec",
+            "video_toolbox",
+            "nvenc",
+            "qsv",
+            "vaapi"
+          ]
+        },
+        "container": {
+          "enum": [
+            "direct_mp4",
+            "staged_mpeg_ts_to_mp4"
+          ]
+        },
+        "pixel_format": {
+          "enum": [
+            "yuv420p",
+            "nv12"
+          ]
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 8192
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 8192
+        },
+        "width_alignment": {
+          "enum": [
+            2,
+            4,
+            8,
+            16,
+            32,
+            64,
+            128,
+            256
+          ]
+        },
+        "height_alignment": {
+          "enum": [
+            2,
+            4,
+            8,
+            16,
+            32,
+            64,
+            128,
+            256
+          ]
+        }
+      }
+    },
+    "backend_provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "content_digest",
+        "build_digest",
+        "version",
+        "host_os",
+        "host_architecture"
+      ],
+      "properties": {
+        "content_digest": {
+          "$ref": "#/$defs/backend_digest"
+        },
+        "build_digest": {
+          "$ref": "#/$defs/backend_digest"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._+-]{1,128}$"
+        },
+        "host_os": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._+-]{1,128}$"
+        },
+        "host_architecture": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._+-]{1,128}$"
+        }
+      }
+    },
+    "backend_evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stage",
+        "subject_digest",
+        "record_digest"
+      ],
+      "properties": {
+        "stage": {
+          "enum": [
+            "compiled_listed",
+            "initialized",
+            "sample_operational",
+            "independently_decoded",
+            "perceptually_reviewed",
+            "container_compatible"
+          ]
+        },
+        "subject_digest": {
+          "$ref": "#/$defs/backend_digest"
+        },
+        "record_digest": {
+          "$ref": "#/$defs/backend_digest"
+        }
+      }
+    },
+    "backend_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "provider",
+        "requested",
+        "software_fallback",
+        "evidence"
+      ],
+      "properties": {
+        "schema": {
+          "const": "optiflow.media-backend-request.v1"
+        },
+        "provider": {
+          "$ref": "#/$defs/backend_provider"
+        },
+        "requested": {
+          "$ref": "#/$defs/backend_profile"
+        },
+        "software_fallback": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/backend_profile"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "$ref": "#/$defs/backend_evidence"
+          }
+        }
+      }
+    },
+    "geometry_ratio": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "numerator",
+        "denominator"
+      ],
+      "properties": {
+        "numerator": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "denominator": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "geometry_inputRatio": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "numerator",
+        "denominator"
+      ],
+      "properties": {
+        "numerator": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536
+        },
+        "denominator": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536
+        }
+      }
+    },
+    "geometry_size": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height"
+      ],
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 8192,
+          "multipleOf": 2
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 8192,
+          "multipleOf": 2
+        }
+      }
+    },
+    "geometry_rectangle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8192,
+          "multipleOf": 2
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8192,
+          "multipleOf": 2
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 8192,
+          "multipleOf": 2
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 8192,
+          "multipleOf": 2
+        }
+      }
+    },
+    "geometry_source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height",
+        "sample_aspect_ratio",
+        "rotation_degrees"
+      ],
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 8192,
+          "multipleOf": 2
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 8192,
+          "multipleOf": 2
+        },
+        "sample_aspect_ratio": {
+          "$ref": "#/$defs/geometry_inputRatio"
+        },
+        "rotation_degrees": {
+          "const": 0
+        }
+      }
+    },
+    "geometry_background": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "red",
+        "green",
+        "blue"
+      ],
+      "properties": {
+        "red": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "green": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "blue": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        }
+      }
+    },
+    "geometry_alignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height"
+      ],
+      "properties": {
+        "width": {
+          "enum": [
+            2,
+            4,
+            8,
+            16,
+            32,
+            64,
+            128,
+            256
+          ]
+        },
+        "height": {
+          "enum": [
+            2,
+            4,
+            8,
+            16,
+            32,
+            64,
+            128,
+            256
+          ]
+        }
+      }
+    },
+    "geometry_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "source",
+        "operation",
+        "alignment",
+        "allow_upscale",
+        "allow_aspect_distortion",
+        "scaler"
+      ],
+      "properties": {
+        "schema": {
+          "const": "optiflow.media-geometry-request.v1"
+        },
+        "source": {
+          "$ref": "#/$defs/geometry_source"
+        },
+        "operation": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "rectangle",
+                "output"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "crop"
+                },
+                "rectangle": {
+                  "$ref": "#/$defs/geometry_rectangle"
+                },
+                "output": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/geometry_size"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "aspect",
+                "anchor",
+                "offset_x",
+                "offset_y",
+                "rounding"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "aspect_crop"
+                },
+                "aspect": {
+                  "$ref": "#/$defs/geometry_inputRatio"
+                },
+                "anchor": {
+                  "enum": [
+                    "top_left",
+                    "top_center",
+                    "top_right",
+                    "center_left",
+                    "center",
+                    "center_right",
+                    "bottom_left",
+                    "bottom_center",
+                    "bottom_right"
+                  ]
+                },
+                "offset_x": {
+                  "type": "integer",
+                  "minimum": -8192,
+                  "maximum": 8192,
+                  "multipleOf": 2
+                },
+                "offset_y": {
+                  "type": "integer",
+                  "minimum": -8192,
+                  "maximum": 8192,
+                  "multipleOf": 2
+                },
+                "rounding": {
+                  "enum": [
+                    "exact_aspect",
+                    "aligned_edges"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "canvas",
+                "anchor",
+                "offset_x",
+                "offset_y",
+                "rounding"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "cover"
+                },
+                "canvas": {
+                  "$ref": "#/$defs/geometry_size"
+                },
+                "anchor": {
+                  "enum": [
+                    "top_left",
+                    "top_center",
+                    "top_right",
+                    "center_left",
+                    "center",
+                    "center_right",
+                    "bottom_left",
+                    "bottom_center",
+                    "bottom_right"
+                  ]
+                },
+                "offset_x": {
+                  "type": "integer",
+                  "minimum": -8192,
+                  "maximum": 8192,
+                  "multipleOf": 2
+                },
+                "offset_y": {
+                  "type": "integer",
+                  "minimum": -8192,
+                  "maximum": 8192,
+                  "multipleOf": 2
+                },
+                "rounding": {
+                  "enum": [
+                    "exact_aspect",
+                    "aligned_edges"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "canvas",
+                "anchor",
+                "offset_x",
+                "offset_y",
+                "background"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "contain"
+                },
+                "canvas": {
+                  "$ref": "#/$defs/geometry_size"
+                },
+                "anchor": {
+                  "enum": [
+                    "top_left",
+                    "top_center",
+                    "top_right",
+                    "center_left",
+                    "center",
+                    "center_right",
+                    "bottom_left",
+                    "bottom_center",
+                    "bottom_right"
+                  ]
+                },
+                "offset_x": {
+                  "type": "integer",
+                  "minimum": -8192,
+                  "maximum": 8192,
+                  "multipleOf": 2
+                },
+                "offset_y": {
+                  "type": "integer",
+                  "minimum": -8192,
+                  "maximum": 8192,
+                  "multipleOf": 2
+                },
+                "background": {
+                  "$ref": "#/$defs/geometry_background"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "canvas"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "stretch"
+                },
+                "canvas": {
+                  "$ref": "#/$defs/geometry_size"
+                }
+              }
+            }
+          ]
+        },
+        "alignment": {
+          "$ref": "#/$defs/geometry_alignment"
+        },
+        "allow_upscale": {
+          "type": "boolean"
+        },
+        "allow_aspect_distortion": {
+          "type": "boolean"
+        },
+        "scaler": {
+          "const": "lanczos"
+        }
+      }
+    },
+    "geometry_digest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "value"
+      ],
+      "properties": {
+        "algorithm": {
+          "const": "blake3-256"
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "backendPlan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "plan_digest",
+        "payload"
+      ],
+      "properties": {
+        "schema": {
+          "const": "optiflow.media-backend-plan.v1"
+        },
+        "plan_digest": {
+          "$ref": "#/$defs/backend_digest"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "request",
+            "subject_digest",
+            "effective_profile",
+            "effective_encoder",
+            "selection",
+            "reason",
+            "evidence_origin",
+            "automatic_retry",
+            "post_invocation_fallback",
+            "provider_invoked",
+            "native_qualified",
+            "execution_authority"
+          ],
+          "properties": {
+            "request": {
+              "$ref": "#/$defs/backend_request"
+            },
+            "subject_digest": {
+              "$ref": "#/$defs/backend_digest"
+            },
+            "effective_profile": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/backend_profile"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "effective_encoder": {
+              "enum": [
+                "libx264",
+                null
+              ]
+            },
+            "selection": {
+              "enum": [
+                "prepared",
+                "prepared_with_explicit_fallback",
+                "unavailable"
+              ]
+            },
+            "reason": {
+              "enum": [
+                "explicit_software_candidate_path",
+                "hardware_runner_unqualified; explicit_prelaunch_software_only",
+                "hardware_runner_unqualified; no_implicit_fallback"
+              ]
+            },
+            "evidence_origin": {
+              "const": "caller_supplied_unverified_references; stages_do_not_imply_each_other"
+            },
+            "automatic_retry": {
+              "const": false
+            },
+            "post_invocation_fallback": {
+              "const": false
+            },
+            "provider_invoked": {
+              "const": false
+            },
+            "native_qualified": {
+              "const": false
+            },
+            "execution_authority": {
+              "const": false
+            }
+          }
+        }
+      }
+    },
+    "geometryPlan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "plan_digest",
+        "payload"
+      ],
+      "properties": {
+        "schema": {
+          "const": "optiflow.media-geometry-plan.v1"
+        },
+        "plan_digest": {
+          "$ref": "#/$defs/geometry_digest"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "request",
+            "source_display_aspect",
+            "crop",
+            "scaled",
+            "canvas",
+            "padding",
+            "anchor_alignment_shift",
+            "requested_aspect_adjustment",
+            "scaling_aspect_adjustment",
+            "ffmpeg_filter",
+            "upscaling",
+            "declaration_origin",
+            "provider_invoked",
+            "native_qualified",
+            "source_mutation"
+          ],
+          "properties": {
+            "request": {
+              "$ref": "#/$defs/geometry_request"
+            },
+            "source_display_aspect": {
+              "$ref": "#/$defs/geometry_ratio"
+            },
+            "crop": {
+              "$ref": "#/$defs/geometry_rectangle"
+            },
+            "scaled": {
+              "$ref": "#/$defs/geometry_size"
+            },
+            "canvas": {
+              "$ref": "#/$defs/geometry_size"
+            },
+            "padding": {
+              "type": "array",
+              "minItems": 4,
+              "maxItems": 4,
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 8192
+              }
+            },
+            "anchor_alignment_shift": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "enum": [
+                  -1,
+                  0
+                ]
+              }
+            },
+            "requested_aspect_adjustment": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/geometry_ratio"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "scaling_aspect_adjustment": {
+              "$ref": "#/$defs/geometry_ratio"
+            },
+            "ffmpeg_filter": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "upscaling": {
+              "type": "boolean"
+            },
+            "declaration_origin": {
+              "const": "caller_declared_geometry; native_preview_must_rebind_actual_source"
+            },
+            "provider_invoked": {
+              "const": false
+            },
+            "native_qualified": {
+              "const": false
+            },
+            "source_mutation": {
+              "const": false
+            }
+          }
+        }
+      }
+    },
+    "digest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "value"
+      ],
+      "properties": {
+        "algorithm": {
+          "const": "blake3-256"
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "configuration",
+        "backend",
+        "geometry",
+        "window",
+        "audio"
+      ],
+      "properties": {
+        "schema": {
+          "const": "optiflow.media-preview-request.v1"
+        },
+        "configuration": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source",
+            "ffmpeg",
+            "ffprobe",
+            "sandbox",
+            "private_workdir",
+            "artifact_root",
+            "control",
+            "limits"
+          ],
+          "properties": {
+            "source": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "ffmpeg": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "digest"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4096
+                },
+                "digest": {
+                  "$ref": "#/$defs/base_digest"
+                }
+              }
+            },
+            "ffprobe": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "digest"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4096
+                },
+                "digest": {
+                  "$ref": "#/$defs/base_digest"
+                }
+              }
+            },
+            "sandbox": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "schema",
+                "systemd_run",
+                "systemctl",
+                "helper",
+                "user_bus",
+                "provider_subtree_memory_bytes",
+                "provider_scratch_bytes",
+                "minimum_free_bytes"
+              ],
+              "properties": {
+                "schema": {
+                  "const": "optiflow.linux-mp4-delivery-sandbox.v1"
+                },
+                "systemd_run": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "path",
+                    "digest"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 4096
+                    },
+                    "digest": {
+                      "$ref": "#/$defs/base_digest"
+                    }
+                  }
+                },
+                "systemctl": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "path",
+                    "digest"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 4096
+                    },
+                    "digest": {
+                      "$ref": "#/$defs/base_digest"
+                    }
+                  }
+                },
+                "helper": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "path",
+                    "digest"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 4096
+                    },
+                    "digest": {
+                      "$ref": "#/$defs/base_digest"
+                    }
+                  }
+                },
+                "user_bus": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4096
+                },
+                "provider_subtree_memory_bytes": {
+                  "type": "integer",
+                  "minimum": 134217728,
+                  "maximum": 2147483648
+                },
+                "provider_scratch_bytes": {
+                  "type": "integer",
+                  "minimum": 16777216,
+                  "maximum": 2147483648,
+                  "multipleOf": 4096
+                },
+                "minimum_free_bytes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1099511627776
+                }
+              }
+            },
+            "private_workdir": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "artifact_root": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "control": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "kind",
+                    "crf",
+                    "preset"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "const": "quality"
+                    },
+                    "crf": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 51
+                    },
+                    "preset": {
+                      "enum": [
+                        "fast",
+                        "medium",
+                        "slow",
+                        "very_slow"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "kind",
+                    "maximum_bytes",
+                    "mux_reserve_bytes",
+                    "preset"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "const": "target_size"
+                    },
+                    "maximum_bytes": {
+                      "type": "integer",
+                      "minimum": 1048576,
+                      "maximum": 268435456
+                    },
+                    "mux_reserve_bytes": {
+                      "type": "integer",
+                      "minimum": 1048576,
+                      "maximum": 268435455
+                    },
+                    "preset": {
+                      "enum": [
+                        "fast",
+                        "medium",
+                        "slow",
+                        "very_slow"
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            "limits": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "input_bytes",
+                "candidate_bytes",
+                "elapsed_ms",
+                "memory_admission_bytes",
+                "working_bytes",
+                "minimum_free_bytes"
+              ],
+              "properties": {
+                "input_bytes": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 536870912
+                },
+                "candidate_bytes": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 268435456
+                },
+                "elapsed_ms": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 7200000
+                },
+                "memory_admission_bytes": {
+                  "type": "integer",
+                  "minimum": 134217728,
+                  "maximum": 8589934592
+                },
+                "working_bytes": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4294967296
+                },
+                "minimum_free_bytes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1099511627776
+                }
+              }
+            }
+          }
+        },
+        "backend": {
+          "$ref": "#/$defs/backend_request"
+        },
+        "geometry": {
+          "$ref": "#/$defs/geometry_request"
+        },
+        "window": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "start_milliseconds",
+            "duration_milliseconds"
+          ],
+          "properties": {
+            "start_milliseconds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 900000
+            },
+            "duration_milliseconds": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30000
+            }
+          }
+        },
+        "audio": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "bitrate_bps"
+          ],
+          "properties": {
+            "kind": {
+              "const": "reencode_aac"
+            },
+            "bitrate_bps": {
+              "type": "integer",
+              "minimum": 64000,
+              "maximum": 512000
+            }
+          }
+        }
+      }
+    },
+    "time": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "numerator",
+        "denominator"
+      ],
+      "properties": {
+        "numerator": {
+          "type": "integer"
+        },
+        "denominator": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "device_id",
+        "inode",
+        "mode",
+        "owner_uid",
+        "group_gid",
+        "link_count",
+        "logical_bytes",
+        "modified_unix_ns",
+        "changed_unix_ns"
+      ],
+      "properties": {
+        "device_id": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inode": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mode": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "owner_uid": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "group_gid": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "link_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "logical_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "modified_unix_ns": {
+          "type": "integer"
+        },
+        "changed_unix_ns": {
+          "type": "integer"
+        }
+      }
+    },
+    "track": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "timescale",
+        "sample_count",
+        "width",
+        "height",
+        "channels",
+        "sample_rate",
+        "codec_configuration",
+        "payload_bytes",
+        "payload_digest",
+        "presentation_digest",
+        "frame_period",
+        "presentation_start",
+        "presentation_end",
+        "edit_start",
+        "edit_duration",
+        "auxiliary"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "video_h264",
+            "audio_aac_lc"
+          ]
+        },
+        "timescale": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sample_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "channels": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sample_rate": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "codec_configuration": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          }
+        },
+        "payload_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "payload_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "presentation_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "frame_period": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "presentation_start": {
+          "$ref": "#/$defs/time"
+        },
+        "presentation_end": {
+          "$ref": "#/$defs/time"
+        },
+        "edit_start": {
+          "$ref": "#/$defs/time"
+        },
+        "edit_duration": {
+          "$ref": "#/$defs/time"
+        },
+        "auxiliary": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/digest"
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "movie_timescale",
+        "video",
+        "audio",
+        "metadata",
+        "qualification"
+      ],
+      "properties": {
+        "schema": {
+          "const": "optiflow.mp4-container-observation.v1"
+        },
+        "movie_timescale": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "video": {
+          "$ref": "#/$defs/track"
+        },
+        "audio": {
+          "$ref": "#/$defs/track"
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            }
+          }
+        },
+        "qualification": {
+          "type": "string"
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "snapshot",
+        "content_digest",
+        "media"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "snapshot": {
+          "$ref": "#/$defs/snapshot"
+        },
+        "content_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "media": {
+          "$ref": "#/$defs/summary"
+        }
+      }
+    },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "path",
+        "content_digest",
+        "snapshot"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "content_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "snapshot": {
+          "$ref": "#/$defs/snapshot"
+        }
+      }
+    },
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start_milliseconds",
+        "duration_milliseconds",
+        "first_frame",
+        "frame_count",
+        "first_audio_sample",
+        "audio_sample_count",
+        "duration",
+        "frame_period"
+      ],
+      "properties": {
+        "start_milliseconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "duration_milliseconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "first_frame": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "frame_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "first_audio_sample": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "audio_sample_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "duration": {
+          "$ref": "#/$defs/time"
+        },
+        "frame_period": {
+          "$ref": "#/$defs/time"
+        }
+      }
+    },
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "plan_digest",
+        "payload"
+      ],
+      "properties": {
+        "schema": {
+          "const": "optiflow.media-preview-plan.v1"
+        },
+        "plan_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "request",
+            "source",
+            "tools",
+            "backend",
+            "geometry",
+            "window",
+            "encoder_argv",
+            "projected_host_payload_bytes",
+            "projected_scratch_bytes",
+            "video_policy",
+            "audio_policy",
+            "timeline_policy",
+            "visual_reference_comparison",
+            "native_qualified",
+            "source_mutation",
+            "replacement_authority",
+            "upload_authority"
+          ],
+          "properties": {
+            "request": {
+              "$ref": "#/$defs/request"
+            },
+            "source": {
+              "$ref": "#/$defs/source"
+            },
+            "tools": {
+              "type": "array",
+              "minItems": 5,
+              "maxItems": 5,
+              "items": {
+                "$ref": "#/$defs/tool"
+              }
+            },
+            "backend": {
+              "$ref": "#/$defs/backendPlan"
+            },
+            "geometry": {
+              "$ref": "#/$defs/geometryPlan"
+            },
+            "window": {
+              "$ref": "#/$defs/window"
+            },
+            "encoder_argv": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "projected_host_payload_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "projected_scratch_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "video_policy": {
+              "const": "explicit_lossy_h264_geometry_preview; creative_review_required"
+            },
+            "audio_policy": {
+              "const": "explicit_lossy_AAC_reencode; original_channels_rate_retained; no_PCM_equivalence_claim"
+            },
+            "timeline_policy": {
+              "const": "exact_declared_source_window; preview_clock_rebased_to_zero; AAC_raw_tail_retained_explicitly"
+            },
+            "visual_reference_comparison": {
+              "const": false
+            },
+            "native_qualified": {
+              "const": false
+            },
+            "source_mutation": {
+              "const": false
+            },
+            "replacement_authority": {
+              "const": false
+            },
+            "upload_authority": {
+              "const": false
+            }
+          }
+        }
+      }
+    },
+    "trace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "kind",
+        "frames",
+        "decoded_bytes",
+        "decoded_audio_samples",
+        "first_pts",
+        "last_end",
+        "clock_digest",
+        "decoded_content_digest",
+        "trace_digest"
+      ],
+      "properties": {
+        "schema": {
+          "const": "optiflow.mp4-complete-decode-trace.v1"
+        },
+        "kind": {
+          "enum": [
+            "video_h264",
+            "audio_aac_lc"
+          ]
+        },
+        "frames": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "decoded_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "decoded_audio_samples": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "first_pts": {
+          "$ref": "#/$defs/time"
+        },
+        "last_end": {
+          "$ref": "#/$defs/time"
+        },
+        "clock_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "decoded_content_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "trace_digest": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "memory_max",
+        "memory_swap_max",
+        "pids_max",
+        "scratch_capacity_bytes",
+        "writable_filesystems_confined_to_tmp",
+        "no_new_privileges",
+        "seccomp_filter_active",
+        "capabilities_empty"
+      ],
+      "properties": {
+        "schema": {
+          "type": "string"
+        },
+        "memory_max": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "memory_swap_max": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pids_max": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scratch_capacity_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "writable_filesystems_confined_to_tmp": {
+          "const": true
+        },
+        "no_new_privileges": {
+          "const": true
+        },
+        "seccomp_filter_active": {
+          "const": true
+        },
+        "capabilities_empty": {
+          "const": true
+        }
+      }
+    },
+    "invocation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "job_digest",
+        "operation",
+        "job",
+        "version_text",
+        "report",
+        "resource",
+        "elapsed_ms",
+        "output_digest",
+        "output_bytes"
+      ],
+      "properties": {
+        "job_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "operation": {
+          "enum": [
+            "ffmpeg_version",
+            "ffprobe_version",
+            "probe",
+            "preview_encode",
+            "decode_video",
+            "decode_audio"
+          ]
+        },
+        "job": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "schema"
+              ],
+              "properties": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "$comment": "Opaque existing private owner transport, parsed into its closed Rust job/report and exact expected argv by retained validation; not caller-supplied commands."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "version_text": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 65536
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "report": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "schema"
+              ],
+              "properties": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "$comment": "Opaque existing private owner transport, parsed into its closed Rust job/report and exact expected argv by retained validation; not caller-supplied commands."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "resource": {
+          "$ref": "#/$defs/resource"
+        },
+        "elapsed_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "output_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "output_bytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

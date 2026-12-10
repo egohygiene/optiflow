@@ -177,6 +177,41 @@ impl<'a, F: Fn() -> bool> Session<'a, F> {
     pub fn source_bytes(&self) -> Result<Vec<u8>> {
         self.source.read_mp4_bytes(&|| self.check())
     }
+    pub(crate) fn call_preview(
+        &mut self,input:&[u8],media:&container::Summary,settings:&super::preview::WorkerSettings,
+    )->Result<Vec<u8>> {
+        self.check()?;
+        let remaining=self.request.limits.elapsed_ms
+            .checked_sub(self.started.elapsed().as_millis().try_into()?)
+            .filter(|n|*n>0).context("preview worker allowance exhausted")?;
+        let job=worker::PreviewJob{
+            schema:"optiflow.mp4-preview-worker-job.v1".into(),
+            admission:Job{
+                schema:"optiflow.mp4-worker-job.v1".into(),operation:Operation::Encode,
+                input_digest:hash(input),input_bytes:input.len() as u64,
+                ffmpeg:self.request.ffmpeg.clone(),ffprobe:self.request.ffprobe.clone(),
+                media:media.clone(),control:self.request.control.clone(),
+                allocation:self.plan.payload.allocation.clone(),elapsed_ms:remaining,
+                provider_memory_bytes:self.request.sandbox.provider_subtree_memory_bytes,
+                scratch_bytes:self.request.sandbox.provider_scratch_bytes,
+            },settings:settings.clone(),
+        };
+        job.validate()?;
+        let text=serde_json::to_string(&job)?;
+        ensure!(text.len()<=worker::REPORT_BYTES,"preview job exceeds bound");
+        let maximum=job.admission.allocation.maximum_candidate_bytes as usize;
+        let output=self.raw(&self.request.sandbox.helper.path,
+            &[worker::PREVIEW_FLAG.into(),text],input,maximum+worker::REPORT_BYTES+12)?;
+        let (report,bytes)=worker::unpack_preview(output.0,&job)?;
+        ensure!(bytes.len()<=maximum,"preview payload exceeds cap");
+        self.invocations.push(Invocation{
+            job_digest:digest(&job)?,operation:"preview_encode".into(),
+            job:Some(serde_json::to_value(&job)?),version_text:None,
+            report:Some(serde_json::to_value(report)?),resource:output.1,elapsed_ms:output.2,
+            output_digest:hash(&bytes),output_bytes:bytes.len() as u64,
+        });
+        Ok(bytes)
+    }
     pub fn call(
         &mut self,
         operation: Operation,

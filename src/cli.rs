@@ -1034,6 +1034,18 @@ pub struct MediaArgs {
 }
 #[derive(Debug, Subcommand)]
 pub enum MediaCommand {
+    /// Read-only exact source/tool binding for a selected short preview.
+    PreviewPlan {
+        #[arg(long)] request: PathBuf,
+    },
+    /// Explicit guarded native short-preview processing; never replaces a source.
+    PreviewRun {
+        #[arg(long)] request: PathBuf,
+    },
+    /// Inspect retained private preview bytes using an independently selected pin.
+    PreviewStatus {
+        #[arg(long)] pin: PathBuf,
+    },
     /// Resolve explicit source geometry without reading media or running a provider.
     GeometryPlan {
         #[arg(long)]
@@ -1050,6 +1062,9 @@ impl MediaCommand {
         match self {
             Self::BackendPlan { .. } => "media backend-plan",
             Self::GeometryPlan { .. } => "media geometry-plan",
+            Self::PreviewPlan { .. } => "media preview-plan",
+            Self::PreviewRun { .. } => "media preview-run",
+            Self::PreviewStatus { .. } => "media preview-status",
         }
     }
 }
@@ -1075,5 +1090,21 @@ mod geometry_cli_tests {
         assert_eq!(cli.command_name(),"media geometry-plan");
         assert!(Cli::try_parse_from(["optiflow","media","geometry-plan"]).is_err());
         assert!(Cli::try_parse_from(["optiflow","media","geometry-plan","--request","r","--filter","crop=1:1"]).is_err());
+    }
+}
+
+
+#[cfg(test)]
+mod preview_cli_tests {
+    use super::*;
+    #[test]
+    fn preview_processing_and_retained_inspection_are_explicit_separate_commands() {
+        for command in ["preview-plan","preview-run"] {
+            let cli=Cli::try_parse_from(["optiflow","media",command,"--request","preview.json","--json"]).unwrap();
+            assert!(cli.command_name().starts_with("media preview-"));
+            assert!(Cli::try_parse_from(["optiflow","media",command,"--request","p","--encoder","h264_mediacodec"]).is_err());
+        }
+        assert!(Cli::try_parse_from(["optiflow","media","preview-status","--pin","receipt-pin.json"]).is_ok());
+        assert!(Cli::try_parse_from(["optiflow","media","preview-status","--request","p"]).is_err());
     }
 }

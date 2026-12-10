@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://egohygiene.io/schemas/optiflow/media-preview-receipt/v1.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "plan_digest",
+    "candidate_digest",
+    "candidate_bytes",
+    "evidence_digest",
+    "evidence_bytes",
+    "intent_digest",
+    "state",
+    "native_qualified",
+    "replacement_authority",
+    "upload_authority"
+  ],
+  "properties": {
+    "schema": {
+      "const": "optiflow.media-preview-receipt.v1"
+    },
+    "plan_digest": {
+      "$ref": "#/$defs/digest"
+    },
+    "candidate_digest": {
+      "$ref": "#/$defs/digest"
+    },
+    "candidate_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "evidence_digest": {
+      "$ref": "#/$defs/digest"
+    },
+    "evidence_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "intent_digest": {
+      "$ref": "#/$defs/digest"
+    },
+    "state": {
+      "const": "complete_private_preview_requires_review"
+    },
+    "native_qualified": {
+      "const": false
+    },
+    "replacement_authority": {
+      "const": false
+    },
+    "upload_authority": {
+      "const": false
+    }
+  },
+  "$defs": {
+    "digest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "value"
+      ],
+      "properties": {
+        "algorithm": {
+          "const": "blake3-256"
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}

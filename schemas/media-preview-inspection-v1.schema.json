@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://egohygiene.io/schemas/optiflow/media-preview-inspection/v1.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "artifact",
+    "candidate",
+    "plan_digest",
+    "source_digest",
+    "candidate_digest",
+    "candidate_bytes",
+    "retained_full_native_decode_observed",
+    "current_native_decode",
+    "current_original_observed",
+    "decoded_audio_tail_samples",
+    "quality_review",
+    "native_qualified",
+    "replacement_authority",
+    "upload_authority"
+  ],
+  "properties": {
+    "schema": {
+      "const": "optiflow.media-preview-inspection.v1"
+    },
+    "artifact": {
+      "$ref": "#/$defs/pin"
+    },
+    "candidate": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "plan_digest": {
+      "$ref": "#/$defs/digest"
+    },
+    "source_digest": {
+      "$ref": "#/$defs/digest"
+    },
+    "candidate_digest": {
+      "$ref": "#/$defs/digest"
+    },
+    "candidate_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "retained_full_native_decode_observed": {
+      "const": true
+    },
+    "current_native_decode": {
+      "const": false
+    },
+    "current_original_observed": {
+      "const": false
+    },
+    "decoded_audio_tail_samples": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2048
+    },
+    "quality_review": {
+      "const": "required; preview_video_and_AAC_are_explicitly_lossy"
+    },
+    "native_qualified": {
+      "const": false
+    },
+    "replacement_authority": {
+      "const": false
+    },
+    "upload_authority": {
+      "const": false
+    }
+  },
+  "$defs": {
+    "digest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "value"
+      ],
+      "properties": {
+        "algorithm": {
+          "const": "blake3-256"
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "pin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "directory",
+        "receipt_digest"
+      ],
+      "properties": {
+        "directory": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "receipt_digest": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    }
+  }
+}

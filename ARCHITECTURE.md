@@ -640,3 +640,12 @@ unsupported SAR/rotation and exposes any scaling distortion/upscale permission.
 Its plans are caller declarations until the existing native preview source owner
 rebinds them. See [geometry](docs/media-geometry.md); no ordinary optimization,
 lossless or mutation semantics change.
+
+The explicit mp4_delivery::preview lane reuses source/tool/resource sessions,
+closed guarded worker transport, independent container/full-decode observers and
+private no-clobber members for a bounded selected geometry/time preview. Its
+separate fixed worker job leaves legacy encode/decode semantics unchanged.
+Actual input/build/host joins and candidate clocks/counts are checked; lossy AAC,
+zero-based preview clocks, raw tail and absent visual-reference qualification
+are explicit. A private preview receipt cannot authorize production mutation or
+publishing. See [previews](docs/media-previews.md).

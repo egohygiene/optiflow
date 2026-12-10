@@ -12,6 +12,7 @@ pub mod handoff;
 pub mod planning;
 pub mod preflight;
 pub mod progress;
+pub mod preview;
 pub mod runtime;
 pub mod validation;
 mod worker;
