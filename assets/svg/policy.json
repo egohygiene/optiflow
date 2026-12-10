@@ -26,6 +26,9 @@
     "languages": "en",
     "system_fonts": false,
     "max_channel_difference": 0,
-    "differing_pixels": 0
+    "differing_pixels": 0,
+    "input": "stdin",
+    "resources_directory": "private_provider_work",
+    "external_resources": "refused_by_static_svg_admission"
   }
 }
