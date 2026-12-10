@@ -1,0 +1,668 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://egohygiene.io/schemas/optiflow/media-geometry-request/v1.json",
+  "title": "Explicit finite source geometry request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "source",
+    "operation",
+    "alignment",
+    "allow_upscale",
+    "allow_aspect_distortion",
+    "scaler"
+  ],
+  "properties": {
+    "schema": {
+      "const": "optiflow.media-geometry-request.v1"
+    },
+    "source": {
+      "$ref": "#/$defs/source"
+    },
+    "operation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "rectangle",
+            "output"
+          ],
+          "properties": {
+            "kind": {
+              "const": "crop"
+            },
+            "rectangle": {
+              "$ref": "#/$defs/rectangle"
+            },
+            "output": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/size"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "aspect",
+            "anchor",
+            "offset_x",
+            "offset_y",
+            "rounding"
+          ],
+          "properties": {
+            "kind": {
+              "const": "aspect_crop"
+            },
+            "aspect": {
+              "$ref": "#/$defs/inputRatio"
+            },
+            "anchor": {
+              "enum": [
+                "top_left",
+                "top_center",
+                "top_right",
+                "center_left",
+                "center",
+                "center_right",
+                "bottom_left",
+                "bottom_center",
+                "bottom_right"
+              ]
+            },
+            "offset_x": {
+              "type": "integer",
+              "minimum": -8192,
+              "maximum": 8192,
+              "multipleOf": 2
+            },
+            "offset_y": {
+              "type": "integer",
+              "minimum": -8192,
+              "maximum": 8192,
+              "multipleOf": 2
+            },
+            "rounding": {
+              "enum": [
+                "exact_aspect",
+                "aligned_edges"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "canvas",
+            "anchor",
+            "offset_x",
+            "offset_y",
+            "rounding"
+          ],
+          "properties": {
+            "kind": {
+              "const": "cover"
+            },
+            "canvas": {
+              "$ref": "#/$defs/size"
+            },
+            "anchor": {
+              "enum": [
+                "top_left",
+                "top_center",
+                "top_right",
+                "center_left",
+                "center",
+                "center_right",
+                "bottom_left",
+                "bottom_center",
+                "bottom_right"
+              ]
+            },
+            "offset_x": {
+              "type": "integer",
+              "minimum": -8192,
+              "maximum": 8192,
+              "multipleOf": 2
+            },
+            "offset_y": {
+              "type": "integer",
+              "minimum": -8192,
+              "maximum": 8192,
+              "multipleOf": 2
+            },
+            "rounding": {
+              "enum": [
+                "exact_aspect",
+                "aligned_edges"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "canvas",
+            "anchor",
+            "offset_x",
+            "offset_y",
+            "background"
+          ],
+          "properties": {
+            "kind": {
+              "const": "contain"
+            },
+            "canvas": {
+              "$ref": "#/$defs/size"
+            },
+            "anchor": {
+              "enum": [
+                "top_left",
+                "top_center",
+                "top_right",
+                "center_left",
+                "center",
+                "center_right",
+                "bottom_left",
+                "bottom_center",
+                "bottom_right"
+              ]
+            },
+            "offset_x": {
+              "type": "integer",
+              "minimum": -8192,
+              "maximum": 8192,
+              "multipleOf": 2
+            },
+            "offset_y": {
+              "type": "integer",
+              "minimum": -8192,
+              "maximum": 8192,
+              "multipleOf": 2
+            },
+            "background": {
+              "$ref": "#/$defs/background"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "canvas"
+          ],
+          "properties": {
+            "kind": {
+              "const": "stretch"
+            },
+            "canvas": {
+              "$ref": "#/$defs/size"
+            }
+          }
+        }
+      ]
+    },
+    "alignment": {
+      "$ref": "#/$defs/alignment"
+    },
+    "allow_upscale": {
+      "type": "boolean"
+    },
+    "allow_aspect_distortion": {
+      "type": "boolean"
+    },
+    "scaler": {
+      "const": "lanczos"
+    }
+  },
+  "$defs": {
+    "ratio": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "numerator",
+        "denominator"
+      ],
+      "properties": {
+        "numerator": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "denominator": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "inputRatio": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "numerator",
+        "denominator"
+      ],
+      "properties": {
+        "numerator": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536
+        },
+        "denominator": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536
+        }
+      }
+    },
+    "size": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height"
+      ],
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 8192,
+          "multipleOf": 2
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 8192,
+          "multipleOf": 2
+        }
+      }
+    },
+    "rectangle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8192,
+          "multipleOf": 2
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8192,
+          "multipleOf": 2
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 8192,
+          "multipleOf": 2
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 8192,
+          "multipleOf": 2
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height",
+        "sample_aspect_ratio",
+        "rotation_degrees"
+      ],
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 8192,
+          "multipleOf": 2
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 8192,
+          "multipleOf": 2
+        },
+        "sample_aspect_ratio": {
+          "$ref": "#/$defs/inputRatio"
+        },
+        "rotation_degrees": {
+          "const": 0
+        }
+      }
+    },
+    "background": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "red",
+        "green",
+        "blue"
+      ],
+      "properties": {
+        "red": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "green": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "blue": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        }
+      }
+    },
+    "alignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height"
+      ],
+      "properties": {
+        "width": {
+          "enum": [
+            2,
+            4,
+            8,
+            16,
+            32,
+            64,
+            128,
+            256
+          ]
+        },
+        "height": {
+          "enum": [
+            2,
+            4,
+            8,
+            16,
+            32,
+            64,
+            128,
+            256
+          ]
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "source",
+        "operation",
+        "alignment",
+        "allow_upscale",
+        "allow_aspect_distortion",
+        "scaler"
+      ],
+      "properties": {
+        "schema": {
+          "const": "optiflow.media-geometry-request.v1"
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "operation": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "rectangle",
+                "output"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "crop"
+                },
+                "rectangle": {
+                  "$ref": "#/$defs/rectangle"
+                },
+                "output": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/size"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "aspect",
+                "anchor",
+                "offset_x",
+                "offset_y",
+                "rounding"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "aspect_crop"
+                },
+                "aspect": {
+                  "$ref": "#/$defs/inputRatio"
+                },
+                "anchor": {
+                  "enum": [
+                    "top_left",
+                    "top_center",
+                    "top_right",
+                    "center_left",
+                    "center",
+                    "center_right",
+                    "bottom_left",
+                    "bottom_center",
+                    "bottom_right"
+                  ]
+                },
+                "offset_x": {
+                  "type": "integer",
+                  "minimum": -8192,
+                  "maximum": 8192,
+                  "multipleOf": 2
+                },
+                "offset_y": {
+                  "type": "integer",
+                  "minimum": -8192,
+                  "maximum": 8192,
+                  "multipleOf": 2
+                },
+                "rounding": {
+                  "enum": [
+                    "exact_aspect",
+                    "aligned_edges"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "canvas",
+                "anchor",
+                "offset_x",
+                "offset_y",
+                "rounding"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "cover"
+                },
+                "canvas": {
+                  "$ref": "#/$defs/size"
+                },
+                "anchor": {
+                  "enum": [
+                    "top_left",
+                    "top_center",
+                    "top_right",
+                    "center_left",
+                    "center",
+                    "center_right",
+                    "bottom_left",
+                    "bottom_center",
+                    "bottom_right"
+                  ]
+                },
+                "offset_x": {
+                  "type": "integer",
+                  "minimum": -8192,
+                  "maximum": 8192,
+                  "multipleOf": 2
+                },
+                "offset_y": {
+                  "type": "integer",
+                  "minimum": -8192,
+                  "maximum": 8192,
+                  "multipleOf": 2
+                },
+                "rounding": {
+                  "enum": [
+                    "exact_aspect",
+                    "aligned_edges"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "canvas",
+                "anchor",
+                "offset_x",
+                "offset_y",
+                "background"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "contain"
+                },
+                "canvas": {
+                  "$ref": "#/$defs/size"
+                },
+                "anchor": {
+                  "enum": [
+                    "top_left",
+                    "top_center",
+                    "top_right",
+                    "center_left",
+                    "center",
+                    "center_right",
+                    "bottom_left",
+                    "bottom_center",
+                    "bottom_right"
+                  ]
+                },
+                "offset_x": {
+                  "type": "integer",
+                  "minimum": -8192,
+                  "maximum": 8192,
+                  "multipleOf": 2
+                },
+                "offset_y": {
+                  "type": "integer",
+                  "minimum": -8192,
+                  "maximum": 8192,
+                  "multipleOf": 2
+                },
+                "background": {
+                  "$ref": "#/$defs/background"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "canvas"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "stretch"
+                },
+                "canvas": {
+                  "$ref": "#/$defs/size"
+                }
+              }
+            }
+          ]
+        },
+        "alignment": {
+          "$ref": "#/$defs/alignment"
+        },
+        "allow_upscale": {
+          "type": "boolean"
+        },
+        "allow_aspect_distortion": {
+          "type": "boolean"
+        },
+        "scaler": {
+          "const": "lanczos"
+        }
+      }
+    },
+    "digest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "value"
+      ],
+      "properties": {
+        "algorithm": {
+          "const": "blake3-256"
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}

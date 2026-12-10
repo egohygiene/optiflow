@@ -5,6 +5,8 @@ use serde_json::Value;
 
 #[derive(Debug, Clone, Copy)]
 pub enum Contract {
+    MediaGeometryRequest,
+    MediaGeometryPlan,
     MediaBackendRequest,
     MediaBackendPlan,
     SvgCandidateRequest,
@@ -129,6 +131,8 @@ pub fn validate<T: Serialize>(contract: Contract, value: &T) -> Result<()> {
 
 pub fn schema(contract: Contract) -> Result<Value> {
     let source = match contract {
+        Contract::MediaGeometryRequest => include_str!("../schemas/media-geometry-request-v1.schema.json"),
+        Contract::MediaGeometryPlan => include_str!("../schemas/media-geometry-plan-v1.schema.json"),
         Contract::MediaBackendRequest => include_str!("../schemas/media-backend-request-v1.schema.json"),
         Contract::MediaBackendPlan => include_str!("../schemas/media-backend-plan-v1.schema.json"),
         Contract::SvgCandidateRequest => include_str!("../schemas/svg-candidate-request-v1.schema.json"),
