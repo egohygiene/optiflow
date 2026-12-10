@@ -186,7 +186,7 @@ pub fn execute(bytes: &[u8], cancel: &impl Fn() -> bool) -> Result<ExtensionResu
             message: "local explanation disabled; no network/model invocation".into(),
             retryable: false,
         });
-        return Ok(result);
+        return finish_result(result,inv.limits.max_stdout_bytes);
     }
     ensure!(
         inv.input_evidence.len() == 1
@@ -288,12 +288,7 @@ pub fn execute(bytes: &[u8], cancel: &impl Fn() -> bool) -> Result<ExtensionResu
     }];
     result.observed_effects.insert(ExtensionEffect::Network);
     result.diagnostics.push(ExtensionDiagnostic {code:"local_usage_reported".into(),message:format!("service-reported input tokens {:?}; output tokens {:?}; cost unknown; host resources unmeasured",input_tokens,output_tokens),retryable:false});
-    contracts::validate(Contract::ExtensionResult, &result)?;
-    ensure!(
-        serde_json::to_vec(&result)?.len() as u64 <= inv.limits.max_stdout_bytes,
-        "local SDK result exceeds locked output bound"
-    );
-    Ok(result)
+    finish_result(result,inv.limits.max_stdout_bytes)
 }
 fn failure_result(inv: &ExtensionInvocationV1, reason: Failure) -> Result<ExtensionResultV1> {
     let mut result = base_result(inv);
@@ -301,10 +296,14 @@ fn failure_result(inv: &ExtensionInvocationV1, reason: Failure) -> Result<Extens
     result.diagnostics = vec![reason.diagnostic()];
     // SDK v1 forbids contributions/effects on unsuccessful results. Empty effects
     // are a protocol requirement, not proof that no socket/chat request occurred.
-    contracts::validate(Contract::ExtensionResult, &result)?;
+    finish_result(result,inv.limits.max_stdout_bytes)
+}
+/// Every outcome shares the actual SDK wire budget, including its final LF.
+fn finish_result(result:ExtensionResultV1,maximum:u64)->Result<ExtensionResultV1> {
+    contracts::validate(Contract::ExtensionResult,&result)?;
     ensure!(serde_json::to_vec(&result)?.len().checked_add(1)
-        .is_some_and(|bytes| bytes as u64 <= inv.limits.max_stdout_bytes),
-        "local disposition exceeds locked output bound");
+        .is_some_and(|bytes|bytes as u64<=maximum),
+        "local SDK JSON plus newline exceeds locked output bound");
     Ok(result)
 }
 /// Internal fixed SDK process entry, not a general command runner.

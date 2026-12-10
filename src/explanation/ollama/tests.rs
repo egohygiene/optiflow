@@ -403,3 +403,26 @@ fn unknown_packet_version_does_not_create_setup_members() {
     assert!(setup::write_for_packet(&request,&out,"unrecognized",&crate::signals::SignalState::default()).is_err());
     assert_eq!(std::fs::read_dir(&out).unwrap().count(),0);
 }
+
+#[test]
+fn every_sdk_result_reserves_its_actual_wire_newline() {
+    let invocation=super::availability_tests::invocation(&configuration());
+    let mut result=base_result(&invocation);
+    result.diagnostics.push(ExtensionDiagnostic {code:"synthetic".into(),message:"Review Grüße — 雪".into(),retryable:false});
+    let encoded=serde_json::to_vec(&result).unwrap();
+    assert!(encoded.len()>String::from_utf8(encoded.clone()).unwrap().chars().count());
+    assert!(finish_result(result.clone(),encoded.len() as u64).is_err());
+    assert!(finish_result(result,encoded.len() as u64+1).is_ok());
+}
+#[test]
+fn disabled_configuration_also_obeys_the_locked_output_budget_without_contact() {
+    let mut configuration=configuration();configuration.enabled=false;
+    let mut invocation=super::availability_tests::invocation(&configuration);
+    invocation.limits.max_stdout_bytes=1;
+    assert!(execute(&serde_json::to_vec(&invocation).unwrap(),&||false).is_err());
+    invocation.limits.max_stdout_bytes=131_072;
+    let result=execute(&serde_json::to_vec(&invocation).unwrap(),&||false).unwrap();
+    assert_eq!(result.outcome,ExtensionOutcome::Unavailable);
+    assert_eq!(result.diagnostics[0].code,"ai_disabled");
+    assert!(result.observed_effects.is_empty()&&result.reports.is_empty());
+}

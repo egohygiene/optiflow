@@ -286,3 +286,13 @@ disabled/cancelled preflight, versioned fresh setup and old-lock refusal.
 All compiler/tests/format/lint/official schema/native/provider/model/host
 checks remain **NOT RUN**. This checkpoint does not yet project PNG/SVG/
 FFV1 outcomes or qualify an actual model; that retained scope remains #133.
+
+## Local SDK response wire bound
+
+All local explanation outcomes now share the same complete stdout bound:
+UTF-8 JSON bytes plus the writer's final newline. Disabled, unsuccessful and
+produced states use one validator before returning. A result that fits only
+before its newline refuses rather than crossing the locked transport ceiling.
+This changes no input facts, source permissions, model selection or mutation
+authority. Unicode byte-boundary and disabled/no-contact controls are authored,
+**NOT RUN**, alongside the deferred runtime/native qualification.
