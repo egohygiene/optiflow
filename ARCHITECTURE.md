@@ -3,7 +3,7 @@ schema: aether.architecture-document/v1
 id: optiflow-architecture
 title: OptiFlow Architecture
 kind: architecture-document
-version: 0.1.24
+version: 0.1.25
 status: draft
 owners:
   - egohygiene
@@ -649,3 +649,11 @@ Actual input/build/host joins and candidate clocks/counts are checked; lossy AAC
 zero-based preview clocks, raw tail and absent visual-reference qualification
 are explicit. A private preview receipt cannot authorize production mutation or
 publishing. See [previews](docs/media-previews.md).
+
+## Static SVG renderer invocation context (#231)
+
+The existing candidate provider supplies a fixed private resource base to the
+pinned stdin renderer. Shared admission still owns resource refusal; bounded
+subprocess capture still refuses unexpected diagnostics. Hashed policy identity
+binds the invocation context. No new renderer, source mutation or promotion
+authority is introduced. See [SVG candidates](docs/svg-candidates.md).

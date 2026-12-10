@@ -155,7 +155,7 @@ mod native {
             );
             executable(&node, &script);
             let resvg = directory.join("resvg-fixture");
-            let mut renderer = "if [ \"$1\" = --version ]; then printf '0.45.1\\n'; exit 0; fi\n/bin/cat >/dev/null\ncase \"$9\" in\n".to_owned();
+            let mut renderer = "if [ \"$1\" = --version ]; then printf '0.45.1\\n'; exit 0; fi\nif [ \"${10}\" != --resources-dir ] || [ \"${11}\" != . ]; then printf \"Warning: Make sure to set --resources-dir when reading SVG from stdin.\\n\" >&2; exit 18; fi\n/bin/cat >/dev/null\ncase \"$9\" in\n".to_owned();
             for width in WIDTHS {
                 let output = directory.join(format!("render-{width}.png"));
                 fs::write(&output, png(width, [255,0,0,255])).unwrap();
@@ -198,6 +198,17 @@ mod native {
         assert_eq!(before, fixture.source_snapshot());
         assert!(fs::read_dir(&fixture.root).unwrap().next().is_none());
         assert_eq!(serde_json::to_value(&first).unwrap(), serde_json::to_value(&second).unwrap());
+    }
+    #[test]
+    fn unexpected_renderer_diagnostics_still_refuse_and_preserve_source() {
+        let mut fixture=Fixture::new(None);
+        let renderer=fixture.request.tools.resvg.file.path.to_path_buf();
+        executable(&renderer,"if [ \"$1\" = --version ]; then printf '0.45.1\\n'; exit 0; fi\nprintf 'unexpected renderer warning\\n' >&2\n/bin/cat >/dev/null\nexit 0");
+        fixture.request.tools.resvg.file=file_pin(&renderer);
+        let before=fixture.source_snapshot();
+        assert!(produce(&fixture.plan(),&fixture.root,||false).is_err());
+        fixture.assert_no_committed_set();
+        assert_eq!(before,fixture.source_snapshot());
     }
     #[test]
     fn candidate_publication_preserves_source_and_reader_refuses_tampering() {

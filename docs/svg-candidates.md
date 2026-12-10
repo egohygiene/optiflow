@@ -205,3 +205,18 @@ and native passes are **NOT RUN** because the execution environment was
 unavailable. The authored checks and required real-provider controls are in the
 [validation ledger](work/231/VALIDATION.md). Source inclusion or merge does not
 turn any compatibility row green or close retained native/release gates.
+
+## Pinned renderer stdin context
+
+The resvg0.45.1 CLI prints an unconditional stderr warning for stdin without
+an explicit resource directory. The adapter now supplies `--resources-dir .`
+inside its existing private provider work directory. External resource references
+remain refused by SVG admission; this does not authorize a source-directory or
+network lookup. Unexpected stderr still refuses the candidate.
+
+The renderer context is recorded in the hashed optimizer policy, so an older
+plan cannot silently inherit the changed invocation. Upstream source inspection
+at [resvg v0.45.1](https://github.com/linebender/resvg/blob/v0.45.1/crates/resvg/src/main.rs)
+identified the mismatch. The fixture requires the explicit context, and a
+separate unexpected-stderr control retains refusal and source preservation.
+These controls and actual native rendering remain **NOT RUN**.

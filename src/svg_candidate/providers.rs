@@ -123,7 +123,7 @@ pub fn render(
     let command = SubprocessCommand::new(path(&tools.resvg.file.path)?.into_os_string())
         .args(["--skip-system-fonts", "--dpi", "96", "--languages", "en",
             "--shape-rendering", "geometricPrecision", "--width"])
-        .arg(width.to_string()).args(["-", "-c"])
+        .arg(width.to_string()).args(["--resources-dir", ".", "-", "-c"])
         .clear_environment().current_directory(work);
     verify_work(tools, work, limits)?;
     let result = invoke(tools, command, svg, limits.render_png_bytes, started, limits, cancelled);
