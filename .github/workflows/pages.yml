@@ -69,7 +69,7 @@ jobs:
 
       - name: Generate public repository intelligence
         # Reviewed immutable source candidate; hosted consumer qualification remains separate.
-        uses: egohygiene/relay/actions/repository-intelligence@652711b0eae7f01dffad6ddc12df67bab6cd93c6
+        uses: egohygiene/relay/actions/repository-intelligence@7363ce0a0f9079e19a8b5de8cb3ebb6717d73c17
         with:
           identity-manifest: "assets/identity/.identity-manifest.json"
           identity-model: "assets/identity/packages/renderer/brand-kit.view-model.json"
