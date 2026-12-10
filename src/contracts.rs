@@ -12,6 +12,7 @@ pub enum Contract {
     ExplanationLocalSetupRequest,
     ExplanationLocalSetupSelection,
     ExplanationLocalSetupReport,
+    ExplanationLocalSetupReportV2,
     ExplanationOllamaConfig,
     ExplanationLocalNotes,
     VideoReplacementValidationRecord,
@@ -35,8 +36,10 @@ pub enum Contract {
     VideoCandidateEvidenceV2,
     VideoCandidateArtifactSetV2,
     ExplanationPacket,
+    ExplanationPacketV2,
     ExplanationCandidate,
     ExplanationSidecar,
+    ExplanationSidecarV2,
     Execution,
     ExecutionMutation,
     ExecutionRecoveryEvent,
@@ -192,6 +195,9 @@ pub fn schema(contract: Contract) -> Result<Value> {
             include_str!("../schemas/video-candidate-artifact-set-v2.schema.json")
         }
         Contract::ExplanationPacket => include_str!("../schemas/explanation-packet-v1.schema.json"),
+        Contract::ExplanationPacketV2 => include_str!("../schemas/explanation-packet-v2.schema.json"),
+        Contract::ExplanationSidecarV2 => include_str!("../schemas/explanation-sidecar-v2.schema.json"),
+        Contract::ExplanationLocalSetupReportV2 => include_str!("../schemas/local-explanation-setup-report-v2.schema.json"),
         Contract::ExplanationCandidate => {
             include_str!("../schemas/explanation-candidate-v1.schema.json")
         }

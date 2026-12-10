@@ -56,3 +56,24 @@ ratification or a governance/index migration. See
 
 Implementation review: [draft #247](https://github.com/egohygiene/optiflow/pull/247).
 No human disposition or executed qualification is inferred from this link.
+
+## Proposed optimization-record packet extension — December 9, 2026
+
+An explicit packet v2 projects the existing reconciled MP4 folder comparison,
+bound to caller-selected request/inventory pins and its canonical private-view
+identity. Only bounded recorded outcome/accepted-subset byte facts cross the
+advisory boundary. Current original eligibility, native decode, quality,
+physical reclamation and mutation/upload authority are not established.
+
+Reuse the existing SDK/process/loopback/citation owners and candidate format.
+A fresh packet-v2 manifest/capability and setup-marker version must be explicitly
+selected; existing v1 locks and wire remain closed to their original input.
+V2 sidecars name the new scope. Re-derive the owner view before accepting
+citations; a forged checksum or source record is no substitute for this readback.
+No encoder, optimizer, orchestration engine, shared dependency, automatic
+configuration grant or new external effect is introduced.
+
+The existing comparison reader retains its own finite bounds and noncooperative
+I/O; wrapper cancellation cannot preempt it. This is source-only, with original
+#133 and final Flow #88 qualification/remaining profile scope open. Proposed
+status and all earlier evidence limits remain unchanged.

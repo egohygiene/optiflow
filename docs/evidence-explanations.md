@@ -221,3 +221,68 @@ Thirteen controls are authored, **NOT RUN**. No model, process, service,
 compiler, test, schema engine, native check or CI was invoked. Model/template
 overlays, telemetry, actual usefulness, hardware/offline and release
 qualification remain open. See [the scoped ledger](work/133/SETUP-LIMITS-20261208.md).
+
+## Reconciled MP4 optimization evidence (packet v2)
+
+A separate explicit path projects the existing MP4 folder comparison reader
+into a bounded path-free advisory packet. It does not rescan originals,
+encode, resume work, replace/dispose files or approve quality.
+
+`explanation::optimization::prepare_mp4_folder` requires an explicit existing
+private run directory and independent exact request/inventory BLAKE3 pins.
+The existing owner locks/reconciles the run and rechecks retained candidate
+artifacts. Only the canonical comparison-view identity, twenty numeric facts
+and fixed limits enter packet v2; entry paths, reasons, artifact locators,
+raw source/provider text and prompts stay out. The packet's source byte count
+and digest describe that canonical private view, not a differently formatted
+saved JSON file. Owner journals remain the underlying retained evidence.
+
+Facts distinguish discovered/inspected/eligible, optimized/unchanged/
+unsupported/skipped/failed, pending and uncertain-start outcomes. Byte savings
+cover **only the accepted technical candidate subset**; source/candidate
+totals and checked arithmetic keep that scope explicit. An empty accepted
+subset has known zero totals, not proof of complete successful optimization.
+Original freshness, current native decode, human quality review, physical
+storage reclamation and mutation/upload authority remain unestablished.
+The native owner's existing bounded reader is not cooperatively cancellable:
+cancellation is checked around it and cannot preempt blocked I/O.
+
+Authored CLI examples; replace pins with actual values from the selected run:
+
+```bash
+optiflow --json explain prepare-optimization --directory /private/mp4-run --request-blake3 REQUEST_DIGEST --inventory-blake3 INVENTORY_DIGEST --output /private/notes/packet.json
+optiflow --json explain setup-optimization-local --request /private/setup-request.json --output-directory /private/new-v2-setup
+optiflow --json explain invoke --manifest /private/new-v2-setup/manifest.json --lock /private/new-v2-setup/lock.json --profile /private/new-v2-setup/profile.json --packet /private/notes/packet.json --output /private/notes/candidate.json --sdk-result-output /private/notes/sdk-result.json
+optiflow --json explain accept-optimization --directory /private/mp4-run --request-blake3 REQUEST_DIGEST --inventory-blake3 INVENTORY_DIGEST --packet /private/notes/packet.json --candidate /private/notes/candidate.json --output /private/notes/sidecar.json
+optiflow --json explain inspect-optimization --directory /private/mp4-run --request-blake3 REQUEST_DIGEST --inventory-blake3 INVENTORY_DIGEST --packet /private/notes/packet.json --candidate /private/notes/candidate.json --sidecar /private/notes/sidecar.json
+```
+
+All new output parents must already be canonical private directories; packet/
+sidecar outputs must be disjoint from the retained MP4 run. No overwrite or
+journal member is added. Preparation/acceptance recheck the current owner view
+before publication. A changed accepted candidate or journal view invalidates
+the old packet/advisory rather than replaying work or silently accepting it.
+
+Fresh optimization setup uses manifest/capability version2 and a v2 setup
+marker with an explicit packet-v2 acceptance declaration. Existing
+`setup-local` and v1 setup/packet/sidecar schemas retain their old bytes and
+behavior. No old manifest/lock is rewritten or automatically widened; the
+runtime refuses a v2 packet through a manifest that accepts only v1.
+`setup-status` reconstructs the exact selected marker version and checks
+every expected profile/configuration/manifest/lock/request byte binding.
+SDK callers can use `prepare_for_packet`/`write_for_packet` explicitly.
+
+The same existing local SDK process/client, loopback model handshake, finite
+request/output/context limits and model/citation validator serve both packet
+versions. Candidate schema remains v1 because cited IDs have the same shape;
+a v2 sidecar identifies the new recorded-fact scope. Prepared setup is not
+runtime/model usefulness, egress enforcement, quality approval or a release.
+`explain invoke` retains the existing configuration-enabled veto and explicit
+operator lock; these commands grant no fallback or source mutation.
+
+Ten additional synthetic/protocol/SDK/CLI controls are authored, including
+privacy, accepted-subset arithmetic, unknown/duplicate facts/citations,
+disabled/cancelled preflight, versioned fresh setup and old-lock refusal.
+All compiler/tests/format/lint/official schema/native/provider/model/host
+checks remain **NOT RUN**. This checkpoint does not yet project PNG/SVG/
+FFV1 outcomes or qualify an actual model; that retained scope remains #133.
