@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://egohygiene.io/schemas/optiflow/media-preview-pin/v1.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "directory",
+    "receipt_digest"
+  ],
+  "properties": {
+    "directory": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "receipt_digest": {
+      "$ref": "#/$defs/digest"
+    }
+  },
+  "$defs": {
+    "digest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "value"
+      ],
+      "properties": {
+        "algorithm": {
+          "const": "blake3-256"
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}

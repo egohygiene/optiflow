@@ -1,0 +1,128 @@
+{
+  "schema": "optiflow.media-preview-request.v1",
+  "configuration": {
+    "source": "/absolute/media/source.mp4",
+    "ffmpeg": {
+      "path": "/absolute/tools/ffmpeg",
+      "digest": {
+        "algorithm": "blake3-256",
+        "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    "ffprobe": {
+      "path": "/absolute/tools/ffprobe",
+      "digest": {
+        "algorithm": "blake3-256",
+        "value": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    },
+    "sandbox": {
+      "schema": "optiflow.linux-mp4-delivery-sandbox.v1",
+      "systemd_run": {
+        "path": "/absolute/tools/systemd-run",
+        "digest": {
+          "algorithm": "blake3-256",
+          "value": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        }
+      },
+      "systemctl": {
+        "path": "/absolute/tools/systemctl",
+        "digest": {
+          "algorithm": "blake3-256",
+          "value": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      "helper": {
+        "path": "/absolute/tools/optiflow",
+        "digest": {
+          "algorithm": "blake3-256",
+          "value": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        }
+      },
+      "user_bus": "/absolute/selected/bus",
+      "provider_subtree_memory_bytes": 1073741824,
+      "provider_scratch_bytes": 805306368,
+      "minimum_free_bytes": 67108864
+    },
+    "private_workdir": "/absolute/private/work",
+    "artifact_root": "/absolute/private/artifacts",
+    "control": {
+      "kind": "quality",
+      "crf": 18,
+      "preset": "medium"
+    },
+    "limits": {
+      "input_bytes": 536870912,
+      "candidate_bytes": 33554432,
+      "elapsed_ms": 120000,
+      "memory_admission_bytes": 2147483648,
+      "working_bytes": 2147483648,
+      "minimum_free_bytes": 67108864
+    }
+  },
+  "backend": {
+    "schema": "optiflow.media-backend-request.v1",
+    "provider": {
+      "content_digest": {
+        "algorithm": "blake3-256",
+        "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "build_digest": {
+        "algorithm": "blake3-256",
+        "value": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "version": "8.0.1",
+      "host_os": "linux",
+      "host_architecture": "x86_64"
+    },
+    "requested": {
+      "backend": "software",
+      "container": "direct_mp4",
+      "pixel_format": "yuv420p",
+      "width": 576,
+      "height": 1024,
+      "width_alignment": 16,
+      "height_alignment": 16
+    },
+    "software_fallback": null,
+    "evidence": []
+  },
+  "geometry": {
+    "schema": "optiflow.media-geometry-request.v1",
+    "source": {
+      "width": 1280,
+      "height": 720,
+      "sample_aspect_ratio": {
+        "numerator": 1,
+        "denominator": 1
+      },
+      "rotation_degrees": 0
+    },
+    "operation": {
+      "kind": "cover",
+      "canvas": {
+        "width": 576,
+        "height": 1024
+      },
+      "anchor": "center",
+      "offset_x": 0,
+      "offset_y": 0,
+      "rounding": "aligned_edges"
+    },
+    "alignment": {
+      "width": 16,
+      "height": 16
+    },
+    "allow_upscale": true,
+    "allow_aspect_distortion": true,
+    "scaler": "lanczos"
+  },
+  "window": {
+    "start_milliseconds": 300000,
+    "duration_milliseconds": 10000
+  },
+  "audio": {
+    "kind": "reencode_aac",
+    "bitrate_bps": 192000
+  }
+}

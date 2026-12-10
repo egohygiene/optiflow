@@ -22,7 +22,7 @@ pub struct Trace {
     pub decoded_content_digest: EvidenceDigest,
     pub trace_digest: EvidenceDigest,
 }
-fn trace(bytes: &[u8], track: &TrackSummary) -> Result<Trace> {
+pub(crate) fn trace(bytes: &[u8], track: &TrackSummary) -> Result<Trace> {
     ensure!(
         bytes.len() <= worker::TRACE_BYTES,
         "decode trace exceeds bound"

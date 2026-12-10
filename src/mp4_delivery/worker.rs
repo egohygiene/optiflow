@@ -15,6 +15,8 @@ use std::{
     io::Read,
     time::{Duration, Instant},
 };
+mod preview;
+pub(crate) use preview::{Job as PreviewJob, FLAG as PREVIEW_FLAG};
 pub(crate) const FLAG: &str = "__optiflow-mp4-worker-v1";
 pub(crate) const MAGIC: &[u8; 8] = b"OPMP4V1\n";
 pub(crate) const REPORT_BYTES: usize = 131_072;
@@ -179,7 +181,14 @@ pub(crate) fn expected_argv(job: &Job) -> Result<Vec<Vec<String>>> {
     }
 }
 fn operate(job: &Job) -> Result<()> {
+    operate_bound(job,None)
+}
+fn operate_bound(job:&Job,preview:Option<&PreviewJob>)->Result<()> {
     job.validate()?;
+    if let Some(selected)=preview {
+        selected.validate()?;
+        ensure!(digest(&selected.admission)?==digest(job)?,"preview admission differs");
+    }
     #[cfg(target_os = "linux")]
     {
         crate::video_sandbox::observe_guard(job.provider_memory_bytes, job.scratch_bytes)?;
@@ -314,12 +323,12 @@ fn operate(job: &Job) -> Result<()> {
                 TRACE_BYTES,
             )?,
             Operation::Encode => {
-                for args in encode_argv(
-                    &job.control,
-                    &job.allocation,
-                    job.media.video.timescale,
-                    job.media.movie_timescale,
-                )? {
+                let commands=if let Some(selected)=preview {
+                    vec![selected.arguments()?]
+                } else {
+                    encode_argv(&job.control,&job.allocation,job.media.video.timescale,job.media.movie_timescale)?
+                };
+                for args in commands {
                     ensure!(
                         invoke(&job.ffmpeg.path, args, 4096)?.is_empty(),
                         "encoder emitted unexpected stdout"
@@ -368,7 +377,7 @@ fn operate(job: &Job) -> Result<()> {
         guard()?;
         let report = Report {
             schema: "optiflow.mp4-worker-report.v1".into(),
-            job_digest: digest(job)?,
+            job_digest: if let Some(selected)=preview {digest(selected)?} else {digest(job)?},
             output_digest: hash(&bytes),
             output_bytes: bytes.len() as u64,
             children,
@@ -392,6 +401,7 @@ fn operate(job: &Job) -> Result<()> {
     }
 }
 pub fn internal_worker(args: &[OsString]) -> Option<std::process::ExitCode> {
+    if args.get(1).is_some_and(|v|v==PREVIEW_FLAG) {return preview::internal_worker(args);}
     if args.get(1).is_none_or(|v| v != FLAG) {
         return None;
     }
@@ -411,7 +421,13 @@ pub fn internal_worker(args: &[OsString]) -> Option<std::process::ExitCode> {
         std::process::ExitCode::FAILURE
     })
 }
-pub(crate) fn unpack(mut bytes: Vec<u8>, job: &Job) -> Result<(Report, Vec<u8>)> {
+pub(crate) fn unpack(bytes:Vec<u8>,job:&Job)->Result<(Report,Vec<u8>)> {
+    unpack_for(bytes,job,digest(job)?)
+}
+pub(crate) fn unpack_preview(bytes:Vec<u8>,job:&PreviewJob)->Result<(Report,Vec<u8>)> {
+    preview::unpack(bytes,job)
+}
+fn unpack_for(mut bytes:Vec<u8>,job:&Job,expected_job:EvidenceDigest)->Result<(Report,Vec<u8>)> {
     ensure!(
         bytes.len() >= 12 && bytes.get(..8) == Some(MAGIC.as_slice()),
         "worker frame missing"
@@ -425,7 +441,7 @@ pub(crate) fn unpack(mut bytes: Vec<u8>, job: &Job) -> Result<(Report, Vec<u8>)>
     let data = bytes.split_off(12 + size);
     ensure!(
         report.schema == "optiflow.mp4-worker-report.v1"
-            && report.job_digest == digest(job)?
+            && report.job_digest == expected_job
             && report.output_bytes == data.len() as u64
             && report.output_digest == hash(&data)
             && !report.runtime_qualified

@@ -19,7 +19,7 @@ related: [ADR-0002]
 supersedes: []
 superseded_by: []
 affected_repositories: [egohygiene/optiflow]
-affected_contracts: [optiflow.media-backend-request.v1, optiflow.media-backend-plan.v1, optiflow.media-geometry-request.v1, optiflow.media-geometry-plan.v1]
+affected_contracts: [optiflow.media-backend-request.v1, optiflow.media-backend-plan.v1, optiflow.media-geometry-request.v1, optiflow.media-geometry-plan.v1, optiflow.media-preview-request.v1, optiflow.media-preview-plan.v1, optiflow.media-preview-receipt.v1]
 exceptions: []
 ---
 
@@ -65,3 +65,15 @@ rotation/chroma domains refuse; aspect distortion and upscale are independent
 permissions. Supplied geometry remains a declaration until native source binding.
 Nine additional controls are authored, NOT RUN; this does not qualify preview
 execution or accept this proposal.
+
+## Bounded preview checkpoint
+
+The additive guarded preview job uses the existing source/tool/resource session
+and worker transport. It retains actual source/window/build/geometry, full
+candidate decode and a distinct private receipt. Existing full-media/audio-copy/
+mutation contracts keep their original meaning. The first native profile is
+the existing closed Linux MP4 domain, with explicit AAC loss and zero-rebased
+preview clocks; copied audio and other platforms refuse. Visual reference/
+corruption calibration and production qualification remain unestablished.
+Ten additional controls are authored, NOT RUN. No accepted shared package or
+cross-repository placement is introduced.
