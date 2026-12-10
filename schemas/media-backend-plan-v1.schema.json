@@ -1,0 +1,281 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://egohygiene.io/schemas/optiflow/media-backend-plan/v1.json",
+  "title": "Explicit media backend selection plan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "plan_digest",
+    "payload"
+  ],
+  "properties": {
+    "schema": {
+      "const": "optiflow.media-backend-plan.v1"
+    },
+    "plan_digest": {
+      "$ref": "#/$defs/digest"
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "request",
+        "subject_digest",
+        "effective_profile",
+        "effective_encoder",
+        "selection",
+        "reason",
+        "evidence_origin",
+        "automatic_retry",
+        "post_invocation_fallback",
+        "provider_invoked",
+        "native_qualified",
+        "execution_authority"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/request"
+        },
+        "subject_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "effective_profile": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/profile"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "effective_encoder": {
+          "enum": [
+            "libx264",
+            null
+          ]
+        },
+        "selection": {
+          "enum": [
+            "prepared",
+            "prepared_with_explicit_fallback",
+            "unavailable"
+          ]
+        },
+        "reason": {
+          "enum": [
+            "explicit_software_candidate_path",
+            "hardware_runner_unqualified; explicit_prelaunch_software_only",
+            "hardware_runner_unqualified; no_implicit_fallback"
+          ]
+        },
+        "evidence_origin": {
+          "const": "caller_supplied_unverified_references; stages_do_not_imply_each_other"
+        },
+        "automatic_retry": {
+          "const": false
+        },
+        "post_invocation_fallback": {
+          "const": false
+        },
+        "provider_invoked": {
+          "const": false
+        },
+        "native_qualified": {
+          "const": false
+        },
+        "execution_authority": {
+          "const": false
+        }
+      }
+    }
+  },
+  "$defs": {
+    "digest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "value"
+      ],
+      "properties": {
+        "algorithm": {
+          "const": "blake3-256"
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "backend",
+        "container",
+        "pixel_format",
+        "width",
+        "height",
+        "width_alignment",
+        "height_alignment"
+      ],
+      "properties": {
+        "backend": {
+          "enum": [
+            "software",
+            "media_codec",
+            "video_toolbox",
+            "nvenc",
+            "qsv",
+            "vaapi"
+          ]
+        },
+        "container": {
+          "enum": [
+            "direct_mp4",
+            "staged_mpeg_ts_to_mp4"
+          ]
+        },
+        "pixel_format": {
+          "enum": [
+            "yuv420p",
+            "nv12"
+          ]
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 8192
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 8192
+        },
+        "width_alignment": {
+          "enum": [
+            2,
+            4,
+            8,
+            16,
+            32,
+            64,
+            128,
+            256
+          ]
+        },
+        "height_alignment": {
+          "enum": [
+            2,
+            4,
+            8,
+            16,
+            32,
+            64,
+            128,
+            256
+          ]
+        }
+      }
+    },
+    "provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "content_digest",
+        "build_digest",
+        "version",
+        "host_os",
+        "host_architecture"
+      ],
+      "properties": {
+        "content_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "build_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._+-]{1,128}$"
+        },
+        "host_os": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._+-]{1,128}$"
+        },
+        "host_architecture": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._+-]{1,128}$"
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stage",
+        "subject_digest",
+        "record_digest"
+      ],
+      "properties": {
+        "stage": {
+          "enum": [
+            "compiled_listed",
+            "initialized",
+            "sample_operational",
+            "independently_decoded",
+            "perceptually_reviewed",
+            "container_compatible"
+          ]
+        },
+        "subject_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "record_digest": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "provider",
+        "requested",
+        "software_fallback",
+        "evidence"
+      ],
+      "properties": {
+        "schema": {
+          "const": "optiflow.media-backend-request.v1"
+        },
+        "provider": {
+          "$ref": "#/$defs/provider"
+        },
+        "requested": {
+          "$ref": "#/$defs/profile"
+        },
+        "software_fallback": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/profile"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "$ref": "#/$defs/evidence"
+          }
+        }
+      }
+    }
+  }
+}

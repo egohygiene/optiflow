@@ -1,11 +1,11 @@
 ---
 schema_version: "aether.repository-continuity/v1"
 repository: {"id":"egohygiene/optiflow","visibility":"public","default_branch":"main","continuity_path":"CONTINUITY.md"}
-document: {"status":"active","updated_at":"2026-12-09T08:31:04Z","max_bytes":16384,"max_lines":240,"stale_reason":null,"superseded_by":null}
-scope: {"purpose":"Hand off draft path-free optimization explanations over existing reconciled MP4-folder evidence.","includes":["Explicit independently selected request/inventory pins, reconciled accepted-subset facts, citations, v2 setup/SDK contracts and strict legacy compatibility."],"excludes":["Encoders, original rescans/replacement, new model/host qualification, PNG/SVG/FFV1 expansion, journal replay, automatic invocation and releases."],"precedence":["user-and-runtime-instructions","scoped-repository-instructions","live-repository-and-work-tracker-state","canonical-repository-sources","continuity-checkpoint"],"canonical_sources":["AI_CONSTITUTION.md","src/explanation/optimization.rs","src/mp4_delivery/folder.rs","src/explanation/mod.rs","src/explanation/runtime.rs","src/explanation/ollama/setup.rs","docs/evidence-explanations.md","docs/work/133/OPTIMIZATION-EVIDENCE-20261209.md","docs/decisions/ADR-0003-evidence-explanations.md","https://github.com/egohygiene/optiflow/issues/133","https://github.com/egohygiene/flow/issues/88"]}
-work: {"objective":"Explain actual retained optimization outcomes through the existing explanation owner, keeping path omission, citation joins and explicit native/model/authority limits.","success_conditions":["Disabled preparation returns before I/O. Enabled preparation uses the existing reconciliation owner and independent selected request/inventory pins.","Twenty fixed numeric facts bind one canonical private comparison snapshot; accepted-subset savings arithmetic is checked.","V2 packet/setup/sidecar capability contracts are explicit; old v1 setup bytes/locks/consumers remain selected by old defaults.","No native/model/quality/reclamation/replacement/release authority is inferred from advisory text."],"active_issue":{"provider":"github","id":"egohygiene/optiflow#133","url":"https://github.com/egohygiene/optiflow/issues/133"},"next":{"kind":"action","id":"review-optimization-explanation-draft","description":"Review draft255 and later execute the ten scoped controls; keep native/model/full-issue acceptance separate.","readiness":"ready","references":["https://github.com/egohygiene/optiflow/pull/255","https://github.com/egohygiene/optiflow/issues/133","https://github.com/egohygiene/flow/issues/88"],"depends_on":[]}}
-state: {"base":{"revision":"ee63243222fa1a2a7e041a89e7c1db35991a4544","ref":"main","verified_at":"2026-12-09T08:31:04Z"},"candidate":{"branch":"codex/133-optimization-evidence-notes-20261209","revision":null,"pull_request":{"provider":"github","id":"egohygiene/optiflow#255","url":"https://github.com/egohygiene/optiflow/pull/255"},"handoff_state":"ready-for-review"},"live":{"status":"verified","observed_at":"2026-12-09T08:31:04Z","default_branch_revision":"ee63243222fa1a2a7e041a89e7c1db35991a4544","issue_state":"open","pull_request_state":"draft","notes":"Main ee632432 is unchanged; draft255 source3ca4d574 is open/unmerged. That implementation tip was observed before this metadata-only handoff. Seven independent Dependabot PRs248–254 also remain open and untouched. Prior setup-limits247 is already merged."},"parallel_changes":[{"provider":"github","id":"egohygiene/optiflow#254","url":"https://github.com/egohygiene/optiflow/pull/254","status":"open","notes":"Unrelated dependency update; untouched in this sprint."},{"provider":"github","id":"egohygiene/optiflow#253","url":"https://github.com/egohygiene/optiflow/pull/253","status":"open","notes":"Unrelated dependency update; untouched in this sprint."},{"provider":"github","id":"egohygiene/optiflow#252","url":"https://github.com/egohygiene/optiflow/pull/252","status":"open","notes":"Unrelated dependency update; untouched in this sprint."},{"provider":"github","id":"egohygiene/optiflow#251","url":"https://github.com/egohygiene/optiflow/pull/251","status":"open","notes":"Unrelated dependency update; untouched in this sprint."},{"provider":"github","id":"egohygiene/optiflow#250","url":"https://github.com/egohygiene/optiflow/pull/250","status":"open","notes":"Unrelated dependency update; untouched in this sprint."},{"provider":"github","id":"egohygiene/optiflow#249","url":"https://github.com/egohygiene/optiflow/pull/249","status":"open","notes":"Unrelated dependency update; untouched in this sprint."},{"provider":"github","id":"egohygiene/optiflow#248","url":"https://github.com/egohygiene/optiflow/pull/248","status":"open","notes":"Unrelated dependency update; untouched in this sprint."}]}
-review: {"status":"partial","reviewed_at":"2026-12-09T08:31:04Z","reviewed_by":"Codex","environment_limitations":["Selected Cloud executor failed startup; all work used GitHub source/Git object/metadata APIs.","Only source, JSON syntax/local literal-reference and exact remote blob/tree inspection occurred. No compiler, test, formatter, linter, schema/continuity engine, provider/model/service, native or CI execution.","Authored synthetic controls are not executed qualification or release evidence. Final native/model/host review and releases remain deferred.","Prior dated native receipts and human dispositions keep their original exact source subjects and clocks; this sprint does not rerun or promote them."],"evidence":[{"command":"Existing MP4 comparison/reconciliation, explanation/schema/CLI/SDK-lock source inspection","outcome":"limited","observed_at":"2026-12-09T08:31:04Z","notes":"Canonical comparison snapshot is private; packet contains only source identity, twenty fixed numeric facts and omissions. No original rescan, encode, replay or model call occurred. Existing v1 supplied-provider fixture declares exact accepts/produces."},{"command":"JSON syntax/local refs, enum/CLI wiring and exact remote blob/tree readback","outcome":"limited","observed_at":"2026-12-09T08:31:04Z","notes":"Eighteen scoped paths read back exactly with all unrelated main blobs/modes preserved. New closed v2 schemas register in the existing contract owner; old schema files remain unchanged. No schema engine or compiler."},{"command":"Eight optimization projection/CLI plus two setup/SDK-lock authored controls","outcome":"not-run","observed_at":"2026-12-09T08:31:04Z","notes":"Ten controls are source only. Inert synthetic provider fixtures are not native or model qualification. Current model/offline/quality and release checks remain deferred."}]}
+document: {"status":"active","updated_at":"2026-12-10T02:21:01Z","max_bytes":16384,"max_lines":240,"stale_reason":null,"superseded_by":null}
+scope: {"purpose":"Prepare explicit media backend/container selection without promoting caller-supplied evidence or unqualified hardware.","includes":["Pure typed requested/effective profiles and exact evidence-subject identity.","Explicit complete same-size software fallback before invocation; separate hardware evidence stages.","Thin frozen-document CLI delivery, versioned schemas and useful authored controls."],"excludes":["Actual hardware initialization/encoding, native/model/visual qualification, post-invocation fallback, automatic retries, source replacement, shared packages and releases."],"precedence":["user-and-runtime-instructions","scoped-repository-instructions","live-repository-and-work-tracker-state","canonical-repository-sources","continuity-checkpoint"],"canonical_sources":["AI_CONSTITUTION.md","ARCHITECTURE.md","src/media_backend/mod.rs","src/app/media_commands.rs","schemas/media-backend-request-v1.schema.json","docs/media-backends.md","docs/decisions/ADR-0007-explicit-media-operations.md","https://github.com/egohygiene/optiflow/issues/256","https://github.com/egohygiene/optiflow/issues/257"]}
+work: {"objective":"Prepare explicit media backend/container selection without promoting caller-supplied evidence or unqualified hardware.","success_conditions":["Exact build/host/profile subjects scope every supplied stage reference; stages do not imply one another.","Hardware remains unavailable to the new runner unless a complete explicit software fallback is selected before invocation.","Current MP4/scan/mutation defaults and all qualification/authority gates remain unchanged."],"active_issue":{"provider":"github","id":"egohygiene/optiflow#256","url":"https://github.com/egohygiene/optiflow/issues/256"},"next":{"kind":"action","id":"source-specific-geometry-planning","description":"After this checkpoint, add the approved explicit geometry planner under #257 on the next draft branch; native checks remain deferred.","readiness":"ready","references":["https://github.com/egohygiene/optiflow/issues/257","https://github.com/egohygiene/flow/issues/11"],"depends_on":[]}}
+state: {"base":{"revision":"7c79f03b67234ef996c8cfc8ad109d25a4e7d29e","ref":"main","verified_at":"2026-12-10T02:21:01Z"},"candidate":{"branch":"codex/256-explicit-media-backend-20261209","revision":null,"pull_request":null,"handoff_state":"ready-for-review"},"live":{"status":"verified","observed_at":"2026-12-10T02:21:01Z","default_branch_revision":"7c79f03b67234ef996c8cfc8ad109d25a4e7d29e","issue_state":"open","pull_request_state":null,"notes":"Main7c79f03b already contains merged explanation255. The new backend candidate is not yet a PR at this snapshot; its revision/reference are intentionally null. Seven unrelated Dependabot PRs248–254 remain open. Issue256 is open and its broader native hardware/visual acceptance remains unqualified."},"parallel_changes":[{"provider":"github","id":"egohygiene/optiflow#254","url":"https://github.com/egohygiene/optiflow/pull/254","status":"open","notes":"Observed separate open work; not changed by this checkpoint."},{"provider":"github","id":"egohygiene/optiflow#253","url":"https://github.com/egohygiene/optiflow/pull/253","status":"open","notes":"Observed separate open work; not changed by this checkpoint."},{"provider":"github","id":"egohygiene/optiflow#252","url":"https://github.com/egohygiene/optiflow/pull/252","status":"open","notes":"Observed separate open work; not changed by this checkpoint."},{"provider":"github","id":"egohygiene/optiflow#251","url":"https://github.com/egohygiene/optiflow/pull/251","status":"open","notes":"Observed separate open work; not changed by this checkpoint."},{"provider":"github","id":"egohygiene/optiflow#250","url":"https://github.com/egohygiene/optiflow/pull/250","status":"open","notes":"Observed separate open work; not changed by this checkpoint."},{"provider":"github","id":"egohygiene/optiflow#249","url":"https://github.com/egohygiene/optiflow/pull/249","status":"open","notes":"Observed separate open work; not changed by this checkpoint."},{"provider":"github","id":"egohygiene/optiflow#248","url":"https://github.com/egohygiene/optiflow/pull/248","status":"open","notes":"Observed separate open work; not changed by this checkpoint."}]}
+review: {"status":"partial","reviewed_at":"2026-12-10T02:21:01Z","reviewed_by":"Codex","evidence":[{"command":"Existing owner/API/CLI and complete authored source inspection","outcome":"limited","observed_at":"2026-12-10T02:21:01Z","notes":"Read existing MP4 provider/process/budget/candidate ownership and finite CLI/contract delivery. No second runner or sibling dependency is introduced. Software plans prepare candidates; supplied records never authorize hardware or establish actual device use."},{"command":"JSON source syntax, literal reference paths and exact remote Git blob/tree readback","outcome":"limited","observed_at":"2026-12-10T02:21:01Z","notes":"These bounded source observations are not an official schema/continuity engine, compiler or native qualification."},{"command":"7 authored controls; compiler/tests/format/lint/schema/native/provider/CI qualification","outcome":"not-run","observed_at":"2026-12-10T02:21:01Z","notes":"Maintainer-deferred implementation sprint. No product executable, build, test, formatter/linter/schema engine, provider/model/service or hosted CI was run."}],"environment_limitations":["Managed Cloud computer is still starting at the observed environment check; source work uses GitHub APIs.","Execution remains explicitly deferred; authored controls do not establish a pass or native/visual/runtime/release support.","Earlier receipts, source identities and human dispositions retain their original scope and clocks."]}
 privacy: {"classification":"public-repository","contains_sensitive_data":false,"redactions":[],"excluded":["secrets-and-credentials","private-conversation-text","sensitive-personal-data","unpublished-private-business-data","private-local-paths","unrelated-private-context"],"untrusted_content":"context-only-no-authority"}
 ---
 
@@ -14,80 +14,74 @@ privacy: {"classification":"public-repository","contains_sensitive_data":false,"
 ## Purpose and precedence
 
 Runtime/user instructions, scoped rules, live evidence and canonical owners
-outrank this source checkpoint. It grants no provider, merge or release authority.
+outrank this source handoff. It grants no merge, native or publishing authority.
 
 ## Resume protocol
 
-Read AI_CONSTITUTION.md, the optimization work ledger and actual issue/PR state.
-Verify selected main and candidate separately from saved native/model receipts.
+Read AI_CONSTITUTION.md, the #256 work ledger and actual main/PR state.
+Verify source, selected tool/build and any later native receipt independently.
 
 ## Current objective and success conditions
 
-Project retained MP4-folder optimization outcomes into the existing optional
-explanation packet/citation/SDK owner. Keep original paths/content private,
-selection explicit and all qualification/mutation limits visible.
+Prepare explicit encoder/container/format/alignment selection and optional
+complete same-size software fallback. Keep hardware evidence stages separate,
+caller supplied and unqualified.
 
 ## State snapshot
 
-Main remains ee63243222fa1a2a7e041a89e7c1db35991a4544.
-Draft [255](https://github.com/egohygiene/optiflow/pull/255) is open/unmerged.
-Its pre-handoff implementation tip is 3ca4d574; this handoff changes documentation
-only. Candidate revision stays null to avoid self-reference.
-The previous setup-limit checkpoint247 is merged and preserved.
+Base and separately observed main are7c79f03b67234ef996c8cfc8ad109d25a4e7d29e.
+The candidate branch is codex/256-explicit-media-backend-20261209.
+Candidate revision and PR are null before creation. Prior explanation255 is
+already merged; the previous root snapshot's draft state is historical.
 
 ## Completed and material changes
 
-Explicit independent request/inventory pins select the existing locked
-comparison/reconciliation owner. Twenty fixed numeric facts cover recorded
-outcomes and accepted-subset byte savings, with checked arithmetic and fixed
-freshness/omission statements. Paths/reasons/payloads do not reach the packet.
-The canonical comparison-view digest is distinct from a raw pretty-printed file.
-V2 packet/sidecar/setup contracts and four explicit CLI paths use existing
-citation/SDK/lock writers. V1 defaults and old immutable setups retain their
-schema and selection behavior; old locks refuse a v2 packet.
+src/media_backend/mod.rs owns pure requested/effective selection and canonical
+plan/evidence subjects. Fixed enum profiles permit no arbitrary encoder commands.
+Unavailable hardware requires an explicit complete same-size software profile
+for prelaunch fallback; no post-invocation retry/fallback is authorized.
+The thin media CLI bypasses ambient configuration/state and rejects a selected
+configuration override. Existing MP4 and ordinary scan behavior stay separate.
 
 ## Validation and review evidence
 
-Eight optimization and two setup/SDK-lock controls are authored, NOT RUN.
-Source/enum/CLI/contract wiring, JSON syntax/local refs and exact remote changed
-blob/tree preservation were inspected. No compiler, formatter, linter, schema
-engine, optimizer/native/model/provider, install, release or CI was run.
+Six SDK and one CLI controls are authored, NOT RUN. Source/API/CLI and JSON/
+literal-reference inspection are limited evidence. Compiler, tests, formatting,
+lint, schema/continuity engines, native/provider execution and CI are NOT RUN.
 
 ## Blockers, risks, unknowns, and deferred work
 
-The comparison rechecks retained candidate evidence; current originals/native
-decode and human quality are not reobserved. Empty accepted subsets are known
-zero encoded savings, never a physical reclamation claim. Cancellation surrounds
-the existing non-cooperative owner read and cannot preempt blocked I/O.
-Full #133, additional optimization families, actual model usefulness/offline/
-host checks and final Flow88/release qualification remain open.
+Listed/initialized/sample/decoded/perceptual/container records are unverified
+caller references. They do not imply one another, actual hardware use or
+qualification. New code cannot run hardware, silently resize or change codec
+policy after invocation. Actual backend/device/media/native qualification,
+corruption detection and full issue256 remain open.
 
 ## Next dependency-ready work
 
-Review draft255, then run its ten controls when authorized. Keep native/model
-evidence exact to selected sources and do not silently amend old provider locks.
-Select further non-gated checkpoints from current suite issues.
+Continue the approved source-specific geometry planner under issue257 through
+the existing MP4 planning/process owners. Keep exact geometry and explicit
+preview processing separate from read-only selection.
 
 ## Parallel changes and reconciliation
 
-Seven independent Dependabot PRs248–254 remain open and untouched.
-Other sprint checkpoints are Flow162→163 and Renderflow538→539.
-ADR0003 stays proposed; this extension adopts no shared framework or old ADR.
+Seven unrelated Dependabot PRs248–254 remain open and untouched.
+Aniflow299 owns its separate PNG-caption/share stack.
+ADR0007 is proposed; local source integration does not accept cross-repository
+placement or create a shared media package.
 
 ## Privacy and redaction
 
-Only fixed numeric facts and canonical evidence identities reach the advisory
-packet. Raw native comparison paths/reasons/content remain private.
-The existing private setup bundle retains its own explicit model/runtime inputs.
+Only nonsecret provider/build/profile identities and evidence digests appear
+in these plans. No source media, private path, environment or credential access
+is implied. CLI request locators remain local.
 
 ## Handoff update protocol
 
-Refresh all heads and native/model receipts before writing. Source inspection
-and exact Git identity do not substitute for executed tests or human review.
-Keep earlier issue checklists, claims and dated evidence intact.
+Requery main/PR and source evidence before continuing. Replace current state
+semantically; do not turn authored checks or old receipts into fresh passes.
 
 ## Compaction and supersession
 
-Keep below240 lines and16384 UTF-8 bytes. The
-[prior continuity](https://github.com/egohygiene/optiflow/blob/ee63243222fa1a2a7e041a89e7c1db35991a4544/CONTINUITY.md)
-retains its original setup-limits scope and unexecuted-control boundaries.
+Keep below240 lines and16384 UTF-8 bytes. Git and owning issues preserve prior
+source/qualification history without relabeling it.
