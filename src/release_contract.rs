@@ -8,6 +8,7 @@ pub fn describe() -> Value {
         "library_version":env!("CARGO_PKG_VERSION"),"registry_channel":"unavailable",
         "primary_binary":"optiflow","qualification":"not_established_by_contract_description",
         "profiles":[
+            {"id":"explicit-media-geometry-v1","source_mutation":false,"state":"integer_preparation_only; native_source_rebinding_required","provider_invoked":false},
             {"id":"explicit-media-backend-v1","source_mutation":false,"state":"preparation_only; hardware_unavailable_and_unqualified","provider_invoked":false},
             {"id":"read-only-inventory-v1","source_mutation":false,"state":"implemented_source; exact published artifact remains separately pinned"},
             {"id":"exact-dedup-transaction-v0.2","source_mutation":true,"state":"requires_existing_native_qualification_and_exact_authority"},
@@ -20,6 +21,8 @@ pub fn describe() -> Value {
         "native_packaging_targets":["x86_64-unknown-linux-gnu","aarch64-apple-darwin","x86_64-apple-darwin"],
         "retained_target_objectives":["x86_64-pc-windows-msvc"],
         "schemas":[
+            {"name":"media-geometry-request-v1.schema.json","document":include_str!("../schemas/media-geometry-request-v1.schema.json")},
+            {"name":"media-geometry-plan-v1.schema.json","document":include_str!("../schemas/media-geometry-plan-v1.schema.json")},
             {"name":"media-backend-request-v1.schema.json","document":include_str!("../schemas/media-backend-request-v1.schema.json")},
             {"name":"media-backend-plan-v1.schema.json","document":include_str!("../schemas/media-backend-plan-v1.schema.json")},
             {"name":"explanation-packet-v2.schema.json","document":include_str!("../schemas/explanation-packet-v2.schema.json")},

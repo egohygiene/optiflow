@@ -19,7 +19,7 @@ related: [ADR-0002]
 supersedes: []
 superseded_by: []
 affected_repositories: [egohygiene/optiflow]
-affected_contracts: [optiflow.media-backend-request.v1, optiflow.media-backend-plan.v1]
+affected_contracts: [optiflow.media-backend-request.v1, optiflow.media-backend-plan.v1, optiflow.media-geometry-request.v1, optiflow.media-geometry-plan.v1]
 exceptions: []
 ---
 
@@ -56,3 +56,12 @@ Current MP4/mutation contracts remain unchanged. New media preparation is
 additive and grants no execution or release authority. Seven authored controls
 are NOT RUN under the maintainer-deferred execution instruction. Source
 integration does not accept this proposal or decide cross-repository ownership.
+
+## Geometry checkpoint
+
+The finite integer-ratio planner now records explicit crop/canvas/scale/padding,
+anchor alignment and requested/scaling aspect factors. Unsupported square-pixel/
+rotation/chroma domains refuse; aspect distortion and upscale are independent
+permissions. Supplied geometry remains a declaration until native source binding.
+Nine additional controls are authored, NOT RUN; this does not qualify preview
+execution or accept this proposal.

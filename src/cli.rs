@@ -1034,6 +1034,11 @@ pub struct MediaArgs {
 }
 #[derive(Debug, Subcommand)]
 pub enum MediaCommand {
+    /// Resolve explicit source geometry without reading media or running a provider.
+    GeometryPlan {
+        #[arg(long)]
+        request: PathBuf,
+    },
     /// Resolve explicit backend/container/fallback declarations without probing tools.
     BackendPlan {
         #[arg(long)]
@@ -1042,7 +1047,10 @@ pub enum MediaCommand {
 }
 impl MediaCommand {
     pub fn name(&self) -> &'static str {
-        match self { Self::BackendPlan { .. } => "media backend-plan" }
+        match self {
+            Self::BackendPlan { .. } => "media backend-plan",
+            Self::GeometryPlan { .. } => "media geometry-plan",
+        }
     }
 }
 #[cfg(test)]
@@ -1054,5 +1062,18 @@ mod media_cli_tests {
         assert_eq!(cli.command_name(),"media backend-plan");
         assert!(Cli::try_parse_from(["optiflow","media","backend-plan"]).is_err());
         assert!(Cli::try_parse_from(["optiflow","media","backend-plan","--request","r","--encoder","sh"]).is_err());
+    }
+}
+
+
+#[cfg(test)]
+mod geometry_cli_tests {
+    use super::*;
+    #[test]
+    fn geometry_cli_requires_its_frozen_document_and_refuses_filter_strings() {
+        let cli=Cli::try_parse_from(["optiflow","media","geometry-plan","--request","geometry.json","--json"]).unwrap();
+        assert_eq!(cli.command_name(),"media geometry-plan");
+        assert!(Cli::try_parse_from(["optiflow","media","geometry-plan"]).is_err());
+        assert!(Cli::try_parse_from(["optiflow","media","geometry-plan","--request","r","--filter","crop=1:1"]).is_err());
     }
 }

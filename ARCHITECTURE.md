@@ -633,3 +633,10 @@ existing command/schema ownership without ambient configuration or state. Any
 later preview reuses existing media process/budget/candidate owners; ordinary
 MP4, inventory and mutation profiles retain their current contracts and gates.
 See [the guide](docs/media-backends.md) and [proposed ADR-0007](docs/decisions/ADR-0007-explicit-media-operations.md).
+
+The additive media_geometry owner resolves one explicit finite source/crop/scale/
+canvas operation using integer ratios and declared alignment/rounding. It refuses
+unsupported SAR/rotation and exposes any scaling distortion/upscale permission.
+Its plans are caller declarations until the existing native preview source owner
+rebinds them. See [geometry](docs/media-geometry.md); no ordinary optimization,
+lossless or mutation semantics change.

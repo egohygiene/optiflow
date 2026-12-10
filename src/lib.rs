@@ -19,6 +19,7 @@ pub mod hashing;
 pub mod inventory;
 pub mod media_profiles;
 pub mod media_backend;
+pub mod media_geometry;
 pub mod mp4_delivery;
 pub mod observation;
 pub mod outcome;
