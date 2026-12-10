@@ -19,6 +19,7 @@ mod execution_commands;
 mod explanation_commands;
 mod extension_commands;
 mod mp4_commands;
+mod media_commands;
 mod optimize_commands;
 mod replacement_commands;
 mod reporting;
@@ -54,6 +55,18 @@ impl Execution {
 }
 
 pub fn run(cli: Cli, signals: &SignalState) -> (CommandResult, OutputFormat) {
+    if let Command::Media(a) = &cli.command {
+        if cli.config.is_some() {
+            return (CommandResult::failure(cli.command_name(), Diagnostic::new(
+                DiagnosticCode::ConfigurationSelectorConflict, DiagnosticSeverity::Error,
+                DiagnosticClassification::Input, DiagnosticImpact::BlocksCommand,
+                "media commands consume an explicit frozen request and cannot select configuration overrides",
+            )), cli.selected_output_format());
+        }
+        let execution=media_commands::run(&a.command,signals);
+        return (CommandResult::resolve(cli.command_name(),execution.coverage,execution.artifacts,
+            execution.diagnostics,execution.result),cli.selected_output_format());
+    }
     if let Command::Diagnostics(a) = &cli.command {
         let value = diagnostics_commands::run(&a.command, signals);
         return (
@@ -182,6 +195,7 @@ pub fn run(cli: Cli, signals: &SignalState) -> (CommandResult, OutputFormat) {
         );
     }
     let execution = match cli.command {
+        Command::Media(a) => media_commands::run(&a.command, signals),
         Command::Diagnostics(a) => diagnostics_commands::run(&a.command, signals),
         Command::ReleaseContract => Execution::success(&crate::release_contract::describe()),
         Command::Mp4Delivery(a) => mp4_commands::run(&a.command, Some(&resolution), signals),

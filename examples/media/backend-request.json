@@ -1,0 +1,35 @@
+{
+  "schema": "optiflow.media-backend-request.v1",
+  "provider": {
+    "content_digest": {
+      "algorithm": "blake3-256",
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "build_digest": {
+      "algorithm": "blake3-256",
+      "value": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "version": "8.0.1",
+    "host_os": "linux",
+    "host_architecture": "x86_64"
+  },
+  "requested": {
+    "backend": "media_codec",
+    "container": "staged_mpeg_ts_to_mp4",
+    "pixel_format": "nv12",
+    "width": 576,
+    "height": 1024,
+    "width_alignment": 16,
+    "height_alignment": 16
+  },
+  "software_fallback": {
+    "backend": "software",
+    "container": "direct_mp4",
+    "pixel_format": "yuv420p",
+    "width": 576,
+    "height": 1024,
+    "width_alignment": 2,
+    "height_alignment": 2
+  },
+  "evidence": []
+}

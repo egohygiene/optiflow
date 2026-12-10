@@ -57,6 +57,7 @@ impl Cli {
     pub fn command_name(&self) -> &'static str {
         match &self.command {
             Command::ReleaseContract => "release-contract",
+            Command::Media(a) => a.command.name(),
             Command::Diagnostics(a) => match &a.command {
                 DiagnosticsCommand::Preview { .. } => "diagnostics preview",
                 DiagnosticsCommand::Bundle { .. } => "diagnostics bundle",
@@ -147,6 +148,8 @@ impl Cli {
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
+    /// Explicit media selection/geometry/preview requests; no ordinary scan effects.
+    Media(MediaArgs),
     /// Explicit local metadata support; never scans media or uploads a bundle.
     Diagnostics(DiagnosticsArgs),
     /// Describe compiled release interfaces without state or tool observation.
@@ -1021,4 +1024,35 @@ pub struct ExplanationSetupArgs {
 pub struct ExplanationSetupStatusArgs {
     #[arg(long)]
     pub directory: PathBuf,
+}
+
+
+#[derive(Debug, Args)]
+pub struct MediaArgs {
+    #[command(subcommand)]
+    pub command: MediaCommand,
+}
+#[derive(Debug, Subcommand)]
+pub enum MediaCommand {
+    /// Resolve explicit backend/container/fallback declarations without probing tools.
+    BackendPlan {
+        #[arg(long)]
+        request: PathBuf,
+    },
+}
+impl MediaCommand {
+    pub fn name(&self) -> &'static str {
+        match self { Self::BackendPlan { .. } => "media backend-plan" }
+    }
+}
+#[cfg(test)]
+mod media_cli_tests {
+    use super::*;
+    #[test]
+    fn backend_plan_has_only_a_selected_request_not_arbitrary_encoder_flags() {
+        let cli=Cli::try_parse_from(["optiflow","media","backend-plan","--request","declared backend.json","--json"]).unwrap();
+        assert_eq!(cli.command_name(),"media backend-plan");
+        assert!(Cli::try_parse_from(["optiflow","media","backend-plan"]).is_err());
+        assert!(Cli::try_parse_from(["optiflow","media","backend-plan","--request","r","--encoder","sh"]).is_err());
+    }
 }

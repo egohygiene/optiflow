@@ -412,3 +412,11 @@ and independent rendered-comparison profiles. It preserves original sources and
 existing PNG/video contracts. Source preparation and authored tests are
 unqualified; candidate commitment grants no replacement/disposal authority,
 native release acceptance or human ADR disposition.
+
+## Proposed explicit media-operation boundary (#256/#257)
+
+[ADR-0007](docs/decisions/ADR-0007-explicit-media-operations.md) separates finite
+backend/geometry/preview preparation from default optimization and mutation.
+Caller evidence cannot qualify hardware; explicit software selection precedes
+any invocation. The proposal creates no shared crate or cross-repository ADR
+acceptance. Native/visual/release qualification remains separately required.
