@@ -77,3 +77,18 @@ The existing comparison reader retains its own finite bounds and noncooperative
 I/O; wrapper cancellation cannot preempt it. This is source-only, with original
 #133 and final Flow #88 qualification/remaining profile scope open. Proposed
 status and all earlier evidence limits remain unchanged.
+
+## Proposed candidate-record extension — December 14, 2026
+
+Packet v3 adds explicit committed PNG/SVG/FFV1 inputs without widening v1/v2.
+The caller independently selects kind, canonical candidate directory and exact
+marker/evidence BLAKE3 pins. Existing artifact owners reobserve candidate bytes
+and validate their own evidence; the explanation owner projects twelve fixed
+numeric facts and exact opaque source identities, never raw paths or metadata.
+
+Fresh capability3.0.0 and setup-report v3 bind the selected packet version;
+existing SDK process/configuration/loopback/citation owners remain unchanged.
+Prepare/accept/inspect use the same source reader and exact byte joins.
+No new artifact validator, optimization engine, model router or source authority
+is created. Original/native/semantic/platform/resource/release acceptance stays
+unperformed. The existing Proposed status is unchanged and unratified.

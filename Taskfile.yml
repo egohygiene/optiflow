@@ -544,3 +544,28 @@ tasks:
       OPTIFLOW_COHORT_OUTPUT: '{{.OUTPUT_DIRECTORY}}'
     cmds:
       - python3 scripts/cohort_assets.py --request "$OPTIFLOW_COHORT_REQUEST" --output-directory "$OPTIFLOW_COHORT_OUTPUT"
+
+  explain:artifact:prepare:
+    desc: Project one pinned committed PNG/SVG/FFV1 candidate; no optimizer or model
+    requires:
+      vars: [OPTIFLOW, KIND, DIRECTORY, MARKER_BLAKE3, EVIDENCE_BLAKE3, OUTPUT]
+    env:
+      OPTIFLOW_ARTIFACT_EXPLANATION_CLI: '{{.OPTIFLOW}}'
+      OPTIFLOW_ARTIFACT_EXPLANATION_KIND: '{{.KIND}}'
+      OPTIFLOW_ARTIFACT_EXPLANATION_DIRECTORY: '{{.DIRECTORY}}'
+      OPTIFLOW_ARTIFACT_EXPLANATION_MARKER: '{{.MARKER_BLAKE3}}'
+      OPTIFLOW_ARTIFACT_EXPLANATION_EVIDENCE: '{{.EVIDENCE_BLAKE3}}'
+      OPTIFLOW_ARTIFACT_EXPLANATION_OUTPUT: '{{.OUTPUT}}'
+    cmds:
+      - '"$OPTIFLOW_ARTIFACT_EXPLANATION_CLI" --json explain prepare-artifact --kind "$OPTIFLOW_ARTIFACT_EXPLANATION_KIND" --directory "$OPTIFLOW_ARTIFACT_EXPLANATION_DIRECTORY" --marker-blake3 "$OPTIFLOW_ARTIFACT_EXPLANATION_MARKER" --evidence-blake3 "$OPTIFLOW_ARTIFACT_EXPLANATION_EVIDENCE" --output "$OPTIFLOW_ARTIFACT_EXPLANATION_OUTPUT"'
+
+  explain:artifact:setup:
+    desc: Write a fresh packet-v3 local SDK setup; no model or service invocation
+    requires:
+      vars: [OPTIFLOW, REQUEST, OUTPUT]
+    env:
+      OPTIFLOW_ARTIFACT_SETUP_CLI: '{{.OPTIFLOW}}'
+      OPTIFLOW_ARTIFACT_SETUP_REQUEST: '{{.REQUEST}}'
+      OPTIFLOW_ARTIFACT_SETUP_OUTPUT: '{{.OUTPUT}}'
+    cmds:
+      - '"$OPTIFLOW_ARTIFACT_SETUP_CLI" --json explain setup-artifact-local --request "$OPTIFLOW_ARTIFACT_SETUP_REQUEST" --output-directory "$OPTIFLOW_ARTIFACT_SETUP_OUTPUT"'

@@ -123,10 +123,61 @@ fn optimization_sidecar(
     )
 }
 
+fn artifact_packet(inputs:&crate::cli::ArtifactExplanationInputs,signals:&SignalState)->Result<Packet>{
+    explanation::artifact::prepare(true,explanation::artifact::Kind::parse(&inputs.kind)?,
+        &inputs.directory,&Digest{algorithm:"blake3-256".into(),value:inputs.marker_blake3.clone()},
+        &Digest{algorithm:"blake3-256".into(),value:inputs.evidence_blake3.clone()},
+        &||signals.is_cancelled())?.ok_or_else(||anyhow::anyhow!("candidate explanation unavailable"))
+}
+fn artifact_sidecar(inputs:&crate::cli::ArtifactExplanationInputs,packet:&Packet,
+    candidate:&Candidate,signals:&SignalState)->Result<Sidecar>{
+    explanation::artifact::validate_current(explanation::artifact::Kind::parse(&inputs.kind)?,
+        &inputs.directory,&Digest{algorithm:"blake3-256".into(),value:inputs.marker_blake3.clone()},
+        &Digest{algorithm:"blake3-256".into(),value:inputs.evidence_blake3.clone()},
+        packet,candidate,&||signals.is_cancelled())
+}
+
 pub(super) fn run(command: ExplainCommand, selection: &crate::configuration::explanation::State,
     signals: &SignalState) -> Execution {
     let result = (|| -> Result<serde_json::Value> {
         match command {
+            ExplainCommand::SetupArtifactLocal(a) => {
+                let resolution=crate::configuration::explanation::resolve_setup(
+                    &crate::record_io::read(&a.request,32_768,signals)?,selection,
+                    &crate::configuration::explanation::GenerationLimits{
+                        context_tokens:a.context_tokens,output_tokens:a.output_tokens})?;
+                Ok(serde_json::to_value(explanation::ollama::setup::write_for_packet(
+                    &resolution.request,&a.output_directory,explanation::artifact::PACKET_SCHEMA,signals)?)?)
+            }
+            ExplainCommand::PrepareArtifact(a) => {
+                separate_optimization_output(&a.inputs.directory,&a.output)?;
+                let packet=artifact_packet(&a.inputs,signals)?;
+                ensure!(artifact_packet(&a.inputs,signals)?==packet,
+                    "retained candidate changed before packet publication");
+                crate::record_io::write_new(&a.output,&packet,65_536)?;
+                Ok(serde_json::to_value(packet)?)
+            }
+            ExplainCommand::AcceptArtifact(a) => {
+                separate_optimization_output(&a.inputs.directory,&a.output)?;
+                let packet=Packet::from_json_slice(&crate::record_io::read(&a.packet,65_536,signals)?)?;
+                let candidate=Candidate::from_json_slice(&crate::record_io::read(&a.candidate,65_536,signals)?)?;
+                let sidecar=artifact_sidecar(&a.inputs,&packet,&candidate,signals)?;
+                ensure!(artifact_sidecar(&a.inputs,&packet,&candidate,signals)?==sidecar,
+                    "retained candidate changed before advisory publication");
+                crate::record_io::write_new(&a.output,&sidecar,131_072)?;
+                Ok(serde_json::to_value(sidecar)?)
+            }
+            ExplainCommand::InspectArtifact(a) => {
+                let packet=Packet::from_json_slice(&crate::record_io::read(&a.packet,65_536,signals)?)?;
+                let candidate=Candidate::from_json_slice(&crate::record_io::read(&a.candidate,65_536,signals)?)?;
+                let bytes=crate::record_io::read(&a.sidecar,131_072,signals)?;
+                let raw:serde_json::Value=serde_json::from_slice(&bytes)?;
+                crate::contracts::validate(crate::contracts::Contract::ExplanationSidecarV3,&raw)?;
+                let sidecar:Sidecar=serde_json::from_slice(&bytes)?;
+                ensure!(artifact_sidecar(&a.inputs,&packet,&candidate,signals)?==sidecar,
+                    "advisory differs from current pinned candidate records");
+                Ok(serde_json::to_value(sidecar)?)
+            }
             ExplainCommand::SetupOptimizationLocal(a) => {
                 let resolution = crate::configuration::explanation::resolve_setup(
                     &crate::record_io::read(&a.request,32_768,signals)?,

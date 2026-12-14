@@ -3,7 +3,7 @@ schema: aether.architecture-document/v1
 id: optiflow-architecture
 title: OptiFlow Architecture
 kind: architecture-document
-version: 0.1.26
+version: 0.1.27
 status: draft
 owners:
   - egohygiene
@@ -27,6 +27,22 @@ supersedes: []
 
 An additive explicit comparison facade consumes an independently pinned private preview, the current original/codec/guard subjects and a separately selected comparison worker. It extends the existing guarded decode transport with fixed transformed-reference/frame-PNG jobs. Absolute original timestamps and relative preview timestamps are independently checked through the shared complete-decode parser; selected RGB8 PNGs use the existing independent PNG observer. A separate receipt-last private artifact retains the frame pairing, review images and static local HTML without changing the preview or granting optimization, replacement, backend, creative or publication authority. Legacy preview contracts retain their original flags and membership. Native/platform/corruption calibration remains separate; proposed ADR0007 is not ratified by source integration.
 
+
+## Explicit candidate-evidence explanations
+
+A separately selected packet v3 projects existing committed PNG, SVG and FFV1
+candidate evidence through the same optional reporting/citation/runtime owners.
+The existing native artifact reader validates current retained candidates; exact
+caller-selected marker and evidence byte pins prevent adopting another record.
+Only fixed numeric facts and opaque source digests cross into the model packet.
+Original paths, source content, provider argv and raw metadata remain private.
+
+V1 scan and v2 MP4 packet meanings/locks stay unchanged. A fresh v3 capability,
+manifest and setup-marker selection is required; no implicit version upgrade,
+new optimizer/decoder/runner, ordinary-command AI call or mutation authority is
+introduced. Existing reader bounds/noncooperative I/O and lack of atomic
+snapshots remain explicit. Candidate readback is not fresh original/native
+qualification, semantic approval, physical savings or public-release evidence.
 
 ## Local support diagnostics
 
