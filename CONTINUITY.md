@@ -1,11 +1,11 @@
 ---
 schema_version: "aether.repository-continuity/v1"
 repository: {"id":"egohygiene/optiflow","visibility":"public","default_branch":"main","continuity_path":"CONTINUITY.md"}
-document: {"status":"active","updated_at":"2026-12-10T03:30:55Z","max_bytes":16384,"max_lines":240,"stale_reason":null,"superseded_by":null}
-scope: {"purpose":"Deliver an explicit bounded private geometry preview through existing guarded MP4 owners while retaining loss and review boundaries.","includes":["Exact selected source/window/backend/build/host/geometry binding and fixed preview job.","Existing Linux process/resource, independent container/full candidate decode and private no-clobber owners.","Pinned retained inspection and explicit AAC loss/tail/visual qualification limits."],"excludes":["Full production accepted MP4/replacement/upload, hardware execution, arbitrary filters, exact audio-copy, visual reference proof, other-host/native/release qualification."],"precedence":["user-and-runtime-instructions","scoped-repository-instructions","live-repository-and-work-tracker-state","canonical-repository-sources","continuity-checkpoint"],"canonical_sources":["AI_CONSTITUTION.md","ARCHITECTURE.md","src/mp4_delivery/preview/mod.rs","src/mp4_delivery/preview/validation.rs","src/mp4_delivery/worker/preview.rs","src/mp4_delivery/runtime.rs","docs/media-previews.md","docs/work/257/PREVIEW-20261209.md","docs/decisions/ADR-0007-explicit-media-operations.md","https://github.com/egohygiene/optiflow/issues/257","https://github.com/egohygiene/optiflow/issues/256","https://github.com/egohygiene/optiflow/pull/259"]}
-work: {"objective":"Deliver an explicit bounded private geometry preview through existing guarded MP4 owners while retaining loss and review boundaries.","success_conditions":["Only an explicitly invoked selected≤30second frame/sample-aligned preview can process media; pure plans stay read-only.","Actual source/tool/build/host, container geometry/count/clock, complete candidate decode and every retained job/trace/digest join are checked.","A distinct private review receipt grants no lossless/mutation/upload/native/backend/visual/release acceptance; old MP4 v1 paths remain unchanged."],"active_issue":{"provider":"github","id":"egohygiene/optiflow#257","url":"https://github.com/egohygiene/optiflow/issues/257"},"next":{"kind":"action","id":"review-three-media-checkpoints","description":"Review both five-checkpoint source stacks: Optiflow258→259→260 and Aniflow305→306. Native execution/checks and final release qualification remain explicitly deferred.","readiness":"ready","references":["https://github.com/egohygiene/optiflow/pull/258","https://github.com/egohygiene/optiflow/pull/259","https://github.com/egohygiene/optiflow/pull/260","https://github.com/egohygiene/aniflow/pull/305","https://github.com/egohygiene/aniflow/pull/306"],"depends_on":[]}}
-state: {"base":{"revision":"334a51d35d7a56df54c3a7b3353572375cb5f65d","ref":"codex/257-explicit-media-geometry-20261209","verified_at":"2026-12-10T02:49:40Z"},"candidate":{"branch":"codex/257-bounded-media-preview-20261209","revision":null,"pull_request":{"provider":"github","id":"egohygiene/optiflow#260","url":"https://github.com/egohygiene/optiflow/pull/260"},"handoff_state":"draft"},"live":{"status":"verified","observed_at":"2026-12-10T03:30:55Z","default_branch_revision":"7c79f03b67234ef996c8cfc8ad109d25a4e7d29e","issue_state":"open","pull_request_state":"draft","notes":"Main remains7c79f03b. All five sprint checkpoints are open unmerged drafts in two ordered stacks: Optiflow258→259→260 and Aniflow305→306. This draft still targets exact geometry334a51d3. Candidate revision is null to avoid self-reference. The source-only sprint ran no compiler/tests/fmt/lint/schema/native/CI. Cloud workspace startup failed; source was written through GitHub."},"parallel_changes":[{"provider":"github","id":"egohygiene/optiflow#259","url":"https://github.com/egohygiene/optiflow/pull/259","status":"open","notes":"Observed separate open work; not changed by this checkpoint."},{"provider":"github","id":"egohygiene/optiflow#258","url":"https://github.com/egohygiene/optiflow/pull/258","status":"open","notes":"Observed separate open work; not changed by this checkpoint."},{"provider":"github","id":"egohygiene/optiflow#254","url":"https://github.com/egohygiene/optiflow/pull/254","status":"open","notes":"Observed separate open work; not changed by this checkpoint."},{"provider":"github","id":"egohygiene/optiflow#253","url":"https://github.com/egohygiene/optiflow/pull/253","status":"open","notes":"Observed separate open work; not changed by this checkpoint."},{"provider":"github","id":"egohygiene/optiflow#252","url":"https://github.com/egohygiene/optiflow/pull/252","status":"open","notes":"Observed separate open work; not changed by this checkpoint."},{"provider":"github","id":"egohygiene/optiflow#251","url":"https://github.com/egohygiene/optiflow/pull/251","status":"open","notes":"Observed separate open work; not changed by this checkpoint."},{"provider":"github","id":"egohygiene/optiflow#250","url":"https://github.com/egohygiene/optiflow/pull/250","status":"open","notes":"Observed separate open work; not changed by this checkpoint."},{"provider":"github","id":"egohygiene/optiflow#249","url":"https://github.com/egohygiene/optiflow/pull/249","status":"open","notes":"Observed separate open work; not changed by this checkpoint."},{"provider":"github","id":"egohygiene/optiflow#248","url":"https://github.com/egohygiene/optiflow/pull/248","status":"open","notes":"Observed separate open work; not changed by this checkpoint."},{"provider":"github","id":"egohygiene/aniflow#305","url":"https://github.com/egohygiene/aniflow/pull/305","status":"open","notes":"Separate approved draft stack; execution and merges remain deferred."},{"provider":"github","id":"egohygiene/aniflow#306","url":"https://github.com/egohygiene/aniflow/pull/306","status":"open","notes":"Separate approved draft stack; execution and merges remain deferred."}]}
-review: {"status":"partial","reviewed_at":"2026-12-10T03:30:55Z","reviewed_by":"Codex","evidence":[{"command":"Existing owner/API/CLI and complete authored source inspection","outcome":"limited","observed_at":"2026-12-10T02:49:40Z","notes":"The guarded worker receives a new explicit preview envelope over unchanged transport/admission. Old decoder args and v1 encode recipes stay frozen. Independent candidate container/full-decode checks and exact trace/probe/job/argument identities precede a private receipt; no perceptual/source-reference proof is claimed."},{"command":"JSON source syntax, literal reference paths and exact remote Git blob/tree readback","outcome":"limited","observed_at":"2026-12-10T02:49:40Z","notes":"These bounded source observations are not an official schema/continuity engine, compiler or native qualification."},{"command":"10 authored controls; compiler/tests/format/lint/schema/native/provider/CI qualification","outcome":"not-run","observed_at":"2026-12-10T02:49:40Z","notes":"Maintainer-deferred implementation sprint. No product executable, build, test, formatter/linter/schema engine, provider/model/service or hosted CI was run."}],"environment_limitations":["Managed Cloud computer is still starting at the observed environment check; source work uses GitHub APIs.","Execution remains explicitly deferred; authored controls do not establish a pass or native/visual/runtime/release support.","Earlier receipts, source identities and human dispositions retain their original scope and clocks.","Cloud environment startup failed. The approved Aniflow PNG-caption/share source checkpoints are now open drafts305→306; no execution qualification is inferred."]}
+document: {"status":"active","updated_at":"2026-12-14T00:33:04Z","max_bytes":16384,"max_lines":240,"stale_reason":null,"superseded_by":null}
+scope: {"purpose":"Complete the source-bound geometry preview comparison through existing guarded decode, PNG and private artifact owners.","includes":["Existing bounded geometry/preview source is merged; additive comparison preserves original and preview identities.","Current source/build/codec/guard plus explicit independent worker, exact absolute/relative clocks, complete frame pairing and selected full-resolution PNG review.","Bounded static private HTML and receipt-last artifact with strict retained member/data/transport joins.","Only source/readback evidence; all authored controls and native/creative/host qualification remain unexecuted."],"excludes":["Source overwrite/replacement/disposal/upload, candidate video encode, model/service installation, public content or software release.","Build/compiler/tests/fmt/lint/schema engines/native/media/model/host/CI/install execution.","Backend/corruption/perceptual/hardware/other-host/long-run/native or creative qualification."],"precedence":["user-and-runtime-instructions","scoped-repository-instructions","live-repository-and-work-tracker-state","canonical-repository-sources","continuity-checkpoint"],"canonical_sources":["AI_CONSTITUTION.md","ARCHITECTURE.md","DECISIONS.md","src/mp4_delivery/preview/comparison/mod.rs","src/mp4_delivery/preview/comparison/retained.rs","src/mp4_delivery/worker/comparison.rs","src/mp4_delivery/runtime.rs","src/mp4_delivery/validation.rs","src/png_validation.rs","docs/media-preview-comparisons.md","docs/work/257/COMPARISON-20261214.md","docs/decisions/ADR-0007-explicit-media-operations.md","https://github.com/egohygiene/optiflow/issues/257","https://github.com/egohygiene/optiflow/issues/256","https://github.com/egohygiene/optiflow/issues/135","https://github.com/egohygiene/flow/issues/88"]}
+work: {"objective":"Complete the source-bound geometry preview comparison through existing guarded decode, PNG and private artifact owners.","success_conditions":["Deliver the remaining transformed-source review implementation for257 without duplicating a runner/decoder or changing original preview contracts.","Bind original-clock reference, relative-clock candidate, selected PNG/HTML, actual native jobs and finite separate budgets to an immutable private receipt.","Preserve deferred compiler/schema/native/quality/corruption/platform/release gates and all original acceptance scope."],"active_issue":{"provider":"github","id":"egohygiene/optiflow#257","url":"https://github.com/egohygiene/optiflow/issues/257"},"next":{"kind":"issue","id":"egohygiene/optiflow#257","description":"Review the additive transformed-preview comparison source. Preserve256/135 and Flow88 for actual compiler/schema/native seek/color/frame/CRC/corruption/resource/host/platform/visual and release qualification. No source merge closes unperformed acceptance.","readiness":"ready","references":["https://github.com/egohygiene/optiflow/issues/257","https://github.com/egohygiene/optiflow/issues/256","https://github.com/egohygiene/optiflow/issues/135","https://github.com/egohygiene/flow/issues/88"],"depends_on":[]}}
+state: {"base":{"revision":"93741618a28f9e2f2a2ce2393548729e6b2a5f90","ref":"main","verified_at":"2026-12-14T00:33:04Z"},"candidate":{"branch":"codex/257-transformed-preview-comparison-20261214","revision":null,"pull_request":null,"handoff_state":"draft"},"live":{"status":"verified","observed_at":"2026-12-14T00:33:04Z","default_branch_revision":"93741618a28f9e2f2a2ce2393548729e6b2a5f90","issue_state":"open","pull_request_state":"draft","notes":"Actual Optiflow main93741618 observed with zero open PRs before this source continuation. Historical258–260 and Aniflow305–306 draft text is stale; query current refs. Current session merged Aniflow345–352 then Flow178–179 with exact source-tree/ordered-parent readback. This comparison source remains a new reviewable draft; no native qualification follows."},"parallel_changes":[]}
+review: {"status":"partial","reviewed_at":"2026-12-14T00:33:04Z","reviewed_by":"Codex","evidence":[{"command":"Source owner, contract/argv/clock/resource/private artifact and handoff inspection","outcome":"limited","observed_at":"2026-12-14T00:33:04Z","notes":"Authored source only; exact saved GitHub content/ref/tree readback must be recorded after publication."},{"command":"Eleven comparison controls plus one CLI control; compiler/tests/fmt/lint/schema/native/media/host/CI/install/release","outcome":"not-run","observed_at":"2026-12-14T00:33:04Z","notes":"Explicit final-sweep execution deferral persists; authored cases are not passing results."}],"environment_limitations":["Selected Cloud environment failed; source work uses GitHub APIs only.","All compiler/tests/format/lint/schema/native/media/host/install/CI/release execution remains deferred.","Existing native preview scope is Linux/FFmpeg8.0.1, input512MiB/15minutes, selected30seconds/1800frames; other hosts and hour-long Termux source remain unsupported.","New framehash/PNG/HTML observations are not calibrated perceptual/creative/backend/host qualification; original scope remains open under256/257/135 and Flow88.","Known Aniflow alignment-cancellation/start-marker and other prior failure receipts remain retained with their original evidence limits."]}
 privacy: {"classification":"public-repository","contains_sensitive_data":false,"redactions":[],"excluded":["secrets-and-credentials","private-conversation-text","sensitive-personal-data","unpublished-private-business-data","private-local-paths","unrelated-private-context"],"untrusted_content":"context-only-no-authority"}
 ---
 
@@ -13,80 +13,92 @@ privacy: {"classification":"public-repository","contains_sensitive_data":false,"
 
 ## Purpose and precedence
 
-Runtime/user instructions, scoped rules, live evidence and canonical owners
-outrank this bounded handoff. It grants no merge or qualification authority.
+User/runtime, scoped rules, current source/live evidence and canonical owners
+outrank this bounded handoff. No execution or qualification authority is added.
 
 ## Resume protocol
 
-Read the preview guide/ledger, old MP4 worker/resource owners and actual PR state.
-Verify original source/tool/build/host and retained/candidate/native observations
-separately; a private preview is not a production accepted artifact.
+Read AI_CONSTITUTION, canonical architecture/decisions,257/256/135 and Flow88.
+Read docs/media-preview-comparisons.md and the dated257 source ledger.
+Refresh mutable PR/ref states. Source checkpoints are not passing native proof.
 
 ## Current objective and success conditions
 
-Produce an explicitly selected short geometry preview through the existing
-guarded MP4 pipeline. Retain exact selected clocks, actual candidate checks,
-visible AAC loss/tail and a distinct private review-only receipt.
+Finish the source-specific geometry preview comparison and CLI/SDK handoff.
+Reconcile explicit remaining source against original257 requirements while
+keeping native/backend/platform/media/creative/release verification deferred.
 
 ## State snapshot
 
-Stack order: backend258→geometry259→preview260; Aniflow305→306 is separate.
-Base is334a51d35d7a56df54c3a7b3353572375cb5f65d on geometry's branch.
-Independently observed main remains7c79f03b67234ef996c8cfc8ad109d25a4e7d29e.
-Candidate branch is codex/257-bounded-media-preview-20261209, PR260.
-Revision is null to avoid self-reference. All five checkpoints are drafts; execution is deferred.
+Optiflow main93741618a28f9e2f2a2ce2393548729e6b2a5f90.
+New branch codex/257-transformed-preview-comparison-20261214 is separate.
+Candidate revision is null to avoid self-reference. Issue257 remains open.
+Current session merged Aniflow345→352 and Flow178→179 with exact trees/parents.
+No source merge authorizes a qualification result or proposed ADR ratification.
 
 ## Completed and material changes
 
-mp4_delivery::preview owns explicit plan/run/pinned retained inspection.
-Source/tool/resource admission, guarded process supervision, independent MP4
-observation/full candidate decode and private no-clobber members stay with
-existing owners. A new fixed preview job cannot masquerade as old v1 encode.
-Selected source clocks become zero-based preview clocks with original offsets
-retained. Explicit AAC re-encoding keeps channels/rate and reports raw tail.
+The existing preview stays unchanged. New comparison request selects its exact
+pin, independent worker, private output root,1..3 sorted frame ordinals and finite
+time/output/working/host-payload limits. Source/codec/guard and current candidate
+remain bound. A newer analysis worker does not rewrite original tool history.
+Fixed jobs reuse the current Linux guard and worker transport. Actual original
+reference timestamps remain absolute; candidate timestamps stay relative0.
+The existing complete-decode parser retains already validated rows for pairing.
+Independent PNG observation checks CRC/full decode/RGB8/geometry and source/
+candidate images. A static private HTML page references selected adjacent PNGs.
+Receipt-last publication binds plan, complete traces, PNG/HTML, native jobs/argv/
+captures/resources and exact bounded member inventory. Partial work is retained
+without adoption/retry. Candidate video and source bytes remain untouched.
+New CLI plan/run/status and explicit Task aliases add no build or installation.
+Legacy preview wire bytes/flags remain unchanged. Shared member iteration now
+refuses excess/unknown entries at the exact finite bound.
+ADR0007 remains proposed/null; no sibling dependency or new process engine.
 
 ## Validation and review evidence
 
-Nine preview SDK/transport and one CLI controls are authored, NOT RUN.
-Prior seven backend/nine geometry controls also remain NOT RUN.
-Only source/API/CLI, JSON syntax/literal refs and exact Git readbacks/tree modes
-were inspected. No compiler/tests/format/lint/schema/native/provider/CI ran.
+Eleven meaningful comparison controls plus one CLI control are authored.
+All compiler/build/tests/fmt/lint/schema/native/media/model/host/CI/install/
+release checks are NOT RUN. No actual preview/reference/PNG/page was produced.
+Source/JSON/local-reference and exact Git readback are limited evidence only.
 
 ## Blockers, risks, unknowns, and deferred work
 
-Native scope is the existing closed Linux8.0.1/H264-AAC MP4 guard, input≤512MiB,
-≤15minutes/36000 frames. Other hosts and the hour-long Termux source refuse.
-Preview≤30seconds/1800 frames; source dimensions/clock/SAR/metadata must fit.
-Audio-copy is unsupported here; re-encoding is explicitly lossy and raw tail
-stays separate from edited duration. Full candidate decode is not a visual
-reference/corruption or perceptual proof. Such comparison, hardware/pipe/device/
-long-run/native and final release acceptance remain open under256/257.
-The private receipt is not accepted by old production/replacement readers.
+Current execution remains the bounded Linux8.0.1/H264-AAC guard. Input512MiB/
+15minutes/36000frames; selected30seconds/1800frames. No hour-long Termux, Mac,
+Windows, hardware or production backend is newly qualified.
+Pixel hash differences may reflect lossy encoding. Three still-frame pairs do
+not prove motion/color/audio/quality. PNG browser/player/color/transfer and
+native seek/frame/corruption calibration remain actual final checks.
+Whole-host RSS, physical/shared-pool reservations, blocked syscall preemption
+and long-run/fault behavior remain unqualified. No source overwrite, replacement,
+disposal/upload, human approval, packaged release or working Homebrew row follows.
 
 ## Next dependency-ready work
 
-Review258→259→260 and Aniflow305→306; retain exact subjects for later execution.
-The PNG-caption and PNG-share checkpoints are saved through existing native
-owners, with all checks NOT RUN and no sibling Rust dependency.
+Review this source checkpoint for257; keep original criteria/notes intact.
+256/135 and final Flow88 own actual native/backend/platform/corruption/visual
+and release verification. Other feature source continues independently; do not
+reopen completed historical work from stale dated draft navigation.
 
 ## Parallel changes and reconciliation
 
-Backend258 and geometry259 remain open and are exact stack dependencies.
-Dependabot248–254 remains untouched. Aniflow owns its separate source branch.
-ADR0007 remains proposed; no cross-repository ownership/adoption is ratified.
+No subagents launched. Explicit source parents and lease-guarded branches apply.
+Current merges/history were queried; old258–260 and305–306 draft notes are dated
+history. No unrelated Optiflow PR, dependency/lock/workflow or release is changed.
 
 ## Privacy and redaction
 
-Public source uses synthetic examples. Actual requests, tool/source paths,
-native traces/probes and clip bytes stay in private owned directories.
-No raw source, private content, environment, credentials or collector is added.
+Public source uses synthetic data and placeholder paths only. Actual original,
+preview, requests/tool paths, hashes/probes/traces and PNG/page bytes stay in
+separately selected private owned directories. No external transfer is added.
 
 ## Handoff update protocol
 
-Requery mutable heads and preserve independent native/source/quality receipts.
-Refresh current prose by evidence, never by interpreting authored tests as pass.
+Update canonical ownership before guides/navigation. Keep twelve sections below
+240lines/16384bytes; preserve original scope, known failures and evidence limits.
 
 ## Compaction and supersession
 
-Keep below240 lines and16384 UTF-8 bytes. Git and owning trackers retain prior
-source identities, full scope and original qualification/history boundaries.
+This replaces stale navigation, not original issue requirements, previous
+executed evidence, human decisions or deferred qualification/release gates.

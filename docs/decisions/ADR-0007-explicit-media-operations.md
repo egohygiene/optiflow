@@ -19,7 +19,7 @@ related: [ADR-0002]
 supersedes: []
 superseded_by: []
 affected_repositories: [egohygiene/optiflow]
-affected_contracts: [optiflow.media-backend-request.v1, optiflow.media-backend-plan.v1, optiflow.media-geometry-request.v1, optiflow.media-geometry-plan.v1, optiflow.media-preview-request.v1, optiflow.media-preview-plan.v1, optiflow.media-preview-receipt.v1]
+affected_contracts: [optiflow.media-backend-request.v1, optiflow.media-backend-plan.v1, optiflow.media-geometry-request.v1, optiflow.media-geometry-plan.v1, optiflow.media-preview-request.v1, optiflow.media-preview-plan.v1, optiflow.media-preview-receipt.v1, optiflow.media-preview-comparison-request.v1, optiflow.media-preview-comparison-plan.v1, optiflow.media-preview-comparison-evidence.v1, optiflow.media-preview-comparison-receipt.v1]
 exceptions: []
 ---
 
@@ -77,3 +77,29 @@ preview clocks; copied audio and other platforms refuse. Visual reference/
 corruption calibration and production qualification remain unestablished.
 Ten additional controls are authored, NOT RUN. No accepted shared package or
 cross-repository placement is introduced.
+
+## Transformed reference comparison continuation
+
+A separate explicitly invoked comparison uses a retained private preview pin,
+current original/codec/guard inputs, independent analysis worker and new finite
+time/output/working/host-payload budgets. Only the helper, analysis budgets and
+output root may differ; old candidate/production history is not rewritten.
+The existing guarded worker gains fixed transformed-reference framehash and
+source/candidate PNG decode jobs. No arbitrary argv/filter, new runner, network,
+candidate encode, original mutation or automatic player launch is introduced.
+
+Reference frame hashes preserve actual original timestamps. The shared full
+decode parser checks the expected original window and independently observed
+candidate raster/relative clock before pairing. Independent PNG byte inspection
+checks structure, CRC, full decode, RGB8 geometry and retained identities.
+Lossy pixel differences are review information, not a perceptual threshold or
+quality approval. A bounded static HTML page references only adjacent selected
+images; it contains no media paths, script, external resources or upload action.
+
+A new immutable receipt-last private namespace preserves all observations and
+refuses partial adoption, altered members/PNG/HTML/trace/plan or unknown entries.
+Readback reports retained decode and current private bytes; original freshness
+and a new native decode are not implied. Existing v1 preview flags remain false.
+Actual reference/seek/color/audio/codec/corruption/host/resource and platform
+qualification stay under256/135 and the final Flow88 sweep. Source controls are
+authored, NOT RUN. Status remains proposed; approval stays null.

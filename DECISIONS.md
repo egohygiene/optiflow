@@ -3,12 +3,12 @@ schema: aether.architecture-document/v1
 id: optiflow-decisions
 title: OptiFlow Decisions
 kind: architecture-document
-version: 0.1.1
+version: 0.1.2
 status: draft
 owners:
   - egohygiene
 created: 2026-08-18
-updated: 2026-09-28
+updated: 2026-12-14
 governed_by:
   - architecture-decisions
 depends_on:
@@ -25,6 +25,11 @@ supersedes: []
 ---
 
 # OptiFlow Decisions
+
+## Preview comparison continuation
+
+Proposed ADR0007 now covers an additive source-bound preview comparison, reusing the existing process/resource/decode and PNG owners. Its independently pinned artifact and optional newer comparison worker do not alter the original preview's tool history, re-encode its candidate, or establish visual/backend/release acceptance. Proposal status and null approval remain.
+
 
 ## Purpose
 
