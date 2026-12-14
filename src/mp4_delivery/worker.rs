@@ -16,6 +16,8 @@ use std::{
     time::{Duration, Instant},
 };
 mod preview;
+mod comparison;
+pub(crate) use comparison::{Job as ComparisonJob,InputRole as ComparisonInput,Output as ComparisonOutput,FLAG as COMPARISON_FLAG};
 pub(crate) use preview::{Job as PreviewJob, FLAG as PREVIEW_FLAG};
 pub(crate) const FLAG: &str = "__optiflow-mp4-worker-v1";
 pub(crate) const MAGIC: &[u8; 8] = b"OPMP4V1\n";
@@ -184,7 +186,15 @@ fn operate(job: &Job) -> Result<()> {
     operate_bound(job,None)
 }
 fn operate_bound(job:&Job,preview:Option<&PreviewJob>)->Result<()> {
+    operate_selected(job,preview,None)
+}
+fn operate_selected(job:&Job,preview:Option<&PreviewJob>,comparison:Option<&ComparisonJob>)->Result<()> {
     job.validate()?;
+    ensure!(preview.is_none()||comparison.is_none(),"one fixed worker extension required");
+    if let Some(selected)=comparison{
+        selected.validate()?;
+        ensure!(digest(&selected.admission)?==digest(job)?,"comparison admission differs");
+    }
     if let Some(selected)=preview {
         selected.validate()?;
         ensure!(digest(&selected.admission)?==digest(job)?,"preview admission differs");
@@ -314,8 +324,8 @@ fn operate_bound(job:&Job,preview:Option<&PreviewJob>)->Result<()> {
             )?,
             Operation::DecodeVideo => invoke(
                 &job.ffmpeg.path,
-                decoder_args(false, job.media.video.timescale),
-                TRACE_BYTES,
+                if let Some(selected)=comparison{selected.arguments()?}else{decoder_args(false,job.media.video.timescale)},
+                if let Some(selected)=comparison{selected.output_limit()?}else{TRACE_BYTES},
             )?,
             Operation::DecodeAudio => invoke(
                 &job.ffmpeg.path,
@@ -377,7 +387,7 @@ fn operate_bound(job:&Job,preview:Option<&PreviewJob>)->Result<()> {
         guard()?;
         let report = Report {
             schema: "optiflow.mp4-worker-report.v1".into(),
-            job_digest: if let Some(selected)=preview {digest(selected)?} else {digest(job)?},
+            job_digest: if let Some(selected)=comparison{digest(selected)?}else if let Some(selected)=preview {digest(selected)?} else {digest(job)?},
             output_digest: hash(&bytes),
             output_bytes: bytes.len() as u64,
             children,
@@ -401,6 +411,7 @@ fn operate_bound(job:&Job,preview:Option<&PreviewJob>)->Result<()> {
     }
 }
 pub fn internal_worker(args: &[OsString]) -> Option<std::process::ExitCode> {
+    if args.get(1).is_some_and(|v|v==COMPARISON_FLAG){return comparison::internal_worker(args);}
     if args.get(1).is_some_and(|v|v==PREVIEW_FLAG) {return preview::internal_worker(args);}
     if args.get(1).is_none_or(|v| v != FLAG) {
         return None;
@@ -423,6 +434,9 @@ pub fn internal_worker(args: &[OsString]) -> Option<std::process::ExitCode> {
 }
 pub(crate) fn unpack(bytes:Vec<u8>,job:&Job)->Result<(Report,Vec<u8>)> {
     unpack_for(bytes,job,digest(job)?)
+}
+pub(crate) fn unpack_comparison(bytes:Vec<u8>,job:&ComparisonJob)->Result<(Report,Vec<u8>)>{
+    comparison::unpack(bytes,job)
 }
 pub(crate) fn unpack_preview(bytes:Vec<u8>,job:&PreviewJob)->Result<(Report,Vec<u8>)> {
     preview::unpack(bytes,job)

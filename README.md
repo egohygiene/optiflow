@@ -15,6 +15,15 @@ development source adds approved exact-duplicate quarantine on Linux and an
 [unvalidated macOS/APFS same-volume checkpoint](docs/work/111/HANDOFF.md).
 It cannot permanently delete, replace, or optimize source files.
 
+## Current source: explicit media review
+
+Development source includes [geometry preparation](docs/media-geometry.md),
+[short private previews](docs/media-previews.md), and a separate
+[before/after comparison](docs/media-preview-comparisons.md) with full-resolution
+PNGs and a private review page. These source interfaces retain the bounded
+Linux/FFmpeg8.0.1 admission and deferred native/quality/release qualification.
+The published v0.1.1 scope remains as described below.
+
 ## Current capabilities
 
 The latest published release is

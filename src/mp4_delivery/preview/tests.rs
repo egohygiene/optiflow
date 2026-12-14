@@ -42,7 +42,7 @@ fn snapshot(bytes:u64,mode:u32)->FileSnapshot {
     FileSnapshot{device_id:1,inode:2,mode,owner_uid:0,group_gid:0,link_count:1,logical_bytes:bytes,
         modified_unix_ns:0,changed_unix_ns:0}
 }
-fn prepared()->Plan {
+pub(super) fn prepared()->Plan {
     let r=request();let a=r.configuration.admission().unwrap();
     let tools=[("ffmpeg",&a.ffmpeg),("ffprobe",&a.ffprobe),("systemd_run",&a.sandbox.systemd_run),
         ("systemctl",&a.sandbox.systemctl),("worker",&a.sandbox.helper)].into_iter().map(|(name,p)|planning::Tool{

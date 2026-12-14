@@ -3,12 +3,12 @@ schema: aether.architecture-document/v1
 id: optiflow-architecture
 title: OptiFlow Architecture
 kind: architecture-document
-version: 0.1.25
+version: 0.1.26
 status: draft
 owners:
   - egohygiene
 created: 2026-08-18
-updated: 2026-11-13
+updated: 2026-12-14
 governed_by:
   - architecture-architecture
 depends_on:
@@ -22,6 +22,11 @@ supersedes: []
 ---
 
 # OptiFlow Architecture
+
+## Transformed preview review
+
+An additive explicit comparison facade consumes an independently pinned private preview, the current original/codec/guard subjects and a separately selected comparison worker. It extends the existing guarded decode transport with fixed transformed-reference/frame-PNG jobs. Absolute original timestamps and relative preview timestamps are independently checked through the shared complete-decode parser; selected RGB8 PNGs use the existing independent PNG observer. A separate receipt-last private artifact retains the frame pairing, review images and static local HTML without changing the preview or granting optimization, replacement, backend, creative or publication authority. Legacy preview contracts retain their original flags and membership. Native/platform/corruption calibration remains separate; proposed ADR0007 is not ratified by source integration.
+
 
 ## Local support diagnostics
 

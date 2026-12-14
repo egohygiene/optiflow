@@ -1034,6 +1034,18 @@ pub struct MediaArgs {
 }
 #[derive(Debug, Subcommand)]
 pub enum MediaCommand {
+    /// Read-only source/preview/tool/resource preparation for an explicit comparison.
+    PreviewComparePlan {
+        #[arg(long)] request:PathBuf,
+    },
+    /// Generate native transformed-source traces and selected before/after PNGs.
+    PreviewCompareRun {
+        #[arg(long)] request:PathBuf,
+    },
+    /// Read the separately pinned comparison without a fresh native decode.
+    PreviewCompareStatus {
+        #[arg(long)] pin:PathBuf,
+    },
     /// Read-only exact source/tool binding for a selected short preview.
     PreviewPlan {
         #[arg(long)] request: PathBuf,
@@ -1063,6 +1075,9 @@ impl MediaCommand {
             Self::BackendPlan { .. } => "media backend-plan",
             Self::GeometryPlan { .. } => "media geometry-plan",
             Self::PreviewPlan { .. } => "media preview-plan",
+            Self::PreviewComparePlan { .. } => "media preview-compare-plan",
+            Self::PreviewCompareRun { .. } => "media preview-compare-run",
+            Self::PreviewCompareStatus { .. } => "media preview-compare-status",
             Self::PreviewRun { .. } => "media preview-run",
             Self::PreviewStatus { .. } => "media preview-status",
         }
@@ -1106,5 +1121,23 @@ mod preview_cli_tests {
         }
         assert!(Cli::try_parse_from(["optiflow","media","preview-status","--pin","receipt-pin.json"]).is_ok());
         assert!(Cli::try_parse_from(["optiflow","media","preview-status","--request","p"]).is_err());
+    }
+}
+
+#[cfg(test)]
+mod preview_comparison_cli_tests{
+    use super::*;
+    #[test]
+    fn comparison_actions_require_only_their_selected_documents(){
+        for action in ["preview-compare-plan","preview-compare-run"]{
+            assert!(Cli::try_parse_from(["optiflow","media",action]).is_err());
+            let args=["optiflow","media",action,"--request","private comparison.json","--json"];
+            assert!(Cli::try_parse_from(args).is_ok());
+            for flag in ["--filter","--encoder","--publish","--open","--replace"]{
+                assert!(Cli::try_parse_from(args.into_iter().chain([flag])).is_err());
+            }
+        }
+        assert!(Cli::try_parse_from(["optiflow","media","preview-compare-status"]).is_err());
+        assert!(Cli::try_parse_from(["optiflow","media","preview-compare-status","--pin","selected pin.json","--json"]).is_ok());
     }
 }

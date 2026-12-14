@@ -167,7 +167,7 @@ pub struct Inspection {
     pub current_original_observed:bool,pub decoded_audio_tail_samples:u64,
     pub quality_review:String,pub native_qualified:bool,pub replacement_authority:bool,pub upload_authority:bool,
 }
-fn same(path:&Path,held:&File)->Result<()> {
+pub(super) fn same(path:&Path,held:&File)->Result<()> {
     #[cfg(unix)] {
         let current=crate::candidate_artifact::open_directory(path)?;
         let a=rustix::fs::fstat(held)?;let b=rustix::fs::fstat(&current)?;
@@ -222,9 +222,8 @@ pub fn inspect(pin:&Pin)->Result<Inspection> {
     ensure!(observed.summary==e.candidate,"preview retained container differs");
     validate(&e,file.digest(),file.snapshot().logical_bytes)?;
     ensure!(file.snapshot().link_count==1,"preview candidate must remain singly linked");
-    let members=std::fs::read_dir(&pin.directory)?.map(|v|v.map(|x|x.file_name())).collect::<std::io::Result<Vec<_>>>()?;
-    ensure!(members.len()==4 && members.iter().all(|n|n.to_str().is_some_and(|s|["intent.json","candidate.mp4","evidence.json","preview.json"].contains(&s))),
-        "preview private bundle contains unknown members");
+    let members=["intent.json","candidate.mp4","evidence.json","preview.json"].map(str::to_owned);
+    runtime::require_member_names(&pin.directory,&members,||Ok(()))?;
     file.verify_current()?;same(&pin.directory,&directory)?;
     let result=Inspection{schema:"optiflow.media-preview-inspection.v1".into(),artifact:pin.clone(),
         candidate:pin.directory.join("candidate.mp4"),plan_digest:e.plan.plan_digest.clone(),

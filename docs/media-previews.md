@@ -104,11 +104,17 @@ this preview receipt. No minimum savings or smaller-than-original claim is made.
 
 Full candidate decode does not prove useful or corruption-free pixels.
 visual_reference_comparison=false, audio_content_equivalence=false and
-native_qualified=false remain explicit. Source-specific transformed-reference
-metrics, stripe/green corruption calibration, human-visible review, hardware
-component/container/pipe coverage and longer-run resource behavior remain
-under #256/#257. This preview cannot qualify a backend or authorize an expensive
-full production run.
+native_qualified=false remain explicit in this original v1 preview artifact.
+
+The additive [comparison path](media-preview-comparisons.md) can retain actual
+transformed-source/preview frame pairing and full-resolution before/after PNGs
+in a separate private artifact. It preserves original timestamps, validates
+candidate-relative clocks and offers a static local review page. It does not
+rewrite this preview's flags or establish visual approval. Source-specific
+perceptual thresholds, stripe/green corruption calibration, human review,
+hardware component/container/pipe coverage and longer-run resource behavior
+remain under#256/#135 and final Flow88. Neither artifact qualifies a backend or
+authorizes an expensive production run.
 
 Ten SDK/transport/CLI controls are authored, **NOT RUN**. Compiler, tests,
 formatter/linter/schema engines, actual provider/media/hardware/native execution

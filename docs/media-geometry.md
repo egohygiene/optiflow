@@ -56,5 +56,11 @@ flags remain false. Geometry correctness is separate from backend/device
 qualification, final decode and human-visible quality.
 
 Eight SDK and one CLI controls are authored, **NOT RUN**. No compiler, tests,
-formatter/linter/schema engine, native media/provider or CI ran. #257 remains
-open for actual bounded preview/output/timing/visual and platform acceptance.
+formatter/linter/schema engine, native media/provider or CI ran.
+
+The source now includes the [bounded preview](media-previews.md) and separate
+[transformed-reference review](media-preview-comparisons.md) paths. The latter
+records measured original and relative candidate clocks, complete framehash
+pairing and selected independently decoded PNGs with a private HTML page.
+Backend/platform/native/media/corruption/creative acceptance remains separate
+under#256/#135 and the final suite pass; authored controls do not satisfy it.
