@@ -3,12 +3,12 @@ schema: aether.architecture-document/v1
 id: optiflow-architecture
 title: OptiFlow Architecture
 kind: architecture-document
-version: 0.1.25
+version: 0.1.26
 status: draft
 owners:
   - egohygiene
 created: 2026-08-18
-updated: 2026-11-13
+updated: 2026-12-14
 governed_by:
   - architecture-architecture
 depends_on:
@@ -22,6 +22,22 @@ supersedes: []
 ---
 
 # OptiFlow Architecture
+
+## Explicit candidate-evidence explanations
+
+A separately selected packet v3 projects existing committed PNG, SVG and FFV1
+candidate evidence through the same optional reporting/citation/runtime owners.
+The existing native artifact reader validates current retained candidates; exact
+caller-selected marker and evidence byte pins prevent adopting another record.
+Only fixed numeric facts and opaque source digests cross into the model packet.
+Original paths, source content, provider argv and raw metadata remain private.
+
+V1 scan and v2 MP4 packet meanings/locks stay unchanged. A fresh v3 capability,
+manifest and setup-marker selection is required; no implicit version upgrade,
+new optimizer/decoder/runner, ordinary-command AI call or mutation authority is
+introduced. Existing reader bounds/noncooperative I/O and lack of atomic
+snapshots remain explicit. Candidate readback is not fresh original/native
+qualification, semantic approval, physical savings or public-release evidence.
 
 ## Local support diagnostics
 

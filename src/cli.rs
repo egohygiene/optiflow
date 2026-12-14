@@ -878,6 +878,10 @@ pub struct ExplainArgs {
 pub enum ExplainCommand {
     SetupLocal(ExplanationSetupArgs),
     SetupOptimizationLocal(ExplanationSetupArgs),
+    SetupArtifactLocal(ExplanationSetupArgs),
+    PrepareArtifact(ArtifactExplanationPrepareArgs),
+    AcceptArtifact(ArtifactExplanationAcceptArgs),
+    InspectArtifact(ArtifactExplanationInspectArgs),
     PrepareOptimization(OptimizationExplanationPrepareArgs),
     AcceptOptimization(OptimizationExplanationAcceptArgs),
     InspectOptimization(OptimizationExplanationInspectArgs),
@@ -888,6 +892,48 @@ pub enum ExplainCommand {
     Inspect(ExplanationInspectArgs),
 }
 
+#[derive(Debug, Args)]
+pub struct ArtifactExplanationInputs {
+    /// Explicit committed candidate kind; never auto-detect or optimize.
+    #[arg(long, value_parser = ["png", "svg", "ffv1"])]
+    pub kind: String,
+    #[arg(long)]
+    pub directory: PathBuf,
+    /// Independently retained full marker BLAKE3, not computed as approval here.
+    #[arg(long)]
+    pub marker_blake3: String,
+    #[arg(long)]
+    pub evidence_blake3: String,
+}
+#[derive(Debug, Args)]
+pub struct ArtifactExplanationPrepareArgs {
+    #[command(flatten)]
+    pub inputs: ArtifactExplanationInputs,
+    #[arg(long)]
+    pub output: PathBuf,
+}
+#[derive(Debug, Args)]
+pub struct ArtifactExplanationAcceptArgs {
+    #[command(flatten)]
+    pub inputs: ArtifactExplanationInputs,
+    #[arg(long)]
+    pub packet: PathBuf,
+    #[arg(long)]
+    pub candidate: PathBuf,
+    #[arg(long)]
+    pub output: PathBuf,
+}
+#[derive(Debug, Args)]
+pub struct ArtifactExplanationInspectArgs {
+    #[command(flatten)]
+    pub inputs: ArtifactExplanationInputs,
+    #[arg(long)]
+    pub packet: PathBuf,
+    #[arg(long)]
+    pub candidate: PathBuf,
+    #[arg(long)]
+    pub sidecar: PathBuf,
+}
 #[derive(Debug, Args)]
 pub struct OptimizationExplanationInputs {
     /// Explicit existing private MP4 folder run; no source-folder discovery.

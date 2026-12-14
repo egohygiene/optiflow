@@ -176,7 +176,7 @@ pub fn prepare_invocation(
         ensure!(
             name == "ollama-sdk-v1"
                 && arguments == &vec![super::ollama::MARKER.to_string()]
-                && capability.capability_version == if packet.schema == super::optimization::PACKET_SCHEMA { "2.0.0" } else { "1.0.0" },
+                && capability.capability_version == super::packet_capability_version(&packet.schema)?,
             "fixed local provider mode/arguments/version required"
         );
     }

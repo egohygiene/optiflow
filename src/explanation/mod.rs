@@ -7,6 +7,13 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 mod provider;
 pub mod optimization;
+pub mod artifact;
+/// Closed capability selection; old packet locks are never silently upgraded.
+pub(crate) fn packet_capability_version(schema: &str) -> Result<&'static str> {
+    match schema { PACKET_SCHEMA=>Ok("1.0.0"), optimization::PACKET_SCHEMA=>Ok("2.0.0"),
+        artifact::PACKET_SCHEMA=>Ok("3.0.0"), _=>anyhow::bail!("unknown explanation packet version") }
+}
+
 pub use provider::{Configuration, SuppliedExplanationProvider};
 #[cfg(test)]
 mod tests;
@@ -92,6 +99,7 @@ impl Packet {
     }
     pub fn validate(&self) -> Result<()> {
         if self.schema == optimization::PACKET_SCHEMA { return optimization::validate_packet(self); }
+        if self.schema == artifact::PACKET_SCHEMA { return artifact::validate_packet(self); }
         ensure!(
             self.schema == PACKET_SCHEMA
                 && self.packet_fingerprint == packet_fingerprint(self)?
@@ -365,7 +373,8 @@ pub fn validate_candidate(
         ensure!(!cancel(), "explanation cancelled");
     }
     let mut out = Sidecar {
-        schema: if packet.schema == optimization::PACKET_SCHEMA { optimization::SIDECAR_SCHEMA } else { SIDECAR_SCHEMA }.into(),
+        schema: if packet.schema == artifact::PACKET_SCHEMA { artifact::SIDECAR_SCHEMA }
+            else if packet.schema == optimization::PACKET_SCHEMA { optimization::SIDECAR_SCHEMA } else { SIDECAR_SCHEMA }.into(),
         sidecar_fingerprint: Digest::blake3(b""),
         packet_fingerprint: packet.packet_fingerprint.clone(),
         candidate_fingerprint: fingerprint(c)?,
@@ -382,7 +391,8 @@ pub fn validate_candidate(
         apply_authority: false,
     };
     out.sidecar_fingerprint = fingerprint(&out)?;
-    contracts::validate(if packet.schema == optimization::PACKET_SCHEMA { Contract::ExplanationSidecarV2 } else { Contract::ExplanationSidecar }, &out)?;
+    contracts::validate(if packet.schema == artifact::PACKET_SCHEMA { Contract::ExplanationSidecarV3 }
+        else if packet.schema == optimization::PACKET_SCHEMA { Contract::ExplanationSidecarV2 } else { Contract::ExplanationSidecar }, &out)?;
     ensure!(!cancel(), "explanation cancelled");
     Ok(out)
 }

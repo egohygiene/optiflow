@@ -54,7 +54,7 @@ impl ReportProvider for SuppliedExplanationProvider {
                 || inv
                     .input_artifacts
                     .iter()
-                    .any(|a| a.schema != PACKET_SCHEMA && a.schema != optimization::PACKET_SCHEMA))
+                    .any(|a| packet_capability_version(&a.schema).is_err()))
             || !inv.authorization.granted_effects.is_empty()
             || !inv.checkpoint_references.is_empty()
         {
@@ -126,7 +126,7 @@ impl ReportProvider for SuppliedExplanationProvider {
             )));
         }
         let evidence = &inv.input_evidence[0];
-        if (evidence.schema != PACKET_SCHEMA && evidence.schema != optimization::PACKET_SCHEMA)
+        if packet_capability_version(&evidence.schema).is_err()
             || evidence.fingerprint != fingerprint(&evidence.value).map_err(failure)?
             || inv.input_artifacts[0].schema != evidence.schema
             || cap.accepts != vec![evidence.schema.clone()]

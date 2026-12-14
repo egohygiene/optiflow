@@ -1,0 +1,334 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/egohygiene/optiflow/schemas/explanation-packet-v3.schema.json",
+  "$comment": "Authored/unvalidated. Exact recorded facts and citation membership are distinct from semantic grounding, source freshness, physical savings and mutation authority.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "packet_fingerprint",
+    "sources",
+    "facts",
+    "omissions",
+    "source_freshness",
+    "physical_space_reclaimed",
+    "mutation_authority"
+  ],
+  "properties": {
+    "schema": {
+      "const": "optiflow.explanation-packet.v3"
+    },
+    "packet_fingerprint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "value"
+      ],
+      "properties": {
+        "algorithm": {
+          "const": "blake3-256"
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "prefixItems": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "record_id",
+            "schema_version",
+            "digest",
+            "byte_count"
+          ],
+          "properties": {
+            "record_id": {
+              "const": "candidate_marker"
+            },
+            "schema_version": {
+              "enum": [
+                "optiflow.png-candidate-artifact-set.v1",
+                "optiflow.svg-candidate-artifact-set.v1",
+                "optiflow.video-candidate-artifact-set.v1",
+                "optiflow.video-candidate-artifact-set.v2"
+              ]
+            },
+            "digest": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "algorithm",
+                "value"
+              ],
+              "properties": {
+                "algorithm": {
+                  "const": "blake3-256"
+                },
+                "value": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              }
+            },
+            "byte_count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16384
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "record_id",
+            "schema_version",
+            "digest",
+            "byte_count"
+          ],
+          "properties": {
+            "record_id": {
+              "const": "candidate_evidence"
+            },
+            "schema_version": {
+              "enum": [
+                "optiflow.png-candidate-evidence.v1",
+                "optiflow.svg-candidate-evidence.v1",
+                "optiflow.video-candidate-evidence.v1",
+                "optiflow.video-candidate-evidence.v2"
+              ]
+            },
+            "digest": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "algorithm",
+                "value"
+              ],
+              "properties": {
+                "algorithm": {
+                  "const": "blake3-256"
+                },
+                "value": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              }
+            },
+            "byte_count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8388608
+            }
+          }
+        }
+      ],
+      "items": false
+    },
+    "facts": {
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fact_id",
+          "record_id",
+          "recorded_value"
+        ],
+        "properties": {
+          "fact_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9._-]+$",
+            "enum": [
+              "candidate_recorded_source_bytes",
+              "candidate_recorded_candidate_bytes",
+              "candidate_recorded_encoded_bytes_saved",
+              "candidate_recorded_comparison_units",
+              "candidate_recorded_validation_succeeded",
+              "candidate_quality_is_profile_limited",
+              "candidate_current_originals_reobserved",
+              "candidate_native_qualified",
+              "candidate_physical_reclamation_established",
+              "candidate_mutation_authority",
+              "candidate_publication_authority",
+              "candidate_semantics_approved"
+            ]
+          },
+          "record_id": {
+            "const": "candidate_evidence"
+          },
+          "recorded_value": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "omissions": {
+      "const": [
+        "original_collection_and_external_origin_not_reobserved",
+        "raw_paths_names_content_metadata_and_argv_omitted",
+        "current_native_decode_and_human_quality_not_established",
+        "profile_limited_recorded_validation_not_universal_quality",
+        "physical_reclamation_unknown",
+        "no_provider_or_model_execution",
+        "no_plan_mutation_or_publication_authority"
+      ]
+    },
+    "source_freshness": {
+      "const": "current_retained_candidate_bytes_and_pinned_records_only; originals_and_native_decode_not_reobserved"
+    },
+    "physical_space_reclaimed": {
+      "const": false
+    },
+    "mutation_authority": {
+      "const": false
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "sources": {
+            "prefixItems": [
+              {
+                "properties": {
+                  "schema_version": {
+                    "const": "optiflow.png-candidate-artifact-set.v1"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "sources": {
+            "prefixItems": [
+              {},
+              {
+                "properties": {
+                  "schema_version": {
+                    "const": "optiflow.png-candidate-evidence.v1"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "sources": {
+            "prefixItems": [
+              {
+                "properties": {
+                  "schema_version": {
+                    "const": "optiflow.svg-candidate-artifact-set.v1"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "sources": {
+            "prefixItems": [
+              {},
+              {
+                "properties": {
+                  "schema_version": {
+                    "const": "optiflow.svg-candidate-evidence.v1"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "sources": {
+            "prefixItems": [
+              {
+                "properties": {
+                  "schema_version": {
+                    "const": "optiflow.video-candidate-artifact-set.v1"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "sources": {
+            "prefixItems": [
+              {},
+              {
+                "properties": {
+                  "schema_version": {
+                    "const": "optiflow.video-candidate-evidence.v1"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "sources": {
+            "prefixItems": [
+              {
+                "properties": {
+                  "schema_version": {
+                    "const": "optiflow.video-candidate-artifact-set.v2"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "sources": {
+            "prefixItems": [
+              {},
+              {
+                "properties": {
+                  "schema_version": {
+                    "const": "optiflow.video-candidate-evidence.v2"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

@@ -42,9 +42,8 @@ pub fn prepare(request: &Request, signals: &SignalState) -> Result<Prepared> {
 }
 /// Fresh explicit setup for one accepted packet version; never rewrites a lock.
 pub fn prepare_for_packet(request: &Request, packet_schema: &str, signals: &SignalState) -> Result<Prepared> {
-    ensure!(matches!(packet_schema, PACKET_SCHEMA | crate::explanation::optimization::PACKET_SCHEMA),
-        "unsupported local explanation packet version");
-    let optimization = packet_schema == crate::explanation::optimization::PACKET_SCHEMA;
+    let version = crate::explanation::packet_capability_version(packet_schema)?;
+
     ensure!(
         request.schema == "optiflow.local-explanation-setup-request.v1" && !signals.is_cancelled(),
         "invalid/cancelled local setup request"
@@ -92,7 +91,7 @@ pub fn prepare_for_packet(request: &Request, packet_schema: &str, signals: &Sign
     let manifest = ExtensionManifestV1 {
         schema: EXTENSION_MANIFEST_SCHEMA.into(),
         extension_id: "optiflow.local-evidence-explanation".into(),
-        version: if optimization { "2.0.0" } else { "1.0.0" }.into(),
+        version: version.into(),
         publisher: Publisher {
             id: "egohygiene.optiflow".into(),
             display_name: "Ego Hygiene".into(),
@@ -105,7 +104,7 @@ pub fn prepare_for_packet(request: &Request, packet_schema: &str, signals: &Sign
         }],
         capabilities: vec![CapabilityDeclaration {
             capability_id: "optiflow/report/evidence-explanation-runtime".into(),
-            capability_version: if optimization { "2.0.0" } else { "1.0.0" }.into(),
+            capability_version: version.into(),
             kind: CapabilityKind::ReportProvider,
             configuration_schema: CONFIG_SCHEMA.into(),
             accepts: vec![packet_schema.into()],
@@ -153,7 +152,8 @@ pub fn prepare_for_packet(request: &Request, packet_schema: &str, signals: &Sign
     let values = serde_json::to_value(&configuration)?;
     let mut lock = ExtensionLockV1 {
         schema: EXTENSION_LOCK_SCHEMA.into(),
-        lock_id: if optimization { "optiflow-local-ollama-packet-v2" } else { "optiflow-local-ollama-v1" }.into(),
+        lock_id: match version { "3.0.0"=>"optiflow-local-ollama-packet-v3",
+            "2.0.0"=>"optiflow-local-ollama-packet-v2", _=>"optiflow-local-ollama-v1" }.into(),
         extension_id: manifest.extension_id.clone(),
         extension_version: manifest.version.clone(),
         manifest_digest: Digest::blake3(&encode(&manifest)?),
@@ -223,8 +223,7 @@ pub fn write(request: &Request, directory: &Path, signals: &SignalState) -> Resu
     write_for_packet(request, directory, PACKET_SCHEMA, signals)
 }
 pub fn write_for_packet(request: &Request, directory: &Path, packet_schema: &str, signals: &SignalState) -> Result<SetupReport> {
-    ensure!(matches!(packet_schema, PACKET_SCHEMA | crate::explanation::optimization::PACKET_SCHEMA),
-        "unsupported local explanation packet version");
+    let version = crate::explanation::packet_capability_version(packet_schema)?;
     let root = crate::candidate_artifact::open_directory(directory)?;
     crate::candidate_artifact::require_private_root(&root)?;
     ensure!(
@@ -253,7 +252,8 @@ pub fn write_for_packet(request: &Request, directory: &Path, packet_schema: &str
         });
     }
     let report = SetupReport {
-        schema: if packet_schema == crate::explanation::optimization::PACKET_SCHEMA { "optiflow.local-explanation-setup-report.v2" } else { "optiflow.local-explanation-setup-report.v1" }.into(),
+        schema: match version { "3.0.0"=>"optiflow.local-explanation-setup-report.v3",
+            "2.0.0"=>"optiflow.local-explanation-setup-report.v2", _=>"optiflow.local-explanation-setup-report.v1" }.into(),
         enabled: request.enabled,
         profile_fingerprint: prepared.profile.fingerprint,
         members,
@@ -279,7 +279,7 @@ pub fn inspect(directory: &Path, signals: &SignalState) -> Result<SetupReport> {
     contracts::validate(report_contract(schema)?, &value)?;
     let report: SetupReport = serde_json::from_slice(&raw)?;
     ensure!(
-        matches!(report.schema.as_str(), "optiflow.local-explanation-setup-report.v1" | "optiflow.local-explanation-setup-report.v2")
+        matches!(report.schema.as_str(), "optiflow.local-explanation-setup-report.v1" | "optiflow.local-explanation-setup-report.v2" | "optiflow.local-explanation-setup-report.v3")
             && report.members.len() == FILES.len()
             && !report.process_invocation_observed
             && !report.model_execution_qualified
@@ -303,7 +303,10 @@ pub fn inspect(directory: &Path, signals: &SignalState) -> Result<SetupReport> {
         "request.json",
         32_768,
     )?)?;
-    let packet_schema = if report.schema == "optiflow.local-explanation-setup-report.v2" { crate::explanation::optimization::PACKET_SCHEMA } else { PACKET_SCHEMA };
+    let packet_schema = match report.schema.as_str() {
+        "optiflow.local-explanation-setup-report.v3"=>crate::explanation::artifact::PACKET_SCHEMA,
+        "optiflow.local-explanation-setup-report.v2"=>crate::explanation::optimization::PACKET_SCHEMA,
+        _=>PACKET_SCHEMA };
     let fresh = prepare_for_packet(&request, packet_schema, signals)?;
     ensure!(
         fresh.profile.fingerprint == report.profile_fingerprint
@@ -339,6 +342,7 @@ fn report_contract(schema: &str) -> Result<Contract> {
     match schema {
         "optiflow.local-explanation-setup-report.v1" => Ok(Contract::ExplanationLocalSetupReport),
         "optiflow.local-explanation-setup-report.v2" => Ok(Contract::ExplanationLocalSetupReportV2),
+        "optiflow.local-explanation-setup-report.v3" => Ok(Contract::ExplanationLocalSetupReportV3),
         _ => anyhow::bail!("unknown local setup report version"),
     }
 }

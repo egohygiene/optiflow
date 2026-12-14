@@ -284,8 +284,9 @@ Ten additional synthetic/protocol/SDK/CLI controls are authored, including
 privacy, accepted-subset arithmetic, unknown/duplicate facts/citations,
 disabled/cancelled preflight, versioned fresh setup and old-lock refusal.
 All compiler/tests/format/lint/official schema/native/provider/model/host
-checks remain **NOT RUN**. This checkpoint does not yet project PNG/SVG/
-FFV1 outcomes or qualify an actual model; that retained scope remains #133.
+checks remain **NOT RUN**. That dated v2 checkpoint did not project PNG/SVG/
+FFV1 outcomes. The additive v3 source below now covers explicit committed
+candidates; actual model/native qualification remains with Flow171 and Flow88.
 
 ## Local SDK response wire bound
 
@@ -296,3 +297,67 @@ before its newline refuses rather than crossing the locked transport ceiling.
 This changes no input facts, source permissions, model selection or mutation
 authority. Unicode byte-boundary and disabled/no-contact controls are authored,
 **NOT RUN**, alongside the deferred runtime/native qualification.
+
+## Pinned PNG/SVG/FFV1 candidate evidence (packet v3)
+
+`explanation::artifact::prepare` selects exactly one explicit committed PNG,
+SVG or FFV1 candidate set. Supply kind, canonical set directory, independently
+retained full marker BLAKE3 and evidence BLAKE3. The reader first checks those
+exact private record bytes, then delegates candidate/membership/domain checks
+to existing candidate_artifact, svg_candidate or video_artifact inspection.
+It rechecks record and namespace bindings without replaying a producer,
+decoding originals, optimizing, acquiring a model or starting a service.
+
+Only two opaque source identities and twelve fixed numeric facts enter v3.
+Facts describe recorded source/candidate/encoded-reduction bytes, profile-specific
+comparison units and deliberately limited recorded validation. PNG comparison
+unit is its single decoded image, SVG units are the three fixed renderer sizes,
+and FFV1 units are retained closed-container packet comparisons. These are not a shared
+quality score. Current original freshness, native/platform qualification,
+physical reclamation, mutation/publication authority and semantic approval
+remain false. Paths, filenames, raw metadata, provider argv and media stay out.
+
+The source identities hash the exact selected marker/evidence bytes, including
+formatting, rather than a reserialized private view. A changed private record
+changes packet identity without forwarding its content. Source-byte/frame bounds
+retain the selected PNG/SVG/FFV1 v1/v2 profile. Old packet-v1/v2 meanings and locks
+are unchanged; v3 cannot be relabeled as an older contract.
+
+Authored commands for a later selected session; all paths/pins are placeholders:
+
+```text
+optiflow --json explain prepare-artifact --kind png --directory /private/candidates/ACTUAL_UUID --marker-blake3 ACTUAL_MARKER_PIN --evidence-blake3 ACTUAL_EVIDENCE_PIN --output /private/notes/packet.json
+optiflow --json explain setup-artifact-local --request /private/setup-request.json --output-directory /private/new-v3-setup
+optiflow --json explain invoke --manifest /private/new-v3-setup/manifest.json --lock /private/new-v3-setup/lock.json --profile /private/new-v3-setup/profile.json --packet /private/notes/packet.json --output /private/notes/candidate.json --sdk-result-output /private/notes/sdk-result.json
+optiflow --json explain accept-artifact --kind png --directory /private/candidates/ACTUAL_UUID --marker-blake3 ACTUAL_MARKER_PIN --evidence-blake3 ACTUAL_EVIDENCE_PIN --packet /private/notes/packet.json --candidate /private/notes/candidate.json --output /private/notes/sidecar.json
+optiflow --json explain inspect-artifact --kind png --directory /private/candidates/ACTUAL_UUID --marker-blake3 ACTUAL_MARKER_PIN --evidence-blake3 ACTUAL_EVIDENCE_PIN --packet /private/notes/packet.json --candidate /private/notes/candidate.json --sidecar /private/notes/sidecar.json
+```
+
+Use kind svg or ffv1 only with that owner's real committed set. Marker names are
+candidate-artifact-set.json, svg-candidate-artifact-set.json and
+video-candidate-artifact-set.json respectively. Evidence is evidence.json.
+Obtain pins from your independently retained chosen domain artifact boundary;
+these commands do not compute an approval or silently adopt missing pins.
+Packet/sidecar outputs must be fresh private records outside the selected set.
+
+Fresh setup explicitly binds capability3.0.0, packet-v3 acceptance and a v3
+setup marker using the existing configuration/deployment/lock owner.
+The same local process/client, loopback handshake, finite context/output/deadline,
+configuration veto and citation validator serve v3. Existing v1/v2 setup bytes
+are not rewritten, broadened or silently upgraded. setup-status reconstructs the
+selected version and refuses a marker downgrade against v3 member bindings.
+
+Task aliases are explain:artifact:prepare and explain:artifact:setup with explicit
+required variables. The domain library remains the implementation owner.
+
+This profile accepts committed technical candidates only. It does not invent an
+artifact or zero savings for unchanged/refused/failed noncommitted attempts,
+combine whole-library totals, assert new native decode, validate current
+originals or certify suggestion meaning. Existing native readback is bounded
+but non-cooperative; cancellation surrounds it and cannot preempt blocked I/O.
+Current records/namespace observations are not an atomic filesystem snapshot.
+
+Nine focused synthetic/parser/setup controls are authored, **NOT RUN**. Pure
+projection fixtures are not native evidence. All compiler/build/tests/fmt/lint/
+schema/native/model/host/CI/install/release execution remains deferred.
+See [the source handoff](work/133/ARTIFACT-FACTS-20261214.md).

@@ -200,7 +200,7 @@ pub fn execute(bytes: &[u8], cancel: &impl Fn() -> bool) -> Result<ExtensionResu
     let e = &inv.input_evidence[0];
     let a = &inv.input_artifacts[0];
     ensure!(
-        (e.schema == PACKET_SCHEMA || e.schema == super::optimization::PACKET_SCHEMA)
+        super::packet_capability_version(&e.schema).is_ok()
             && a.schema == e.schema
             && a.artifact_id == e.evidence_id
             && e.fingerprint == fingerprint(&e.value)?

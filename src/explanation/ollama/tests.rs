@@ -426,3 +426,21 @@ fn disabled_configuration_also_obeys_the_locked_output_budget_without_contact() 
     assert_eq!(result.diagnostics[0].code,"ai_disabled");
     assert!(result.observed_effects.is_empty()&&result.reports.is_empty());
 }
+
+#[cfg(unix)]
+#[test]
+fn artifact_setup_binds_fresh_v3_capability_and_rejects_marker_downgrade(){
+    let(_temp,request,out)=setup_fixture();
+    let signal=crate::signals::SignalState::default();
+    let report=setup::write_for_packet(&request,&out,crate::explanation::artifact::PACKET_SCHEMA,&signal).unwrap();
+    assert_eq!(report.schema,"optiflow.local-explanation-setup-report.v3");
+    assert!(!report.process_invocation_observed && !report.model_execution_qualified);
+    let catalog=ExtensionCatalog::load(&[out.join("manifest.json")],&[out.join("lock.json")]).unwrap();
+    let cap=&catalog.extensions()[0].manifest().capabilities[0];
+    assert_eq!(cap.capability_version,"3.0.0");
+    assert_eq!(cap.accepts,vec![crate::explanation::artifact::PACKET_SCHEMA.to_string()]);
+    let mut marker:serde_json::Value=serde_json::from_slice(&std::fs::read(out.join("setup.json")).unwrap()).unwrap();
+    marker["schema"]=serde_json::json!("optiflow.local-explanation-setup-report.v2");
+    std::fs::write(out.join("setup.json"),serde_json::to_vec(&marker).unwrap()).unwrap();
+    assert!(setup::inspect(&out,&signal).is_err());
+}
