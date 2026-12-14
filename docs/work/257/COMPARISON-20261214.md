@@ -54,3 +54,16 @@ platform matrix. Preview scope is still Linux, input512MiB/15minutes, selected
 30seconds/1800frames; the motivating hour-long Termux route is unsupported.
 No benchmark, passing native result, rights/creative decision, qualified backend,
 software release, Homebrew availability or ADR ratification is claimed.
+
+## Saved source readback
+
+Draft [263](https://github.com/egohygiene/optiflow/pull/263) targets main.
+Initial implementation commit1d4294a8b700e9a2238f73088fcd5f47e4d02979 has
+parent93741618a28f9e2f2a2ce2393548729e6b2a5f90 and
+treeffb5d532a6f0a0ece5a0101edab66ca4daab3762. All26 authored files matched
+exact saved content/blob SHAs, tree paths and modes, with no unexpected paths
+or deletions. Branch/PR/head/base and single-parent ancestry were read back.
+Limited JSON source inspection located all153 local references in the closed
+bundle and75 Rust literal include paths. This handoff-only continuation is
+read back separately; candidate revision remains null to avoid self-reference.
+These observations are source facts only. All execution listed above is NOT RUN.
