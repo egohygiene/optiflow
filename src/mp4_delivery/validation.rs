@@ -23,6 +23,12 @@ pub struct Trace {
     pub trace_digest: EvidenceDigest,
 }
 pub(crate) fn trace(bytes: &[u8], track: &TrackSummary) -> Result<Trace> {
+    Ok(trace_rows(bytes,track)?.0)
+}
+/// Same complete decode parser, retaining its validated rows for explicit review
+/// pairing. Legacy callers still discard rows and keep their original wire facts.
+pub(crate) type DecodedFrameRow = (Time,Time,u64,String);
+pub(crate) fn trace_rows(bytes: &[u8], track: &TrackSummary) -> Result<(Trace,Vec<DecodedFrameRow>)> {
     ensure!(
         bytes.len() <= worker::TRACE_BYTES,
         "decode trace exceeds bound"
@@ -152,7 +158,7 @@ pub(crate) fn trace(bytes: &[u8], track: &TrackSummary) -> Result<Trace> {
         None
     };
     let last = rows.last().context("decode rows absent")?;
-    Ok(Trace {
+    let observed=Trace {
         schema: "optiflow.mp4-complete-decode-trace.v1".into(),
         kind: track.kind.clone(),
         frames: rows.len() as u64,
@@ -163,7 +169,8 @@ pub(crate) fn trace(bytes: &[u8], track: &TrackSummary) -> Result<Trace> {
         clock_digest: digest(&clocks)?,
         decoded_content_digest: digest(&rows)?,
         trace_digest: hash(bytes),
-    })
+    };
+    Ok((observed,rows))
 }
 fn same_audio(a: &Trace, b: &Trace) -> bool {
     a.schema == b.schema

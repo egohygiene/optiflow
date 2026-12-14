@@ -2,6 +2,36 @@
 version: "3"
 
 tasks:
+  media:preview:compare:plan:
+    desc: Inspect an exact retained-preview comparison request without a provider invocation
+    requires:
+      vars: [OPTIFLOW_BIN, REQUEST]
+    env:
+      OPTIFLOW_MEDIA_BINARY: '{{.OPTIFLOW_BIN}}'
+      OPTIFLOW_COMPARISON_REQUEST: '{{.REQUEST}}'
+    cmds:
+      - '"$OPTIFLOW_MEDIA_BINARY" --json media preview-compare-plan --request "$OPTIFLOW_COMPARISON_REQUEST"'
+
+  media:preview:compare:run:
+    desc: Explicitly decode a transformed reference and review PNGs; preserve the source and preview
+    requires:
+      vars: [OPTIFLOW_BIN, REQUEST]
+    env:
+      OPTIFLOW_MEDIA_BINARY: '{{.OPTIFLOW_BIN}}'
+      OPTIFLOW_COMPARISON_REQUEST: '{{.REQUEST}}'
+    cmds:
+      - '"$OPTIFLOW_MEDIA_BINARY" --json media preview-compare-run --request "$OPTIFLOW_COMPARISON_REQUEST"'
+
+  media:preview:compare:status:
+    desc: Recheck the pinned private comparison without a fresh native decode
+    requires:
+      vars: [OPTIFLOW_BIN, PIN]
+    env:
+      OPTIFLOW_MEDIA_BINARY: '{{.OPTIFLOW_BIN}}'
+      OPTIFLOW_COMPARISON_PIN: '{{.PIN}}'
+    cmds:
+      - '"$OPTIFLOW_MEDIA_BINARY" --json media preview-compare-status --pin "$OPTIFLOW_COMPARISON_PIN"'
+
   ci:local:plan:
     desc: Plan the reviewed local selection without executing checks (requires Realm checkout)
     requires:

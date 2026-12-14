@@ -1,4 +1,4 @@
-//! Thin selected-document delivery; no configuration discovery or native work.
+//! Thin selected-document delivery; native work stays in the owning media APIs.
 use super::{Execution, internal_failure_with_code, interruption_execution};
 use crate::cli::MediaCommand;
 use crate::outcome::DiagnosticCode;
@@ -7,6 +7,23 @@ use crate::signals::SignalState;
 pub(super) fn run(command: &MediaCommand, signals: &SignalState) -> Execution {
     let result = (|| -> anyhow::Result<serde_json::Value> {
         match command {
+            MediaCommand::PreviewComparePlan{request}|MediaCommand::PreviewCompareRun{request}=>{
+                let raw=crate::record_io::read(request,131_072,signals)?;
+                let selected=crate::mp4_delivery::preview::comparison::Request::from_json_slice(&raw)?;
+                if matches!(command,MediaCommand::PreviewComparePlan{..}){
+                    Ok(serde_json::to_value(crate::mp4_delivery::preview::comparison::plan(&selected,||signals.is_cancelled())?)?)
+                }else{
+                    Ok(serde_json::to_value(crate::mp4_delivery::preview::comparison::run(&selected,||signals.is_cancelled())?)?)
+                }
+            },
+            MediaCommand::PreviewCompareStatus{pin}=>{
+                let raw=crate::record_io::read(pin,16_384,signals)?;
+                let value:serde_json::Value=serde_json::from_slice(&raw)?;
+                crate::contracts::validate(crate::contracts::Contract::MediaPreviewComparisonPin,&value)?;
+                let selected:crate::mp4_delivery::preview::comparison::Pin=serde_json::from_slice(&raw)?;
+                Ok(serde_json::to_value(crate::mp4_delivery::preview::comparison::inspect_with_cancel(
+                    &selected,||signals.is_cancelled())?)?)
+            },
             MediaCommand::PreviewPlan { request } | MediaCommand::PreviewRun { request } => {
                 let raw=crate::record_io::read(request,131_072,signals)?;
                 let selected=crate::mp4_delivery::preview::PreviewRequest::from_json_slice(&raw)?;

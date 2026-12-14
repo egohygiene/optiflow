@@ -5,6 +5,12 @@ use serde_json::Value;
 
 #[derive(Debug, Clone, Copy)]
 pub enum Contract {
+    MediaPreviewComparisonRequest,
+    MediaPreviewComparisonPlan,
+    MediaPreviewComparisonEvidence,
+    MediaPreviewComparisonReceipt,
+    MediaPreviewComparisonPin,
+    MediaPreviewComparisonInspection,
     MediaPreviewEvidence,
     MediaPreviewReceipt,
     MediaPreviewInspection,
@@ -140,6 +146,12 @@ pub fn validate<T: Serialize>(contract: Contract, value: &T) -> Result<()> {
 
 pub fn schema(contract: Contract) -> Result<Value> {
     let source = match contract {
+        Contract::MediaPreviewComparisonRequest
+        | Contract::MediaPreviewComparisonPlan
+        | Contract::MediaPreviewComparisonEvidence
+        | Contract::MediaPreviewComparisonReceipt
+        | Contract::MediaPreviewComparisonPin
+        | Contract::MediaPreviewComparisonInspection => include_str!("../schemas/media-preview-comparison-v1.schema.json"),
         Contract::MediaPreviewEvidence => include_str!("../schemas/media-preview-evidence-v1.schema.json"),
         Contract::MediaPreviewReceipt => include_str!("../schemas/media-preview-receipt-v1.schema.json"),
         Contract::MediaPreviewInspection => include_str!("../schemas/media-preview-inspection-v1.schema.json"),
@@ -289,7 +301,18 @@ pub fn schema(contract: Contract) -> Result<Value> {
         }
         Contract::ExtensionResult => include_str!("../schemas/extension-result-v1.schema.json"),
     };
-    serde_json::from_str(source).context("checked-in JSON Schema is invalid JSON")
+    let mut value:Value=serde_json::from_str(source).context("checked-in JSON Schema is invalid JSON")?;
+    let view=match contract{
+        Contract::MediaPreviewComparisonRequest=>Some("request"),
+        Contract::MediaPreviewComparisonPlan=>Some("plan"),
+        Contract::MediaPreviewComparisonEvidence=>Some("evidence"),
+        Contract::MediaPreviewComparisonReceipt=>Some("receipt"),
+        Contract::MediaPreviewComparisonPin=>Some("pin"),
+        Contract::MediaPreviewComparisonInspection=>Some("inspection"),
+        _=>None,
+    };
+    if let Some(view)=view{value["$ref"]=Value::String(format!("#/$defs/{view}"));}
+    Ok(value)
 }
 
 #[cfg(test)]

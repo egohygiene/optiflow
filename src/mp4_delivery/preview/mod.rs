@@ -6,6 +6,7 @@ use crate::{media_backend as backend,media_geometry as geometry};
 use crate::video_sandbox::{LinuxVideoSandbox,PinnedLauncher};
 use std::time::Instant;
 mod validation;
+pub mod comparison;
 pub use validation::{Evidence,Inspection,Pin,inspect};
 #[cfg(test)]
 mod tests;

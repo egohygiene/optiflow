@@ -212,6 +212,34 @@ impl<'a, F: Fn() -> bool> Session<'a, F> {
         });
         Ok(bytes)
     }
+    pub(crate) fn call_comparison(
+        &mut self,input:&[u8],media:&container::Summary,
+        settings:&super::preview::WorkerSettings,input_role:worker::ComparisonInput,output_kind:worker::ComparisonOutput,
+    )->Result<Vec<u8>>{
+        self.check()?;
+        let remaining=self.request.limits.elapsed_ms
+            .checked_sub(self.started.elapsed().as_millis().try_into()?)
+            .filter(|v|*v>0).context("comparison worker allowance exhausted")?;
+        let job=worker::ComparisonJob{schema:"optiflow.mp4-preview-comparison-worker.v1".into(),
+            admission:Job{schema:"optiflow.mp4-worker-job.v1".into(),operation:Operation::DecodeVideo,
+                input_digest:hash(input),input_bytes:input.len() as u64,
+                ffmpeg:self.request.ffmpeg.clone(),ffprobe:self.request.ffprobe.clone(),
+                media:media.clone(),control:self.request.control.clone(),
+                allocation:self.plan.payload.allocation.clone(),elapsed_ms:remaining,
+                provider_memory_bytes:self.request.sandbox.provider_subtree_memory_bytes,
+                scratch_bytes:self.request.sandbox.provider_scratch_bytes},
+            settings:settings.clone(),input_role,output:output_kind};
+        job.validate()?;let maximum=job.output_limit()?;
+        let text=serde_json::to_string(&job)?;
+        ensure!(text.len()<=worker::REPORT_BYTES,"comparison job exceeds bound");
+        let output=self.raw(&self.request.sandbox.helper.path,
+            &[worker::COMPARISON_FLAG.into(),text],input,maximum+worker::REPORT_BYTES+12)?;
+        let(report,bytes)=worker::unpack_comparison(output.0,&job)?;
+        self.invocations.push(Invocation{job_digest:digest(&job)?,operation:job.label().into(),
+            job:Some(serde_json::to_value(&job)?),version_text:None,report:Some(serde_json::to_value(report)?),
+            resource:output.1,elapsed_ms:output.2,output_digest:hash(&bytes),output_bytes:bytes.len() as u64});
+        Ok(bytes)
+    }
     pub fn call(
         &mut self,
         operation: Operation,
@@ -448,4 +476,20 @@ pub fn capture_unaccepted(
         state: "untrusted_candidate_requires_independent_validation".into(),
         source_mutation: false,
     })
+}
+
+pub(crate) fn require_member_names(path:&Path,expected:&[String],check:impl Fn()->Result<()>)->Result<()>{
+    ensure!(!expected.is_empty()&&expected.len()<=16,"bounded private member inventory required");
+    let selected=expected.iter().collect::<std::collections::BTreeSet<_>>();
+    ensure!(selected.len()==expected.len(),"duplicate expected private member");
+    let mut seen=std::collections::BTreeSet::new();
+    for entry in std::fs::read_dir(path)?{
+        check()?;
+        ensure!(seen.len()<expected.len(),"private namespace contains excess members");
+        let entry=entry?;let name=entry.file_name();
+        let text=name.to_str().context("private member encoding differs")?;
+        ensure!(entry.file_type()?.is_file()&&expected.iter().any(|n|n==text)
+            &&seen.insert(text.to_owned()),"private namespace contains an unknown/changed member");
+    }
+    check()?;ensure!(seen.len()==expected.len(),"private namespace member missing");Ok(())
 }

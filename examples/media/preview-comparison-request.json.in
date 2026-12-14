@@ -1,0 +1,25 @@
+{
+  "schema": "optiflow.media-preview-comparison-request.v1",
+  "preview": {
+    "directory": "/absolute/project/.cache/optiflow/previews/ACTUAL_PREVIEW",
+    "receipt_digest": {
+      "algorithm": "blake3-256",
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "output_root": "/absolute/project/.cache/optiflow/comparisons",
+  "worker": {
+    "path": "/absolute/independently-built/optiflow",
+    "digest": {
+      "algorithm": "blake3-256",
+      "value": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  },
+  "frame_ordinals": [
+    0
+  ],
+  "maximum_elapsed_milliseconds": 300000,
+  "maximum_output_bytes": 268435456,
+  "maximum_working_bytes": 4294967296,
+  "memory_admission_bytes": 8589934592
+}
