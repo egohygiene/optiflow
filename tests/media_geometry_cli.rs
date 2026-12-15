@@ -72,6 +72,7 @@ fn public_cli_refuses_out_of_bounds_geometry_and_unknown_filters_without_artifac
         "rectangle": {"x": 1000, "y": 0, "width": 404, "height": 720},
         "output": null
     });
+    outside["alignment"] = serde_json::json!({"width": 2, "height": 2});
     let mut injected = original;
     injected["operation"]["filter"] = Value::String("movie=/unselected/input".into());
 
