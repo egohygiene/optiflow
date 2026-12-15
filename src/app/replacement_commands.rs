@@ -18,6 +18,7 @@ pub(super) fn run(
             | ReplacementCommand::Restore(_)
             | ReplacementCommand::ApplyVideo(_)
             | ReplacementCommand::RestoreVideo(_)
+            | ReplacementCommand::Finalize(_)
     );
     if mutation && let Err(e) = transaction::require_qualification() {
         return Execution::failure(Diagnostic::new(
@@ -33,6 +34,27 @@ pub(super) fn run(
             ReplacementPlan::from_json_slice(&crate::record_io::read(path, 4_194_304, signals)?)
         };
         match command {
+            ReplacementCommand::FinalizePreview(a)=>{
+                let plan=read_plan(&a.plan)?;
+                let approval=Approval::from_json_slice(&crate::record_io::read(&a.approval,16_384,signals)?,&plan)?;
+                let value=replacement::finalization::preview(&plan,&approval,&policy.fingerprints.evidence_policy.value,signals)?;
+                crate::record_io::write_new(&a.output,&value,65_536)?;
+                Ok(serde_json::to_value(value)?)
+            }
+            ReplacementCommand::AuthorizeFinalization(a)=>{
+                let preview=replacement::finalization::Preview::from_json_slice(&crate::record_io::read(&a.preview,65_536,signals)?)?;
+                let value=replacement::finalization::authorize(&preview,&a.fingerprint,a.approved_by)?;
+                crate::record_io::write_new(&a.output,&value,16_384)?;
+                Ok(serde_json::to_value(value)?)
+            }
+            ReplacementCommand::Finalize(a)=>{
+                let plan=read_plan(&a.plan)?;
+                let approval=Approval::from_json_slice(&crate::record_io::read(&a.approval,16_384,signals)?,&plan)?;
+                let preview=replacement::finalization::Preview::from_json_slice(&crate::record_io::read(&a.preview,65_536,signals)?)?;
+                let authorization=replacement::finalization::Authorization::from_json_slice(&crate::record_io::read(&a.authorization,16_384,signals)?)?;
+                Ok(serde_json::to_value(replacement::finalization::commit(&plan,&approval,&preview,&authorization,
+                    &policy.fingerprints.evidence_policy.value,signals)?)?)
+            }
             ReplacementCommand::PlanVideo(a) => {
                 let request = crate::execution::video_replacement::live::Request::from_json_slice(
                     &crate::record_io::read(&a.request, 4_194_304, signals)?,

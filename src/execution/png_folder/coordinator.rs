@@ -563,7 +563,6 @@ fn discard_original(
     single: &replacement::Approval,
     signals: &SignalState,
 ) -> Result<()> {
-    use rustix::fs::{AtFlags, unlinkat};
     batch.validate(request, inventory)?;
     single.validate(plan)?;
     ensure!(
@@ -572,66 +571,12 @@ fn discard_original(
                 .source
                 .as_ref()
                 .is_some_and(|s| hash(s).ok() == hash(&plan.body.source).ok()))
-            && plan.body.evidence_policy_fingerprint == request.policy_fingerprint,
+            && plan.body.evidence_policy_fingerprint == request.policy_fingerprint
+            && diag(fs::native_path(&plan.body.retention.path))? == request.retention_directory
+            && diag(fs::native_path(&plan.body.state.path))? == request.state_directory,
         "exact batch discard scope required"
     );
-    let mut journal = diag(Journal::open_replacement(&plan.body.state))?;
-    let events = diag(journal.replacement_events(&plan.fingerprint))?;
-    let mut e = events
-        .last()
-        .cloned()
-        .context("committed replacement absent")?;
-    ensure!(
-        e.phase == "committed" && e.authorization_id == single.authorization_id,
-        "only committed exact replacement may discard"
-    );
-    source_now(
-        e.published.as_ref().context("published binding absent")?,
-        plan.body.limits.maximum_file_bytes,
-        signals,
-    )?;
-    source_now(
-        e.retained
-            .as_ref()
-            .context("retained original binding absent")?,
-        plan.body.limits.maximum_file_bytes,
-        signals,
-    )?;
-    let root = diag(fs::check_directory(&plan.body.retention))?;
-    let path = request.retention_directory.join(&plan.fingerprint);
-    let namespace = artifact::open_directory(&path)?;
-    artifact::require_private_root(&namespace)?;
-    ensure!(
-        std::fs::read_dir(&path)?
-            .take(2)
-            .collect::<std::io::Result<Vec<_>>>()?
-            .len()
-            == 1,
-        "original namespace contains unexpected work"
-    );
-    e.sequence += 1;
-    e.phase = "discard_pending".into();
-    e.original_disposal_authorization = Some(batch.authorization_id.clone());
-    diag(journal.append_replacement(&e, plan.body.limits.journal_budget_bytes))?;
-    ensure!(
-        !signals.is_cancelled(),
-        "discard cancelled; uncertain intent is never replayed"
-    );
-    unlinkat(&namespace, "original", AtFlags::empty())?;
-    diag(fs::sync_directory(&namespace))?;
-    e.sequence += 1;
-    e.phase = "discarded".into();
-    diag(journal.append_replacement(&e, plan.body.limits.journal_budget_bytes))?;
-    e.sequence += 1;
-    e.phase = "cleanup_pending".into();
-    diag(journal.append_replacement(&e, plan.body.limits.journal_budget_bytes))?;
-    empty(&path)?;
-    unlinkat(&root, plan.fingerprint.as_str(), AtFlags::REMOVEDIR)?;
-    diag(fs::sync_directory(&root))?;
-    e.sequence += 1;
-    e.phase = "cleaned".into();
-    diag(journal.append_replacement(&e, plan.body.limits.journal_budget_bytes))?;
-    Ok(())
+    replacement::finalization::discard_bound(plan,single,&batch.authorization_id,None,signals).map(|_|())
 }
 #[cfg(target_os = "linux")]
 fn remove_candidate(

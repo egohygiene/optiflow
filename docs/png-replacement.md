@@ -107,3 +107,38 @@ This checkpoint leaves #95 open: #93's actual native release, qualified PNG
 replacement/recovery/property trials and v0.3.0 install/upgrade/rollback evidence
 remain required. macOS replacement dispatch is still unavailable. The current
 package is still v0.1.1; no original replacement/disposal or release occurred.
+
+## Separate retained-original finalization
+
+A standalone source facade now exposes:
+
+```sh
+optiflow --no-config --state-directory /private/state --json replacement finalize-preview --plan /private/plan.json --approval /private/restorable-approval.json --output /private/final-preview.json
+optiflow --no-config --json replacement authorize-finalization --preview /private/final-preview.json --fingerprint EXACT_REVIEWED_PREVIEW_FINGERPRINT --approved-by OPERATOR --output /private/disposal-approval.json
+optiflow --no-config --state-directory /private/state --json replacement finalize --plan /private/plan.json --approval /private/restorable-approval.json --preview /private/final-preview.json --authorization /private/disposal-approval.json
+```
+
+These commands are authored and **NOT RUN**. Current public commit still calls
+the existing unconditional qualification refusal before any writable journal or
+namespace access. No configuration, Flow adapter, JSON or new flag bypasses it.
+Linux remains the source property backend; no Mac disposal is qualified.
+
+Preview is read-only: it binds the exact native committed event, restorable
+authorization, retained original, current published PNG, native version and an
+explicit irreversible notice. It reobserves both files through existing native
+full binding/hash owners. Separate authorization binds the reviewed fingerprint
+and operator; ordinary restorable approval cannot substitute. Commit rechecks
+current policy/preview and, under the existing native journal lock, requires the
+same committed event before the first disposal intent. Pending, changed or
+already-finalized states require explicit status/inspection rather than replay.
+
+The folder coordinator and this facade share one existing disposal primitive.
+Batch authority remains separately validated, now also requiring its state and
+retention paths to match the bound plan. The primitive always uses the bound plan's
+retention namespace and original filename. The published source is never a
+disposal target. The original is removed only by the native owned no-follow
+namespace operation; intent/result/sync/cleanup events retain their existing
+meanings. The candidate set remains separately retained in standalone use.
+
+No physical-reclamation, runtime/native, license or release proof is inferred.
+New schema/authority/gate controls are source-authored and **NOT RUN**.

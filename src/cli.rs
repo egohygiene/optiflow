@@ -94,6 +94,9 @@ impl Cli {
                 OptimizeCommand::Status(_) => "optimize status",
             },
             Command::Replacement(arguments) => match &arguments.command {
+                ReplacementCommand::FinalizePreview(_) => "replacement finalize-preview",
+                ReplacementCommand::AuthorizeFinalization(_) => "replacement authorize-finalization",
+                ReplacementCommand::Finalize(_) => "replacement finalize",
                 ReplacementCommand::Review(_) => "replacement review",
                 ReplacementCommand::ReviewVideo(_) => "replacement review-video",
                 ReplacementCommand::ValidateVideo(_) => "replacement validate-video",
@@ -608,6 +611,9 @@ pub struct ReplacementArgs {
 }
 #[derive(Debug, Subcommand)]
 pub enum ReplacementCommand {
+    FinalizePreview(ReplacementFinalizationPreviewArgs),
+    AuthorizeFinalization(ReplacementFinalizationAuthorizeArgs),
+    Finalize(ReplacementFinalizationCommitArgs),
     Review(ReplacementReviewArgs),
     ReviewVideo(VideoReplacementReviewArgs),
     ValidateVideo(VideoValidationArgs),
@@ -620,6 +626,26 @@ pub enum ReplacementCommand {
     Apply(ReplacementMutationArgs),
     Status(ReplacementPlanArgs),
     Restore(ReplacementMutationArgs),
+}
+#[derive(Debug,Args)]
+pub struct ReplacementFinalizationPreviewArgs{
+    #[arg(long)]pub plan:PathBuf,
+    #[arg(long)]pub approval:PathBuf,
+    #[arg(long)]pub output:PathBuf,
+}
+#[derive(Debug,Args)]
+pub struct ReplacementFinalizationAuthorizeArgs{
+    #[arg(long)]pub preview:PathBuf,
+    #[arg(long)]pub fingerprint:String,
+    #[arg(long)]pub approved_by:String,
+    #[arg(long)]pub output:PathBuf,
+}
+#[derive(Debug,Args)]
+pub struct ReplacementFinalizationCommitArgs{
+    #[arg(long)]pub plan:PathBuf,
+    #[arg(long)]pub approval:PathBuf,
+    #[arg(long)]pub preview:PathBuf,
+    #[arg(long)]pub authorization:PathBuf,
 }
 #[derive(Debug, Args)]
 pub struct ReplacementReviewArgs {

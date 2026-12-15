@@ -425,3 +425,12 @@ backend/geometry/preview preparation from default optimization and mutation.
 Caller evidence cannot qualify hardware; explicit software selection precedes
 any invocation. The proposal creates no shared crate or cross-repository ADR
 acceptance. Native/visual/release qualification remains separately required.
+
+## Retained-PNG finalization source proposal
+
+The existing separate original-disposition boundary now has a standalone
+review/authorization facade over the folder owner's common disposal primitive.
+This is an unratified source continuation: no source qualification bypass,
+native disposal execution or new v0.2 release is established. The reviewed exact
+committed event and retained/published bindings stay distinct from ordinary
+replacement approval and from physical-reclamation claims.

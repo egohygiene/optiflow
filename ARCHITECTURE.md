@@ -687,3 +687,13 @@ adapters may bind those exact versions while native scope, filesystem mutation,
 journal, property and recovery owners retain all execution authority.
 Inventorying a contract cannot qualify a native host, bypass a pending gate,
 grant original mutation or alter the immutable read-only release.
+
+## Separate retained-PNG finalization delivery
+
+Standalone PNG replacement can expose a read-only exact retained-original/current
+replacement preview, separate irreversible authorization and gated native commit.
+The existing folder coordinator and standalone delivery share one native disposal
+primitive, journal lock and intent/result transitions. Ordinary replacement/
+restore authority remains insufficient for disposal. Native qualification and
+Linux property limits remain in force before writable journal access; uncertain
+or stale retained-copy state is not replayed.

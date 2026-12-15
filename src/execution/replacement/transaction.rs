@@ -305,7 +305,7 @@ fn append(journal: &mut Journal, view: &TransactionView, record: &ReplacementEve
     diag(journal.append_replacement(record, view.body.limits.journal_budget_bytes))
 }
 #[cfg(target_os = "linux")]
-fn moved_matches(actual: &FileBinding, expected: &FileBinding) -> Result<()> {
+pub(in crate::execution) fn moved_matches(actual: &FileBinding, expected: &FileBinding) -> Result<()> {
     ensure!(
         actual.identity == expected.identity
             && actual.size_bytes == expected.size_bytes
