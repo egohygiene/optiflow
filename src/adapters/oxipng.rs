@@ -17,7 +17,7 @@ use serde::Serialize;
 use crate::domain::{EvidenceDigest, MediaProviderEvidence, NativePath};
 use crate::subprocess::{SubprocessCommand, SubprocessOutput, SubprocessRunner};
 
-const VERSION: &str = "10.2.1";
+pub(crate) const VERSION: &str = "10.2.1";
 const VERSION_OUTPUT: &str = "oxipng 10.2.1";
 const INVOCATION_DOMAIN: &[u8] = b"optiflow.oxipng-invocation.v1\0";
 

@@ -9,6 +9,8 @@ use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::{io::Read, path::Path};
 
+pub mod finalization;
+
 pub const PLAN_SCHEMA: &str = "optiflow.replacement-plan.v1";
 pub const APPROVAL_SCHEMA: &str = "optiflow.replacement-approval.v1";
 #[derive(Debug, Clone, Serialize, Deserialize)]

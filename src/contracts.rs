@@ -45,6 +45,8 @@ pub enum Contract {
     PngFolderProtocol,
     ReplacementEvent,
     ReplacementPlan,
+    PngFinalizationPreview,
+    PngFinalizationAuthorization,
     ReplacementApproval,
     StrongPropertyCopyReceipt,
     DescriptorPropertyObservation,
@@ -101,6 +103,8 @@ pub fn validate<T: Serialize>(contract: Contract, value: &T) -> Result<()> {
         | Contract::ExecutionMutation
         | Contract::ExecutionRecoveryEvent
         | Contract::ExecutionRecoveryReport
+        | Contract::PngFinalizationPreview
+        | Contract::PngFinalizationAuthorization
         | Contract::ExecutionFinalizationPreview
         | Contract::ExecutionFinalizationAuthorization
         | Contract::ExecutionFinalizationEvent
@@ -208,6 +212,8 @@ pub fn schema(contract: Contract) -> Result<Value> {
         Contract::PngFolderProtocol => include_str!("../schemas/png-folder-v1.schema.json"),
         Contract::ReplacementEvent => include_str!("../schemas/replacement-event-v1.schema.json"),
         Contract::ReplacementPlan => include_str!("../schemas/replacement-plan-v1.schema.json"),
+        Contract::PngFinalizationPreview => include_str!("../schemas/png-finalization-preview-v1.schema.json"),
+        Contract::PngFinalizationAuthorization => include_str!("../schemas/png-finalization-authorization-v1.schema.json"),
         Contract::ReplacementApproval => {
             include_str!("../schemas/replacement-approval-v1.schema.json")
         }
