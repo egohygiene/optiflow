@@ -232,3 +232,15 @@ verified old binary. Artifact references can contain absolute paths. Do not
 point an older binary at newly migrated state and assume compatibility. The
 [pilot guide](external-drive-pilot.md#upgrade-and-rollback) gives the tested
 procedure; it never changes source media.
+
+
+## Transaction interface inventory source
+
+The current compiled descriptor now includes the existing execution v1,
+mutation v2, recovery v3 and separate finalization v4 schema documents for
+independent consumers to pin. This is interface-description source only.
+Cargo remains the sole version authority; no v0.2 version/release, mutation
+qualification, filesystem/property readiness or signing-policy change is made.
+Flow's separate qualified adapter must refuse v0.1.1 and any missing real
+owner/native/host/volume/capability evidence. Actual source and release gates
+remain with [Flow88](https://github.com/egohygiene/flow/issues/88).
