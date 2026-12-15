@@ -678,3 +678,12 @@ pinned stdin renderer. Shared admission still owns resource refusal; bounded
 subprocess capture still refuses unexpected diagnostics. Hashed policy identity
 binds the invocation context. No new renderer, source mutation or promotion
 authority is introduced. See [SVG candidates](docs/svg-candidates.md).
+
+## Native transaction protocol inventory
+
+The compiled interface inventory includes the existing exact-dedup execution,
+mutation, recovery and separate finalization document contracts. Cross-tool
+adapters may bind those exact versions while native scope, filesystem mutation,
+journal, property and recovery owners retain all execution authority.
+Inventorying a contract cannot qualify a native host, bypass a pending gate,
+grant original mutation or alter the immutable read-only release.
