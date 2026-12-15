@@ -23,7 +23,7 @@ pub(super) fn reference_track(window:&Window,candidate:&container::TrackSummary)
     let mut track=candidate.clone();
     let mut clocks=Vec::with_capacity(usize::try_from(window.frame_count)?);
     for n in 0..window.frame_count{
-        let offset=container::Time::new(window.frame_period.numerator.checked_mul(i128::from(n))
+        let offset=container::Time::new(i128::from(window.frame_period.numerator).checked_mul(i128::from(n))
             .context("reference clock overflow")?,window.frame_period.denominator)?;
         clocks.push((origin.add(offset)?,window.frame_period));
     }
@@ -41,7 +41,7 @@ pub(super) fn pair(
     for (ordinal,(a,b)) in reference.iter().zip(candidate).enumerate(){
         ensure!(a.0==origin.add(b.0)?&&a.1==b.1&&a.2==b.2,"reference/candidate original-relative clock alignment or raster sizes differ");
         ensure!(b.1==window.frame_period&&b.0==container::Time::new(
-            window.frame_period.numerator.checked_mul(i128::try_from(ordinal)?)
+            i128::from(window.frame_period.numerator).checked_mul(i128::try_from(ordinal)?)
                 .context("paired frame clock overflow")?,window.frame_period.denominator)?,
             "paired frame does not match the selected CFR window");
         result.push(FramePair{preview_ordinal:ordinal as u64,
