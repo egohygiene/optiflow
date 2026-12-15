@@ -69,6 +69,10 @@ impl Cli {
             Command::Explain(a) => match &a.command {
                 ExplainCommand::SetupLocal(_) => "explain setup-local",
                 ExplainCommand::SetupOptimizationLocal(_) => "explain setup-optimization-local",
+                ExplainCommand::SetupArtifactLocal(_) => "explain setup-artifact-local",
+                ExplainCommand::PrepareArtifact(_) => "explain prepare-artifact",
+                ExplainCommand::AcceptArtifact(_) => "explain accept-artifact",
+                ExplainCommand::InspectArtifact(_) => "explain inspect-artifact",
                 ExplainCommand::PrepareOptimization(_) => "explain prepare-optimization",
                 ExplainCommand::AcceptOptimization(_) => "explain accept-optimization",
                 ExplainCommand::InspectOptimization(_) => "explain inspect-optimization",
