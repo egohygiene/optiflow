@@ -133,7 +133,7 @@ pub fn plan(request:&Request,cancel:impl Fn()->bool)->Result<Plan>{
     let started=Instant::now();
     let stop=||cancel()||started.elapsed().as_millis()>=u128::from(request.maximum_elapsed_milliseconds);
     ensure!(!stop(),"comparison planning cancelled or deadline exhausted");
-    let old=retained::preview(&request.preview)?;
+    let old=retained::preview(&request.preview,&stop)?;
     ensure!(!stop(),"comparison planning deadline exhausted");
     let native=planning::plan(&admission(request,&old.plan)?,&stop)?;
     let candidate=super::super::inspect(&request.preview.directory.join("candidate.mp4"),
@@ -141,7 +141,7 @@ pub fn plan(request:&Request,cancel:impl Fn()->bool)->Result<Plan>{
     ensure!(candidate.content_digest==old.candidate_digest,
         "selected retained preview candidate changed");
     let result=assemble(request,old.plan,candidate,native)?;
-    retained::preview(&request.preview)?;
+    retained::preview(&request.preview,&stop)?;
     ensure!(!stop(),"comparison planning cancelled or deadline exhausted");Ok(result)
 }
 #[derive(Debug,Clone,Serialize,Deserialize)]
@@ -240,7 +240,7 @@ pub fn run(request:&Request,cancel:impl Fn()->bool)->Result<Pin>{
             }
         }
         held.verify_current_guarded(&||session.check())?;
-        session.recheck()?;retained::preview(&request.preview)?;
+        session.recheck()?;retained::preview(&request.preview,&stop)?;
         let evidence=Evidence{schema:EVIDENCE_SCHEMA.into(),plan:prepared.clone(),
             source_probe:String::from_utf8(source_probe)?,candidate_probe:String::from_utf8(candidate_probe)?,
             reference,candidate,pairs,rasters,invocations:session.invocations.clone(),
@@ -249,9 +249,9 @@ pub fn run(request:&Request,cancel:impl Fn()->bool)->Result<Pin>{
             visual_quality_approval:false,native_qualified:false,source_mutation:false,candidate_reencoded:false,
             replacement_authority:false,upload_authority:false,
             comparison_scope:"complete transformed-source/candidate YUV420p frame-hash pairing and selected full-resolution RGB8 review PNGs; lossy differences are not a quality score or approval".into()};
-        retained::publish(&prepared,&evidence,&reference_raw,&candidate_raw,&attempt,&directory,&mut written,||{
+        retained::publish(&prepared,&evidence,&reference_raw,&candidate_raw,&attempt,&directory,&mut written,&stop,||{
             session.recheck()?;held.verify_current_guarded(&||session.check())?;
-            retained::preview(&request.preview)?;Ok(())
+            retained::preview(&request.preview,&stop)?;Ok(())
         })
     })();
     result.with_context(||format!("comparison refused; retain private attempt {}",attempt.display()))

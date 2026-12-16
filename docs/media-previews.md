@@ -91,6 +91,10 @@ receipt. Four owned files are retained: intent.json, candidate.mp4, evidence.jso
 and preview.json. Complete candidate container/native decode, actual arguments,
 build/probe/framehash captures and all digests are joined. A failure may leave
 a private partial attempt without a completion receipt; retain it for diagnosis.
+Publication and final readback use the operation's cancellation/deadline token.
+If interruption occurs after receipt write/sync, a complete private preview may
+remain despite an error return; retain the attempt for durable-state review.
+No automatic adoption or retry follows.
 
 The CLI passes its cancellation signal through retained status checks. SDK callers
 may use inspect_with_cancel; inspect remains the compatible no-token wrapper.
@@ -125,5 +129,6 @@ authorizes an expensive production run.
 
 SDK/transport/CLI controls, including the added guarded-reader and retained-status
 cancellation controls, are authored, **NOT RUN**. Compiler, tests,
-formatter/linter/schema engines, actual provider/media/hardware/native execution
-and hosted CI remain deferred. No release or supported-platform claim is made.
+formatter/linter/schema engines and actual provider/media/hardware/native
+execution remain NOT RUN. Local #257 verification is authorized but currently
+blocked by runner availability. No paid CI is authorized or requested. No release or supported-platform claim is made.

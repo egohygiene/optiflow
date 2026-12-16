@@ -69,10 +69,22 @@ new artifact. Run is the explicit native processing action. Save its exact resul
 Pin separately; status expects that pin, not the entire command envelope.
 Status does not reopen the original or perform a fresh native decode.
 
+Planning, execution, publication and retained inspection pass their existing
+cancellation/shared deadline through every upstream preview recheck. Retained
+metadata, traces and PNGs use the same guarded private reader. Checks are
+cooperative between bounded reads/hashes/parses; a blocked syscall or one
+bounded schema/JSON operation cannot be preempted. A cancellation does not
+produce a partial successful Inspection.
+
 A run creates a new private media-comparison directory. It writes intent,
 reference/candidate framehashes, PNG pairs, evidence and review.html, then commits
 comparison.json last. Existing/partial work is not adopted, overwritten or
 automatically retried. Keep a failed partial attempt for diagnosis.
+
+An interruption after receipt write/sync can leave a complete private artifact
+even when the command returns an error. Retain that directory and any previously
+returned independent pin; investigate the durable state before another explicit
+attempt. No automatic adoption or retry is introduced.
 
 ## Review the result
 
