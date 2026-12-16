@@ -177,15 +177,16 @@ pub(super) fn same(path:&Path,held:&File)->Result<()> {
     #[cfg(not(unix))] {let _=(path,held);anyhow::bail!("private preview unavailable")}
 }
 pub(super) fn publish(path:&Path,directory:&File,bytes:&[u8],e:&Evidence,
-    precommit:impl Fn()->Result<()>)->Result<Pin> {
-    validate(e,&hash(bytes),bytes.len() as u64)?;
+    cancel:impl Fn()->bool,precommit:impl Fn()->Result<()>)->Result<Pin> {
+    let check=||{ensure!(!cancel(),"preview finalization cancelled");Ok::<(),anyhow::Error>(())};
+    check()?;validate(e,&hash(bytes),bytes.len() as u64)?;check()?;
     let body=serde_json::to_vec(e)?;ensure!(body.len()<=METADATA_BYTES,"preview evidence exceeds bound");
-    runtime::write_member(directory,"evidence.json",&body)?;
-    let intent=crate::candidate_artifact::read_member(directory,"intent.json",METADATA_BYTES)?;
+    runtime::write_member(directory,"evidence.json",&body)?;check()?;
+    let intent=crate::candidate_artifact::read_member_guarded(directory,"intent.json",METADATA_BYTES,&check)?;
     ensure!(intent==serde_json::to_vec(&e.plan)?,"preview retained intent differs");
-    let retained=crate::candidate_artifact::read_member(directory,"candidate.mp4",OUTPUT_BYTES as usize)?;
+    let retained=crate::candidate_artifact::read_member_guarded(directory,"candidate.mp4",OUTPUT_BYTES as usize,&check)?;
     ensure!(retained==bytes,"preview candidate changed before receipt");
-    precommit()?;same(path,directory)?;
+    precommit()?;check()?;same(path,directory)?;
     let receipt=Receipt{schema:RECEIPT_SCHEMA.into(),plan_digest:e.plan.plan_digest.clone(),
         candidate_digest:hash(bytes),candidate_bytes:bytes.len() as u64,evidence_digest:hash(&body),
         evidence_bytes:body.len() as u64,intent_digest:hash(&intent),
@@ -193,10 +194,10 @@ pub(super) fn publish(path:&Path,directory:&File,bytes:&[u8],e:&Evidence,
         replacement_authority:false,upload_authority:false};
     crate::contracts::validate(crate::contracts::Contract::MediaPreviewReceipt,&receipt)?;
     let raw=serde_json::to_vec(&receipt)?;
-    runtime::write_member(directory,"preview.json",&raw)?;directory.sync_all()?;
-    same(path,directory)?;
+    check()?;runtime::write_member(directory,"preview.json",&raw)?;directory.sync_all()?;
+    same(path,directory)?;check()?;
     let pin=Pin{directory:path.into(),receipt_digest:hash(&raw)};
-    inspect(&pin)?;Ok(pin)
+    inspect_with_cancel(&pin,&cancel)?;Ok(pin)
 }
 /// Compatibility wrapper for callers without a cancellation token.
 pub fn inspect(pin:&Pin)->Result<Inspection> {

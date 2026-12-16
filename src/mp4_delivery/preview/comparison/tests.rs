@@ -233,3 +233,14 @@ fn private_member_inventory_stops_at_the_expected_bound_and_obeys_cancellation()
     assert!(runtime::require_member_names(root.path(),&["one".into(),"one".into()],||Ok(())).is_err());
     assert!(runtime::require_member_names(root.path(),&["one".into(),"extra".into()],||anyhow::bail!("cancelled")).is_err());
 }
+
+#[test]
+fn upstream_preview_inspection_obeys_cancellation_before_missing_artifact_access(){
+    let root=tempfile::tempdir().unwrap();
+    let selected=crate::mp4_delivery::preview::Pin{
+        directory:root.path().join("not-created"),receipt_digest:hash(b"synthetic selected receipt")};
+    let error=retained::preview(&selected,&||true).unwrap_err();
+    assert!(error.to_string().contains("inspection cancelled"));
+    assert!(!selected.directory.exists());
+    assert_eq!(std::fs::read_dir(root.path()).unwrap().count(),0);
+}

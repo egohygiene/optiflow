@@ -253,7 +253,7 @@ pub fn run(request:&PreviewRequest,cancel:impl Fn()->bool)->Result<Pin> {
         let evidence=validation::evidence(prepared,actual,&candidate,source_probe,candidate_probe,video,audio,session.invocations.clone())?;
         file.verify_current_guarded(&||session.check())?;
         session.recheck()?;
-        validation::publish(&attempt,&directory,&candidate,&evidence,||session.recheck())
+        validation::publish(&attempt,&directory,&candidate,&evidence,&stop,||session.recheck())
     })();
     result.with_context(||format!("preview refused; retain private attempt {}",attempt.display()))
 }

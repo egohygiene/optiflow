@@ -1,5 +1,5 @@
 use super::*;
-use crate::candidate_artifact::{open_directory,read_member,require_private_root};
+use crate::candidate_artifact::{open_directory,read_member_guarded,require_private_root};
 #[derive(Debug,Clone,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Pin{pub schema:String,pub directory:PathBuf,pub receipt_digest:EvidenceDigest}
@@ -22,19 +22,21 @@ pub struct Inspection{
     pub visual_quality_approval:bool,pub native_qualified:bool,pub source_mutation:bool,
     pub replacement_authority:bool,pub upload_authority:bool,pub comparison_scope:String,
 }
-pub(super) fn preview(pin:&super::super::Pin)->Result<super::super::Evidence>{
-    super::super::inspect(pin)?;
+pub(super) fn preview(pin:&super::super::Pin,cancel:&impl Fn()->bool)->Result<super::super::Evidence>{
+    let check=||{ensure!(!cancel(),"upstream preview inspection cancelled");Ok::<(),anyhow::Error>(())};
+    check()?;super::super::inspect_with_cancel(pin,cancel)?;
     let directory=open_directory(&pin.directory)?;
     require_private_root(&directory)?;
-    let receipt=read_member(&directory,"preview.json",16_384)?;
+    let read=|name:&str,maximum:usize|read_member_guarded(&directory,name,maximum,&check);
+    let receipt=read("preview.json",16_384)?;
     ensure!(hash(&receipt)==pin.receipt_digest,"selected upstream preview receipt changed");
     let r:serde_json::Value=serde_json::from_slice(&receipt)?;
-    let body=read_member(&directory,"evidence.json",METADATA_BYTES)?;
+    let body=read("evidence.json",METADATA_BYTES)?;
     ensure!(r["evidence_digest"]==serde_json::to_value(hash(&body))?
         &&r["evidence_bytes"].as_u64()==Some(body.len() as u64),"upstream preview evidence changed");
     let value:super::super::Evidence=serde_json::from_slice(&body)?;
-    super::super::validation::same(&pin.directory,&directory)?;
-    super::super::inspect(pin)?;
+    check()?;super::super::validation::same(&pin.directory,&directory)?;
+    super::super::inspect_with_cancel(pin,cancel)?;check()?;
     Ok(value)
 }
 fn settings(p:&Plan)->WorkerSettings{
@@ -151,11 +153,14 @@ fn validate(e:&Evidence,reference:&[u8],candidate:&[u8])->Result<()>{
     Ok(())
 }
 pub(super) fn publish(p:&Plan,e:&Evidence,reference:&[u8],candidate:&[u8],
-    path:&Path,directory:&File,written:&mut u64,precommit:impl Fn()->Result<()>)->Result<Pin>{
-    validate(e,reference,candidate)?;
+    path:&Path,directory:&File,written:&mut u64,cancel:impl Fn()->bool,
+    precommit:impl Fn()->Result<()>)->Result<Pin>{
+    let check=||{ensure!(!cancel(),"comparison finalization cancelled");Ok::<(),anyhow::Error>(())};
+    let read=|name:&str,maximum:usize|read_member_guarded(directory,name,maximum,&check);
+    check()?;validate(e,reference,candidate)?;check()?;
     let evidence=serde_json::to_vec(e)?;ensure!(evidence.len()<=METADATA_BYTES,"comparison evidence exceeds bound");
-    member(p,directory,written,"evidence.json",&evidence)?;
-    member(p,directory,written,"review.html",&frames::review_html(p,&e.pairs)?)?;
+    member(p,directory,written,"evidence.json",&evidence)?;check()?;
+    member(p,directory,written,"review.html",&frames::review_html(p,&e.pairs)?)?;check()?;
     let mut members=Vec::new();
     for name in names(p){
         precommit()?;
@@ -163,7 +168,7 @@ pub(super) fn publish(p:&Plan,e:&Evidence,reference:&[u8],candidate:&[u8],
             else if name=="review.html"{HTML_BYTES}
             else if name.ends_with(".framehash"){usize::try_from(p.payload.maximum_trace_bytes)?}
             else{usize::try_from(p.payload.maximum_png_bytes)?};
-        let body=read_member(directory,&name,maximum)?;
+        let body=read(&name,maximum)?;
         if name=="intent.json"{ensure!(body==serde_json::to_vec(p)?,"comparison intent changed");}
         if name=="evidence.json"{ensure!(body==evidence,"comparison evidence changed before receipt");}
         if name=="reference.framehash"{ensure!(body==reference,"reference trace changed");}
@@ -180,12 +185,12 @@ pub(super) fn publish(p:&Plan,e:&Evidence,reference:&[u8],candidate:&[u8],
         replacement_authority:false,upload_authority:false};
     crate::contracts::validate(crate::contracts::Contract::MediaPreviewComparisonReceipt,&receipt)?;
     let raw=serde_json::to_vec(&receipt)?;ensure!(raw.len()<=16_384,"comparison receipt exceeds bound");
-    precommit()?;super::super::validation::same(path,directory)?;
-    runtime::require_member_names(path,&names(p),&precommit)?;
-    member(p,directory,written,"comparison.json",&raw)?;directory.sync_all()?;
+    precommit()?;check()?;super::super::validation::same(path,directory)?;
+    runtime::require_member_names(path,&names(p),&precommit)?;check()?;
+    member(p,directory,written,"comparison.json",&raw)?;directory.sync_all()?;check()?;
     super::super::validation::same(path,directory)?;
     let pin=Pin{schema:"optiflow.media-preview-comparison-pin.v1".into(),directory:path.into(),receipt_digest:hash(&raw)};
-    Ok(pin)
+    check()?;Ok(pin)
 }
 pub fn inspect(pin:&Pin)->Result<Inspection>{
     inspect_with_cancel(pin,||false)
@@ -195,14 +200,15 @@ pub fn inspect_with_cancel(pin:&Pin,cancel:impl Fn()->bool)->Result<Inspection>{
     check()?;normalized(&pin.directory)?;planning::valid_digest(&pin.receipt_digest)?;
     ensure!(pin.schema=="optiflow.media-preview-comparison-pin.v1","comparison pin schema differs");
     let directory=open_directory(&pin.directory)?;require_private_root(&directory)?;
-    let raw=read_member(&directory,"comparison.json",16_384)?;
+    let read=|name:&str,maximum:usize|read_member_guarded(&directory,name,maximum,&check);
+    let raw=read("comparison.json",16_384)?;
     ensure!(hash(&raw)==pin.receipt_digest,"comparison receipt differs from independently selected pin");
     let receipt:Receipt=serde_json::from_slice(&raw)?;
     crate::contracts::validate(crate::contracts::Contract::MediaPreviewComparisonReceipt,&receipt)?;
     ensure!(receipt.schema==RECEIPT_SCHEMA&&receipt.state=="complete_private_comparison_requires_review"
         &&!receipt.native_qualified&&!receipt.source_mutation&&!receipt.replacement_authority&&!receipt.upload_authority,
         "comparison receipt authority differs");
-    let intent=read_member(&directory,"intent.json",INTENT_BYTES)?;check()?;
+    let intent=read("intent.json",INTENT_BYTES)?;check()?;
     let p:Plan=serde_json::from_slice(&intent)?;p.retained()?;
     ensure!(receipt.plan_digest==p.plan_digest&&receipt.members.iter().map(|m|m.name.clone()).eq(names(&p)),
         "comparison receipt membership/plan differs");
@@ -212,7 +218,7 @@ pub fn inspect_with_cancel(pin:&Pin,cancel:impl Fn()->bool)->Result<Inspection>{
             else if m.name=="review.html"{HTML_BYTES}
             else if m.name.ends_with(".framehash"){usize::try_from(p.payload.maximum_trace_bytes)?}
             else{usize::try_from(p.payload.maximum_png_bytes)?};
-        let body=read_member(&directory,&m.name,maximum)?;
+        let body=read(&m.name,maximum)?;
         if m.name=="intent.json"{ensure!(body==intent,"comparison intent changed during inspection");}
         ensure!(m.digest==hash(&body)&&m.bytes==body.len() as u64,"comparison member bytes changed");
         total=total.checked_add(m.bytes).context("comparison retained bytes overflow")?;
@@ -225,23 +231,23 @@ pub fn inspect_with_cancel(pin:&Pin,cancel:impl Fn()->bool)->Result<Inspection>{
     let body=evidence.context("comparison evidence absent")?;let e:Evidence=serde_json::from_slice(&body)?;
     ensure!(digest(&e.plan)?==digest(&p)?,"comparison evidence plan changed");
     validate(&e,&reference.context("reference trace absent")?,&candidate.context("candidate trace absent")?)?;
-    let html=read_member(&directory,"review.html",HTML_BYTES)?;
+    let html=read("review.html",HTML_BYTES)?;
     ensure!(html==frames::review_html(&p,&e.pairs)?,"retained comparison HTML changed");
     let mut review_pngs=Vec::new();
     for r in &e.rasters{
-        check()?;let bytes=read_member(&directory,&r.name,usize::try_from(p.payload.maximum_png_bytes)?)?;
+        check()?;let bytes=read(&r.name,usize::try_from(p.payload.maximum_png_bytes)?)?;
         ensure!(digest(r)?==digest(&frames::png(&r.name,&r.role,r.ordinal,&bytes,&p)?)?,
             "retained review PNG pixels/geometry changed");
         review_pngs.push(pin.directory.join(&r.name));
     }
     // Reobserve the independently pinned upstream preview, never the original.
-    let old=preview(&p.payload.request.preview)?;
+    let old=preview(&p.payload.request.preview,&cancel)?;
     ensure!(old.plan.plan_digest==p.payload.preview.plan_digest&&old.candidate_digest==p.payload.candidate.content_digest,
         "retained upstream preview identity changed");
     let mut expected=names(&p);expected.push("comparison.json".into());
     runtime::require_member_names(&pin.directory,&expected,&check)?;
     check()?;super::super::validation::same(&pin.directory,&directory)?;
-    ensure!(read_member(&directory,"comparison.json",16_384)?==raw,"comparison receipt changed during inspection");
+    ensure!(read("comparison.json",16_384)?==raw,"comparison receipt changed during inspection");
     let matches=e.pairs.iter().filter(|p|p.decoded_frame_hashes_equal).count() as u64;
     let result=Inspection{schema:"optiflow.media-preview-comparison-inspection.v1".into(),artifact:pin.clone(),
         preview:p.payload.request.preview.clone(),plan_digest:p.plan_digest,
@@ -252,5 +258,5 @@ pub fn inspect_with_cancel(pin:&Pin,cancel:impl Fn()->bool)->Result<Inspection>{
         native_qualified:false,source_mutation:false,replacement_authority:false,upload_authority:false,
         comparison_scope:e.comparison_scope};
     crate::contracts::validate(crate::contracts::Contract::MediaPreviewComparisonInspection,&result)?;
-    Ok(result)
+    check()?;Ok(result)
 }
