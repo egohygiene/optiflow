@@ -149,3 +149,13 @@ fn receipt_inspection_requires_independent_pin_before_file_access() {
     assert!(validation::inspect(&pin).is_err());
     assert!(!pin.directory.exists());
 }
+
+#[test]
+fn retained_preview_cancellation_precedes_any_artifact_access() {
+    let root=tempfile::tempdir().unwrap();
+    let selected=Pin{directory:root.path().join("not-created"),receipt_digest:pin()};
+    let error=inspect_with_cancel(&selected,||true).unwrap_err();
+    assert!(error.to_string().contains("preview inspection cancelled"));
+    assert!(!selected.directory.exists());
+    assert_eq!(std::fs::read_dir(root.path()).unwrap().count(),0);
+}

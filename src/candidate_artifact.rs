@@ -649,34 +649,58 @@ pub(crate) fn write_new(directory: &File, name: &str, bytes: &[u8]) -> Result<()
     Ok(())
 }
 
-#[cfg(unix)]
+/// Read through the existing private member owner without a caller cancellation token.
 pub(crate) fn read_member(directory: &File, name: &str, maximum: usize) -> Result<Vec<u8>> {
+    read_member_guarded(directory, name, maximum, &|| Ok(()))
+}
+
+/// Cancellation/deadline checks are cooperative; a blocked syscall cannot be preempted.
+#[cfg(unix)]
+pub(crate) fn read_member_guarded(
+    directory: &File,
+    name: &str,
+    maximum: usize,
+    guard: &impl Fn() -> Result<()>,
+) -> Result<Vec<u8>> {
     use rustix::fs::{Mode, OFlags, openat};
     use std::os::unix::fs::MetadataExt;
 
+    guard()?;
+    let ceiling = u64::try_from(maximum)?
+        .checked_add(1)
+        .context("candidate member byte ceiling overflow")?;
     let mut file = File::from(openat(
         directory,
         name,
         OFlags::RDONLY | OFlags::CLOEXEC | OFlags::NOFOLLOW | OFlags::NONBLOCK,
         Mode::empty(),
     )?);
+    guard()?;
     let before = file.metadata()?;
     ensure!(
         before.is_file() && before.nlink() == 1,
         "candidate member is not a singly linked regular file"
     );
-    ensure!(
-        before.len() <= maximum as u64,
-        "candidate member exceeds byte ceiling"
-    );
+    ensure!(before.len() <= maximum as u64, "candidate member exceeds byte ceiling");
     let mut bytes = Vec::new();
-    (&mut file)
-        .take(maximum as u64 + 1)
-        .read_to_end(&mut bytes)?;
-    ensure!(
-        bytes.len() <= maximum,
-        "candidate member grew beyond byte ceiling"
-    );
+    let mut bounded = (&mut file).take(ceiling);
+    let mut chunk = [0; 65_536];
+    loop {
+        guard()?;
+        let count = match bounded.read(&mut chunk) {
+            Ok(count) => count,
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(error) => return Err(error.into()),
+        };
+        if count == 0 {
+            break;
+        }
+        let length = bytes.len().checked_add(count).context("candidate member length overflow")?;
+        ensure!(length <= maximum, "candidate member grew beyond byte ceiling");
+        bytes.try_reserve(count).context("candidate member allocation refused")?;
+        bytes.extend_from_slice(&chunk[..count]);
+    }
+    guard()?;
     let after = file.metadata()?;
     ensure!(
         before.dev() == after.dev()
@@ -689,8 +713,8 @@ pub(crate) fn read_member(directory: &File, name: &str, maximum: usize) -> Resul
             && bytes.len() as u64 == after.len(),
         "candidate member changed during inspection"
     );
-    // Verify that the directory entry still names the file whose bytes were
-    // read. A completed read from a handle alone does not prove path binding.
+    // Retain the no-follow directory-entry recheck; a handle alone is insufficient.
+    guard()?;
     let current = File::from(openat(
         directory,
         name,
@@ -709,11 +733,18 @@ pub(crate) fn read_member(directory: &File, name: &str, maximum: usize) -> Resul
             && current.ctime_nsec() == after.ctime_nsec(),
         "candidate member path changed during inspection"
     );
+    guard()?;
     Ok(bytes)
 }
 
 #[cfg(not(unix))]
-pub(crate) fn read_member(_directory: &File, _name: &str, _maximum: usize) -> Result<Vec<u8>> {
+pub(crate) fn read_member_guarded(
+    _directory: &File,
+    _name: &str,
+    _maximum: usize,
+    guard: &impl Fn() -> Result<()>,
+) -> Result<Vec<u8>> {
+    guard()?;
     bail!("candidate reader needs Unix no-follow file handles")
 }
 
@@ -1257,4 +1288,44 @@ mod tests {
             assert!(!root.path().join(staging_name(id)).exists());
         }
     }
+    #[test]
+    fn guarded_member_read_preserves_complete_bytes_and_the_legacy_size_ceiling() {
+        let root = private_root();
+        let directory = open_directory(root.path()).unwrap();
+        let bytes = vec![37; 196_613];
+        write_new(&directory, "guarded-member.bin", &bytes).unwrap();
+        let observed = read_member_guarded(&directory, "guarded-member.bin", bytes.len(), &|| Ok(())).unwrap();
+        assert_eq!(observed, bytes);
+        assert_eq!(read_member(&directory, "guarded-member.bin", bytes.len()).unwrap(), observed);
+        assert!(read_member_guarded(&directory, "guarded-member.bin", bytes.len() - 1, &|| Ok(())).is_err());
+        assert_eq!(fs::read(root.path().join("guarded-member.bin")).unwrap(), bytes);
+        assert_eq!(fs::read_dir(root.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn guarded_member_cancellation_refuses_missing_paths_and_partial_results_without_writes() {
+        let root = private_root();
+        let directory = open_directory(root.path()).unwrap();
+        let error = read_member_guarded(&directory, "not-created", 1, &|| {
+            bail!("synthetic reader cancellation")
+        }).unwrap_err();
+        assert!(error.to_string().contains("synthetic reader cancellation"));
+        assert_eq!(fs::read_dir(root.path()).unwrap().count(), 0);
+
+        let bytes = vec![73; 262_144];
+        write_new(&directory, "guarded-member.bin", &bytes).unwrap();
+        let checkpoints = std::cell::Cell::new(0);
+        let error = read_member_guarded(&directory, "guarded-member.bin", bytes.len(), &|| {
+            let next = checkpoints.get() + 1;
+            checkpoints.set(next);
+            if next >= 5 {
+                bail!("synthetic reader cancellation");
+            }
+            Ok(())
+        }).unwrap_err();
+        assert!(error.to_string().contains("synthetic reader cancellation"));
+        assert_eq!(fs::read(root.path().join("guarded-member.bin")).unwrap(), bytes);
+        assert_eq!(fs::read_dir(root.path()).unwrap().count(), 1);
+    }
+
 }
