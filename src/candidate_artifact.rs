@@ -636,8 +636,23 @@ pub(crate) fn require_private_root(_file: &File) -> Result<()> {
 }
 
 #[cfg(unix)]
+fn require_member_basename(name: &str) -> Result<()> {
+    let mut parts = Path::new(name).components();
+    let plain = matches!(
+        (parts.next(), parts.next()),
+        (Some(Component::Normal(part)), None) if part == std::ffi::OsStr::new(name)
+    );
+    ensure!(
+        plain && !name.chars().any(char::is_control),
+        "candidate member requires one ordinary basename without control characters"
+    );
+    Ok(())
+}
+
+#[cfg(unix)]
 pub(crate) fn write_new(directory: &File, name: &str, bytes: &[u8]) -> Result<()> {
     use rustix::fs::{Mode, OFlags, openat};
+    require_member_basename(name)?;
     let mut file = File::from(openat(
         directory,
         name,
@@ -665,6 +680,8 @@ pub(crate) fn read_member_guarded(
     use rustix::fs::{Mode, OFlags, openat};
     use std::os::unix::fs::MetadataExt;
 
+    guard()?;
+    require_member_basename(name)?;
     guard()?;
     let ceiling = u64::try_from(maximum)?
         .checked_add(1)
@@ -1326,6 +1343,62 @@ mod tests {
         assert!(error.to_string().contains("synthetic reader cancellation"));
         assert_eq!(fs::read(root.path().join("guarded-member.bin")).unwrap(), bytes);
         assert_eq!(fs::read_dir(root.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn member_basename_admission_keeps_literal_unicode_dot_and_shell_metacharacters() {
+        let root = private_root();
+        let directory = open_directory(root.path()).unwrap();
+        for name in ["résumé [1].json", ".private-meta", "literal $(name).bin"] {
+            write_new(&directory, name, b"generated fixture bytes").unwrap();
+            assert_eq!(read_member(&directory, name, 64).unwrap(), b"generated fixture bytes");
+        }
+        assert_eq!(fs::read_dir(root.path()).unwrap().count(), 3);
+    }
+
+    #[test]
+    fn member_reads_refuse_traversal_absolute_nested_and_parent_symlink_paths() {
+        use std::os::unix::fs::symlink;
+        let parent = private_root();
+        let root = private_root_in(parent.path());
+        let outside = parent.path().join("outside.bin");
+        fs::write(&outside, b"generated outside sentinel").unwrap();
+        fs::create_dir(root.path().join("nested")).unwrap();
+        fs::write(root.path().join("nested/inside.bin"), b"generated nested sentinel").unwrap();
+        symlink(parent.path(), root.path().join("alias")).unwrap();
+        write_new(&open_directory(root.path()).unwrap(), "plain.bin", b"plain sentinel").unwrap();
+        let directory = open_directory(root.path()).unwrap();
+        for name in [
+            outside.to_str().unwrap(), "../outside.bin", "nested/inside.bin",
+            "alias/outside.bin", "./plain.bin", "plain.bin/", "", ".", "..", "\0", "line\nbreak",
+        ] {
+            let error = read_member(&directory, name, 128).unwrap_err();
+            assert!(error.to_string().contains("basename"), "{name:?}: {error}");
+        }
+        assert_eq!(fs::read(&outside).unwrap(), b"generated outside sentinel");
+        assert_eq!(fs::read(root.path().join("nested/inside.bin")).unwrap(), b"generated nested sentinel");
+        assert_eq!(fs::read_dir(root.path()).unwrap().count(), 3);
+    }
+
+    #[test]
+    fn member_writes_cannot_create_entries_outside_or_below_the_selected_directory() {
+        use std::os::unix::fs::symlink;
+        let parent = private_root();
+        let root = private_root_in(parent.path());
+        fs::create_dir(root.path().join("nested")).unwrap();
+        symlink(parent.path(), root.path().join("alias")).unwrap();
+        let absolute = parent.path().join("new-absolute.bin");
+        let directory = open_directory(root.path()).unwrap();
+        for name in [
+            absolute.to_str().unwrap(), "../new-parent.bin", "nested/new-nested.bin",
+            "alias/new-alias.bin", "./new-dot.bin", "new-trailing.bin/", "", ".", "..", "\0", "line\nbreak",
+        ] {
+            let error = write_new(&directory, name, b"must not be written").unwrap_err();
+            assert!(error.to_string().contains("basename"), "{name:?}: {error}");
+        }
+        assert_eq!(fs::read_dir(parent.path()).unwrap().count(), 1);
+        assert_eq!(fs::read_dir(root.path()).unwrap().count(), 2);
+        assert_eq!(fs::read_dir(root.path().join("nested")).unwrap().count(), 0);
     }
 
 }
