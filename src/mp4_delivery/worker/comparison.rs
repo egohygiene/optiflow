@@ -26,7 +26,7 @@ impl Job {
             &&(1..=30_000).contains(&s.window.duration_milliseconds)
             &&s.window.duration==container::Time::new(i128::from(s.window.duration_milliseconds),1000)?
             &&s.window.duration==container::Time::new(
-                s.window.frame_period.numerator.checked_mul(i128::from(s.window.frame_count))
+                i128::from(s.window.frame_period.numerator).checked_mul(i128::from(s.window.frame_count))
                     .context("comparison frame clock overflow")?,s.window.frame_period.denominator)?,
             "comparison window clock/cardinality differs");
         match self.input_role {
