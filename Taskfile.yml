@@ -2,6 +2,55 @@
 version: "3"
 
 tasks:
+  media:verify:source:
+    desc: Build and run local synthetic geometry/preview controls; no native qualification or hosted CI
+    cmds:
+      - cargo build --locked --all-targets
+      - cargo test --locked --lib media_geometry::tests
+      - cargo test --locked --test media_geometry_cli
+      - cargo test --locked --lib candidate_artifact::tests
+      - cargo test --locked --lib mp4_delivery::preview
+
+  media:geometry:plan:
+    desc: Resolve a frozen geometry request without reading media or invoking providers
+    requires:
+      vars: [OPTIFLOW_BIN, REQUEST]
+    env:
+      OPTIFLOW_MEDIA_BINARY: '{{.OPTIFLOW_BIN}}'
+      OPTIFLOW_MEDIA_REQUEST: '{{.REQUEST}}'
+    cmds:
+      - '"$OPTIFLOW_MEDIA_BINARY" --json media geometry-plan --request "$OPTIFLOW_MEDIA_REQUEST"'
+
+  media:preview:plan:
+    desc: Bind an explicit short-preview request without native provider execution
+    requires:
+      vars: [OPTIFLOW_BIN, REQUEST]
+    env:
+      OPTIFLOW_MEDIA_BINARY: '{{.OPTIFLOW_BIN}}'
+      OPTIFLOW_MEDIA_REQUEST: '{{.REQUEST}}'
+    cmds:
+      - '"$OPTIFLOW_MEDIA_BINARY" --json media preview-plan --request "$OPTIFLOW_MEDIA_REQUEST"'
+
+  media:preview:run:
+    desc: Explicitly produce a private short candidate requiring review; preserve the source
+    requires:
+      vars: [OPTIFLOW_BIN, REQUEST]
+    env:
+      OPTIFLOW_MEDIA_BINARY: '{{.OPTIFLOW_BIN}}'
+      OPTIFLOW_MEDIA_REQUEST: '{{.REQUEST}}'
+    cmds:
+      - '"$OPTIFLOW_MEDIA_BINARY" --json media preview-run --request "$OPTIFLOW_MEDIA_REQUEST"'
+
+  media:preview:status:
+    desc: Inspect an exact retained preview pin with cancellation; no fresh native decode
+    requires:
+      vars: [OPTIFLOW_BIN, PIN]
+    env:
+      OPTIFLOW_MEDIA_BINARY: '{{.OPTIFLOW_BIN}}'
+      OPTIFLOW_MEDIA_PIN: '{{.PIN}}'
+    cmds:
+      - '"$OPTIFLOW_MEDIA_BINARY" --json media preview-status --pin "$OPTIFLOW_MEDIA_PIN"'
+
   media:preview:compare:plan:
     desc: Inspect an exact retained-preview comparison request without a provider invocation
     requires:
