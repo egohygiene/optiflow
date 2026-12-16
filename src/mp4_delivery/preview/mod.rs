@@ -158,11 +158,17 @@ fn assemble(request:&PreviewRequest,source:Source,tools:Vec<planning::Tool>)->Re
     Ok(plan)
 }
 pub fn plan(request:&PreviewRequest,cancel:impl Fn()->bool)->Result<Plan> {
+    plan_at(request,cancel,Instant::now())
+}
+fn plan_at(request:&PreviewRequest,cancel:impl Fn()->bool,started:Instant)->Result<Plan> {
+    let stop=||cancel() || started.elapsed().as_millis()>=u128::from(request.configuration.limits.elapsed_ms);
+    ensure!(!stop(),"preview planning cancelled or deadline exhausted");
     request.validate()?;
+    ensure!(!stop(),"preview planning cancelled or deadline exhausted");
     let admission=request.configuration.admission()?;
-    let legacy=planning::plan(&admission,&cancel)?;
+    let legacy=planning::plan(&admission,&stop)?;
     let value=assemble(request,legacy.payload.source,legacy.payload.tools)?;
-    ensure!(!cancel(),"preview planning cancelled");Ok(value)
+    ensure!(!stop(),"preview planning cancelled or deadline exhausted");Ok(value)
 }
 impl Plan {
     pub(crate) fn retained(&self)->Result<()> {
@@ -216,10 +222,11 @@ pub(crate) fn encoder_argv(media:&container::Summary,control:&RateControl,settin
     Ok(args)
 }
 pub fn run(request:&PreviewRequest,cancel:impl Fn()->bool)->Result<Pin> {
-    request.validate()?;
-    let started=Instant::now();
+    run_at(request,cancel,Instant::now())
+}
+fn run_at(request:&PreviewRequest,cancel:impl Fn()->bool,started:Instant)->Result<Pin> {
     let stop=||cancel() || started.elapsed().as_millis()>=u128::from(request.configuration.limits.elapsed_ms);
-    let prepared=plan(request,&stop)?;
+    let prepared=plan_at(request,&stop,started)?;
     let admission=request.configuration.admission()?;
     let mut session=runtime::Session::new_at(&admission,&stop,started)?;
     ensure!(digest(&session.plan.payload.source)?==digest(&prepared.payload.source)?

@@ -244,3 +244,26 @@ fn upstream_preview_inspection_obeys_cancellation_before_missing_artifact_access
     assert!(!selected.directory.exists());
     assert_eq!(std::fs::read_dir(root.path()).unwrap().count(),0);
 }
+
+#[test]
+fn comparison_planning_and_execution_cancel_before_missing_inputs_are_opened(){
+    let root=tempfile::tempdir().unwrap();
+    let mut selected=fixture().payload.request;
+    selected.preview.directory=root.path().join("missing-preview");
+    for error in [plan(&selected,||true).unwrap_err(),run(&selected,||true).unwrap_err()]{
+        assert!(error.to_string().contains("cancelled or deadline exhausted"));
+    }
+    assert_eq!(std::fs::read_dir(root.path()).unwrap().count(),0);
+}
+#[test]
+fn comparison_planning_and_execution_refuse_an_already_exhausted_shared_deadline(){
+    let root=tempfile::tempdir().unwrap();
+    let mut selected=fixture().payload.request;
+    selected.preview.directory=root.path().join("missing-preview");
+    selected.maximum_elapsed_milliseconds=1;
+    let started=std::time::Instant::now().checked_sub(std::time::Duration::from_millis(2)).unwrap();
+    for error in [plan_at(&selected,||false,started).unwrap_err(),run_at(&selected,||false,started).unwrap_err()]{
+        assert!(error.to_string().contains("cancelled or deadline exhausted"));
+    }
+    assert_eq!(std::fs::read_dir(root.path()).unwrap().count(),0);
+}
