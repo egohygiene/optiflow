@@ -176,15 +176,23 @@ pub(super) fn same(path:&Path,held:&File)->Result<()> {
     }
     #[cfg(not(unix))] {let _=(path,held);anyhow::bail!("private preview unavailable")}
 }
+pub(super) fn candidate_read_limit(plan:&Plan,declared_bytes:u64)->Result<u64> {
+    plan.retained()?;
+    ensure!(declared_bytes>0 && declared_bytes<=plan.payload.request.configuration.limits.candidate_bytes,
+        "retained preview candidate exceeds its selected byte ceiling");
+    Ok(declared_bytes)
+}
 pub(super) fn publish(path:&Path,directory:&File,bytes:&[u8],e:&Evidence,
     cancel:impl Fn()->bool,precommit:impl Fn()->Result<()>)->Result<Pin> {
     let check=||{ensure!(!cancel(),"preview finalization cancelled");Ok::<(),anyhow::Error>(())};
     check()?;validate(e,&hash(bytes),bytes.len() as u64)?;check()?;
     let body=serde_json::to_vec(e)?;ensure!(body.len()<=METADATA_BYTES,"preview evidence exceeds bound");
     runtime::write_member(directory,"evidence.json",&body)?;check()?;
-    let intent=crate::candidate_artifact::read_member_guarded(directory,"intent.json",METADATA_BYTES,&check)?;
-    ensure!(intent==serde_json::to_vec(&e.plan)?,"preview retained intent differs");
-    let retained=crate::candidate_artifact::read_member_guarded(directory,"candidate.mp4",OUTPUT_BYTES as usize,&check)?;
+    let expected_intent=serde_json::to_vec(&e.plan)?;
+    let intent=crate::candidate_artifact::read_member_exact_guarded(directory,"intent.json",expected_intent.len() as u64,METADATA_BYTES,&check)?;
+    ensure!(intent==expected_intent,"preview retained intent differs");
+    let retained=crate::candidate_artifact::read_member_exact_guarded(directory,"candidate.mp4",bytes.len() as u64,
+        usize::try_from(e.plan.payload.request.configuration.limits.candidate_bytes)?,&check)?;
     ensure!(retained==bytes,"preview candidate changed before receipt");
     precommit()?;check()?;same(path,directory)?;
     let receipt=Receipt{schema:RECEIPT_SCHEMA.into(),plan_digest:e.plan.plan_digest.clone(),
@@ -210,6 +218,7 @@ pub fn inspect_with_cancel(pin:&Pin,cancel:impl Fn()->bool)->Result<Inspection> 
     let directory=crate::candidate_artifact::open_directory(&pin.directory)?;
     crate::candidate_artifact::require_private_root(&directory)?;guard()?;
     let read=|name:&str,maximum:usize|crate::candidate_artifact::read_member_guarded(&directory,name,maximum,&guard);
+    let read_exact=|name:&str,expected:u64,maximum:usize|crate::candidate_artifact::read_member_exact_guarded(&directory,name,expected,maximum,&guard);
     let raw=read("preview.json",16_384)?;
     ensure!(hash(&raw)==pin.receipt_digest,"preview receipt differs from selected pin");
     let receipt:Receipt=serde_json::from_slice(&raw)?;
@@ -217,13 +226,17 @@ pub fn inspect_with_cancel(pin:&Pin,cancel:impl Fn()->bool)->Result<Inspection> 
     ensure!(receipt.schema==RECEIPT_SCHEMA && receipt.state=="complete_private_preview_requires_review"
         && !receipt.native_qualified && !receipt.replacement_authority && !receipt.upload_authority
         && receipt.evidence_bytes<=METADATA_BYTES as u64,"preview receipt scope differs");
-    let body=read("evidence.json",METADATA_BYTES)?;
+    let body=read_exact("evidence.json",receipt.evidence_bytes,METADATA_BYTES)?;
     ensure!(body.len() as u64==receipt.evidence_bytes && hash(&body)==receipt.evidence_digest,"preview evidence changed");
     let e:Evidence=serde_json::from_slice(&body)?;
-    let intent=read("intent.json",METADATA_BYTES)?;
-    ensure!(hash(&intent)==receipt.intent_digest && intent==serde_json::to_vec(&e.plan)?
+    let expected_intent=serde_json::to_vec(&e.plan)?;
+    let intent=read_exact("intent.json",expected_intent.len() as u64,METADATA_BYTES)?;
+    ensure!(hash(&intent)==receipt.intent_digest && intent==expected_intent
         && e.plan.plan_digest==receipt.plan_digest,"preview intent changed");
-    let file=BoundedFileObservation::open_mp4(&pin.directory.join("candidate.mp4"),OUTPUT_BYTES,&guard)?;
+    guard()?;let maximum=candidate_read_limit(&e.plan,receipt.candidate_bytes)?;guard()?;
+    ensure!(e.candidate_bytes==receipt.candidate_bytes && e.candidate_digest==receipt.candidate_digest,
+        "retained preview candidate declarations differ");
+    let file=BoundedFileObservation::open_mp4(&pin.directory.join("candidate.mp4"),maximum,&guard)?;
     ensure!(file.digest()==&receipt.candidate_digest && file.snapshot().logical_bytes==receipt.candidate_bytes,
         "preview candidate bytes changed");
     let observed=container::observe(&file,&guard)?;
@@ -233,6 +246,7 @@ pub fn inspect_with_cancel(pin:&Pin,cancel:impl Fn()->bool)->Result<Inspection> 
     let members=["intent.json","candidate.mp4","evidence.json","preview.json"].map(str::to_owned);
     runtime::require_member_names(&pin.directory,&members,&guard)?;
     file.verify_current_guarded(&guard)?;same(&pin.directory,&directory)?;guard()?;
+    ensure!(read_exact("preview.json",raw.len() as u64,16_384)?==raw,"preview receipt changed during inspection");
     let result=Inspection{schema:"optiflow.media-preview-inspection.v1".into(),artifact:pin.clone(),
         candidate:pin.directory.join("candidate.mp4"),plan_digest:e.plan.plan_digest.clone(),
         source_digest:e.plan.payload.source.content_digest.clone(),candidate_digest:receipt.candidate_digest,
