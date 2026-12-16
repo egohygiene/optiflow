@@ -1,5 +1,5 @@
 use super::*;
-use crate::candidate_artifact::{open_directory,read_member_guarded,require_private_root};
+use crate::candidate_artifact::{open_directory,read_member_guarded,read_member_exact_guarded,require_private_root};
 #[derive(Debug,Clone,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Pin{pub schema:String,pub directory:PathBuf,pub receipt_digest:EvidenceDigest}
@@ -28,10 +28,12 @@ pub(super) fn preview(pin:&super::super::Pin,cancel:&impl Fn()->bool)->Result<su
     let directory=open_directory(&pin.directory)?;
     require_private_root(&directory)?;
     let read=|name:&str,maximum:usize|read_member_guarded(&directory,name,maximum,&check);
+    let read_exact=|name:&str,expected:u64,maximum:usize|read_member_exact_guarded(&directory,name,expected,maximum,&check);
     let receipt=read("preview.json",16_384)?;
     ensure!(hash(&receipt)==pin.receipt_digest,"selected upstream preview receipt changed");
     let r:serde_json::Value=serde_json::from_slice(&receipt)?;
-    let body=read("evidence.json",METADATA_BYTES)?;
+    let expected=r["evidence_bytes"].as_u64().context("upstream evidence length absent")?;
+    let body=read_exact("evidence.json",expected,METADATA_BYTES)?;
     ensure!(r["evidence_digest"]==serde_json::to_value(hash(&body))?
         &&r["evidence_bytes"].as_u64()==Some(body.len() as u64),"upstream preview evidence changed");
     let value:super::super::Evidence=serde_json::from_slice(&body)?;
@@ -156,11 +158,13 @@ pub(super) fn publish(p:&Plan,e:&Evidence,reference:&[u8],candidate:&[u8],
     path:&Path,directory:&File,written:&mut u64,cancel:impl Fn()->bool,
     precommit:impl Fn()->Result<()>)->Result<Pin>{
     let check=||{ensure!(!cancel(),"comparison finalization cancelled");Ok::<(),anyhow::Error>(())};
-    let read=|name:&str,maximum:usize|read_member_guarded(directory,name,maximum,&check);
+    let read_exact=|name:&str,expected:u64,maximum:usize|read_member_exact_guarded(directory,name,expected,maximum,&check);
     check()?;validate(e,reference,candidate)?;check()?;
     let evidence=serde_json::to_vec(e)?;ensure!(evidence.len()<=METADATA_BYTES,"comparison evidence exceeds bound");
+    let intent=serde_json::to_vec(p)?;
+    let html=frames::review_html(p,&e.pairs)?;
     member(p,directory,written,"evidence.json",&evidence)?;check()?;
-    member(p,directory,written,"review.html",&frames::review_html(p,&e.pairs)?)?;check()?;
+    member(p,directory,written,"review.html",&html)?;check()?;
     let mut members=Vec::new();
     for name in names(p){
         precommit()?;
@@ -168,12 +172,20 @@ pub(super) fn publish(p:&Plan,e:&Evidence,reference:&[u8],candidate:&[u8],
             else if name=="review.html"{HTML_BYTES}
             else if name.ends_with(".framehash"){usize::try_from(p.payload.maximum_trace_bytes)?}
             else{usize::try_from(p.payload.maximum_png_bytes)?};
-        let body=read(&name,maximum)?;
-        if name=="intent.json"{ensure!(body==serde_json::to_vec(p)?,"comparison intent changed");}
+        let expected=match name.as_str(){
+            "intent.json"=>intent.len() as u64,
+            "evidence.json"=>evidence.len() as u64,
+            "reference.framehash"=>reference.len() as u64,
+            "candidate.framehash"=>candidate.len() as u64,
+            "review.html"=>html.len() as u64,
+            _=>e.rasters.iter().find(|r|r.name==name).context("comparison capture length absent")?.bytes,
+        };
+        let body=read_exact(&name,expected,maximum)?;
+        if name=="intent.json"{ensure!(body==intent,"comparison intent changed");}
         if name=="evidence.json"{ensure!(body==evidence,"comparison evidence changed before receipt");}
         if name=="reference.framehash"{ensure!(body==reference,"reference trace changed");}
         if name=="candidate.framehash"{ensure!(body==candidate,"candidate trace changed");}
-        if name=="review.html"{ensure!(body==frames::review_html(p,&e.pairs)?,"comparison review HTML changed");}
+        if name=="review.html"{ensure!(body==html,"comparison review HTML changed");}
         if let Some(r)=e.rasters.iter().find(|r|r.name==name){
             ensure!(digest(r)?==digest(&frames::png(&r.name,&r.role,r.ordinal,&body,p)?)?,
                 "comparison PNG bytes/facts changed");
@@ -201,6 +213,7 @@ pub fn inspect_with_cancel(pin:&Pin,cancel:impl Fn()->bool)->Result<Inspection>{
     ensure!(pin.schema=="optiflow.media-preview-comparison-pin.v1","comparison pin schema differs");
     let directory=open_directory(&pin.directory)?;require_private_root(&directory)?;
     let read=|name:&str,maximum:usize|read_member_guarded(&directory,name,maximum,&check);
+    let read_exact=|name:&str,expected:u64,maximum:usize|read_member_exact_guarded(&directory,name,expected,maximum,&check);
     let raw=read("comparison.json",16_384)?;
     ensure!(hash(&raw)==pin.receipt_digest,"comparison receipt differs from independently selected pin");
     let receipt:Receipt=serde_json::from_slice(&raw)?;
@@ -208,7 +221,9 @@ pub fn inspect_with_cancel(pin:&Pin,cancel:impl Fn()->bool)->Result<Inspection>{
     ensure!(receipt.schema==RECEIPT_SCHEMA&&receipt.state=="complete_private_comparison_requires_review"
         &&!receipt.native_qualified&&!receipt.source_mutation&&!receipt.replacement_authority&&!receipt.upload_authority,
         "comparison receipt authority differs");
-    let intent=read("intent.json",INTENT_BYTES)?;check()?;
+    let declared_intent=receipt.members.iter().find(|m|m.name=="intent.json").context("comparison intent declaration absent")?;
+    let intent=read_exact("intent.json",declared_intent.bytes,INTENT_BYTES)?;check()?;
+    ensure!(hash(&intent)==declared_intent.digest,"comparison intent declaration changed");
     let p:Plan=serde_json::from_slice(&intent)?;p.retained()?;
     ensure!(receipt.plan_digest==p.plan_digest&&receipt.members.iter().map(|m|m.name.clone()).eq(names(&p)),
         "comparison receipt membership/plan differs");
@@ -218,7 +233,7 @@ pub fn inspect_with_cancel(pin:&Pin,cancel:impl Fn()->bool)->Result<Inspection>{
             else if m.name=="review.html"{HTML_BYTES}
             else if m.name.ends_with(".framehash"){usize::try_from(p.payload.maximum_trace_bytes)?}
             else{usize::try_from(p.payload.maximum_png_bytes)?};
-        let body=read(&m.name,maximum)?;
+        let body=read_exact(&m.name,m.bytes,maximum)?;
         if m.name=="intent.json"{ensure!(body==intent,"comparison intent changed during inspection");}
         ensure!(m.digest==hash(&body)&&m.bytes==body.len() as u64,"comparison member bytes changed");
         total=total.checked_add(m.bytes).context("comparison retained bytes overflow")?;
@@ -231,11 +246,15 @@ pub fn inspect_with_cancel(pin:&Pin,cancel:impl Fn()->bool)->Result<Inspection>{
     let body=evidence.context("comparison evidence absent")?;let e:Evidence=serde_json::from_slice(&body)?;
     ensure!(digest(&e.plan)?==digest(&p)?,"comparison evidence plan changed");
     validate(&e,&reference.context("reference trace absent")?,&candidate.context("candidate trace absent")?)?;
-    let html=read("review.html",HTML_BYTES)?;
-    ensure!(html==frames::review_html(&p,&e.pairs)?,"retained comparison HTML changed");
+    let html_member=receipt.members.iter().find(|m|m.name=="review.html").context("comparison HTML declaration absent")?;
+    let html=read_exact("review.html",html_member.bytes,HTML_BYTES)?;
+    ensure!(hash(&html)==html_member.digest && html==frames::review_html(&p,&e.pairs)?,"retained comparison HTML changed");
     let mut review_pngs=Vec::new();
     for r in &e.rasters{
-        check()?;let bytes=read(&r.name,usize::try_from(p.payload.maximum_png_bytes)?)?;
+        check()?;
+        let member=receipt.members.iter().find(|m|m.name==r.name).context("review PNG receipt member absent")?;
+        ensure!(member.digest==r.digest && member.bytes==r.bytes,"review PNG receipt/evidence capture differs");
+        let bytes=read_exact(&r.name,r.bytes,usize::try_from(p.payload.maximum_png_bytes)?)?;
         ensure!(digest(r)?==digest(&frames::png(&r.name,&r.role,r.ordinal,&bytes,&p)?)?,
             "retained review PNG pixels/geometry changed");
         review_pngs.push(pin.directory.join(&r.name));
@@ -247,7 +266,7 @@ pub fn inspect_with_cancel(pin:&Pin,cancel:impl Fn()->bool)->Result<Inspection>{
     let mut expected=names(&p);expected.push("comparison.json".into());
     runtime::require_member_names(&pin.directory,&expected,&check)?;
     check()?;super::super::validation::same(&pin.directory,&directory)?;
-    ensure!(read("comparison.json",16_384)?==raw,"comparison receipt changed during inspection");
+    ensure!(read_exact("comparison.json",raw.len() as u64,16_384)?==raw,"comparison receipt changed during inspection");
     let matches=e.pairs.iter().filter(|p|p.decoded_frame_hashes_equal).count() as u64;
     let result=Inspection{schema:"optiflow.media-preview-comparison-inspection.v1".into(),artifact:pin.clone(),
         preview:p.payload.request.preview.clone(),plan_digest:p.plan_digest,
