@@ -129,9 +129,12 @@ impl Plan{
     }
 }
 pub fn plan(request:&Request,cancel:impl Fn()->bool)->Result<Plan>{
-    request.validate()?;
-    let started=Instant::now();
+    plan_at(request,cancel,Instant::now())
+}
+fn plan_at(request:&Request,cancel:impl Fn()->bool,started:Instant)->Result<Plan>{
     let stop=||cancel()||started.elapsed().as_millis()>=u128::from(request.maximum_elapsed_milliseconds);
+    ensure!(!stop(),"comparison planning cancelled or deadline exhausted");
+    request.validate()?;
     ensure!(!stop(),"comparison planning cancelled or deadline exhausted");
     let old=retained::preview(&request.preview,&stop)?;
     ensure!(!stop(),"comparison planning deadline exhausted");
@@ -182,9 +185,11 @@ fn member(plan:&Plan,directory:&File,written:&mut u64,name:&str,bytes:&[u8])->Re
     runtime::write_member(directory,name,bytes)?;reserve(plan,*written)
 }
 pub fn run(request:&Request,cancel:impl Fn()->bool)->Result<Pin>{
-    request.validate()?;let started=Instant::now();
+    run_at(request,cancel,Instant::now())
+}
+fn run_at(request:&Request,cancel:impl Fn()->bool,started:Instant)->Result<Pin>{
     let stop=||cancel()||started.elapsed().as_millis()>=u128::from(request.maximum_elapsed_milliseconds);
-    let prepared=plan(request,&stop)?;prepared.retained()?;
+    let prepared=plan_at(request,&stop,started)?;prepared.retained()?;
     let p=&prepared.payload;let config=admission(request,&p.preview)?;
     crate::candidate_artifact::validate_private_root(&request.output_root)?;
     reserve(&prepared,0)?;
