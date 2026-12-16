@@ -9,7 +9,7 @@ optiflow media preview-run --request selected-preview.json --json
 optiflow media preview-status --pin selected-preview-pin.json --json
 ~~~
 
-SDK: mp4_delivery::preview::{PreviewRequest,plan,run,inspect}.
+SDK: mp4_delivery::preview::{PreviewRequest,plan,run,inspect,inspect_with_cancel}.
 preview-run returns a versioned Pin with a new private directory and independent
 receipt digest. Save that exact result as the status pin; do not reconstruct it
 from an untrusted receipt. A normal structured CLI result contains it under result.
@@ -92,6 +92,13 @@ and preview.json. Complete candidate container/native decode, actual arguments,
 build/probe/framehash captures and all digests are joined. A failure may leave
 a private partial attempt without a completion receipt; retain it for diagnosis.
 
+The CLI passes its cancellation signal through retained status checks. SDK callers
+may use inspect_with_cancel; inspect remains the compatible no-token wrapper.
+The existing private reader checks between 64KiB member reads, and candidate
+hashing/container/member checks use the same cancellation callback. Cancellation
+never returns a partial successful Inspection. Individual blocked filesystem
+calls and a single bounded schema/JSON parse cannot be preempted.
+
 Status checks the independently selected receipt pin, exact membership/content,
 retained plan/job/argument/probe/trace joins and current candidate container.
 It does not reopen the original source or rerun FFmpeg. Retained decode
@@ -116,6 +123,7 @@ hardware component/container/pipe coverage and longer-run resource behavior
 remain under#256/#135 and final Flow88. Neither artifact qualifies a backend or
 authorizes an expensive production run.
 
-Ten SDK/transport/CLI controls are authored, **NOT RUN**. Compiler, tests,
+SDK/transport/CLI controls, including the added guarded-reader and retained-status
+cancellation controls, are authored, **NOT RUN**. Compiler, tests,
 formatter/linter/schema engines, actual provider/media/hardware/native execution
 and hosted CI remain deferred. No release or supported-platform claim is made.

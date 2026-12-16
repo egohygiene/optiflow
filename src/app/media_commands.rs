@@ -38,8 +38,8 @@ pub(super) fn run(command: &MediaCommand, signals: &SignalState) -> Execution {
                 let value:serde_json::Value=serde_json::from_slice(&raw)?;
                 crate::contracts::validate(crate::contracts::Contract::MediaPreviewPin,&value)?;
                 let selected:crate::mp4_delivery::preview::Pin=serde_json::from_slice(&raw)?;
-                anyhow::ensure!(!signals.is_cancelled(),"preview inspection cancelled");
-                Ok(serde_json::to_value(crate::mp4_delivery::preview::inspect(&selected)?)?)
+                Ok(serde_json::to_value(crate::mp4_delivery::preview::inspect_with_cancel(
+                    &selected,||signals.is_cancelled())?)?)
             }
             MediaCommand::GeometryPlan { request } => {
                 let raw=crate::record_io::read(request,16_384,signals)?;

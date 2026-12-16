@@ -7,7 +7,7 @@ use crate::video_sandbox::{LinuxVideoSandbox,PinnedLauncher};
 use std::time::Instant;
 mod validation;
 pub mod comparison;
-pub use validation::{Evidence,Inspection,Pin,inspect};
+pub use validation::{Evidence,Inspection,Pin,inspect,inspect_with_cancel};
 #[cfg(test)]
 mod tests;
 

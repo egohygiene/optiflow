@@ -198,33 +198,40 @@ pub(super) fn publish(path:&Path,directory:&File,bytes:&[u8],e:&Evidence,
     let pin=Pin{directory:path.into(),receipt_digest:hash(&raw)};
     inspect(&pin)?;Ok(pin)
 }
+/// Compatibility wrapper for callers without a cancellation token.
 pub fn inspect(pin:&Pin)->Result<Inspection> {
-    normalized(&pin.directory)?;planning::valid_digest(&pin.receipt_digest)?;
+    inspect_with_cancel(pin,||false)
+}
+/// Recheck retained bytes with cooperative cancellation/deadline checks.
+pub fn inspect_with_cancel(pin:&Pin,cancel:impl Fn()->bool)->Result<Inspection> {
+    let guard=||{ensure!(!cancel(),"preview inspection cancelled");Ok::<(),anyhow::Error>(())};
+    guard()?;normalized(&pin.directory)?;planning::valid_digest(&pin.receipt_digest)?;
     let directory=crate::candidate_artifact::open_directory(&pin.directory)?;
-    crate::candidate_artifact::require_private_root(&directory)?;
-    let raw=crate::candidate_artifact::read_member(&directory,"preview.json",16_384)?;
+    crate::candidate_artifact::require_private_root(&directory)?;guard()?;
+    let read=|name:&str,maximum:usize|crate::candidate_artifact::read_member_guarded(&directory,name,maximum,&guard);
+    let raw=read("preview.json",16_384)?;
     ensure!(hash(&raw)==pin.receipt_digest,"preview receipt differs from selected pin");
     let receipt:Receipt=serde_json::from_slice(&raw)?;
     crate::contracts::validate(crate::contracts::Contract::MediaPreviewReceipt,&receipt)?;
     ensure!(receipt.schema==RECEIPT_SCHEMA && receipt.state=="complete_private_preview_requires_review"
         && !receipt.native_qualified && !receipt.replacement_authority && !receipt.upload_authority
         && receipt.evidence_bytes<=METADATA_BYTES as u64,"preview receipt scope differs");
-    let body=crate::candidate_artifact::read_member(&directory,"evidence.json",METADATA_BYTES)?;
+    let body=read("evidence.json",METADATA_BYTES)?;
     ensure!(body.len() as u64==receipt.evidence_bytes && hash(&body)==receipt.evidence_digest,"preview evidence changed");
     let e:Evidence=serde_json::from_slice(&body)?;
-    let intent=crate::candidate_artifact::read_member(&directory,"intent.json",METADATA_BYTES)?;
+    let intent=read("intent.json",METADATA_BYTES)?;
     ensure!(hash(&intent)==receipt.intent_digest && intent==serde_json::to_vec(&e.plan)?
         && e.plan.plan_digest==receipt.plan_digest,"preview intent changed");
-    let file=BoundedFileObservation::open_mp4(&pin.directory.join("candidate.mp4"),OUTPUT_BYTES,&||Ok(()))?;
+    let file=BoundedFileObservation::open_mp4(&pin.directory.join("candidate.mp4"),OUTPUT_BYTES,&guard)?;
     ensure!(file.digest()==&receipt.candidate_digest && file.snapshot().logical_bytes==receipt.candidate_bytes,
         "preview candidate bytes changed");
-    let observed=container::observe(&file,&||Ok(()))?;
+    let observed=container::observe(&file,&guard)?;
     ensure!(observed.summary==e.candidate,"preview retained container differs");
-    validate(&e,file.digest(),file.snapshot().logical_bytes)?;
+    guard()?;validate(&e,file.digest(),file.snapshot().logical_bytes)?;guard()?;
     ensure!(file.snapshot().link_count==1,"preview candidate must remain singly linked");
     let members=["intent.json","candidate.mp4","evidence.json","preview.json"].map(str::to_owned);
-    runtime::require_member_names(&pin.directory,&members,||Ok(()))?;
-    file.verify_current()?;same(&pin.directory,&directory)?;
+    runtime::require_member_names(&pin.directory,&members,&guard)?;
+    file.verify_current_guarded(&guard)?;same(&pin.directory,&directory)?;guard()?;
     let result=Inspection{schema:"optiflow.media-preview-inspection.v1".into(),artifact:pin.clone(),
         candidate:pin.directory.join("candidate.mp4"),plan_digest:e.plan.plan_digest.clone(),
         source_digest:e.plan.payload.source.content_digest.clone(),candidate_digest:receipt.candidate_digest,
@@ -232,5 +239,5 @@ pub fn inspect(pin:&Pin)->Result<Inspection> {
         current_original_observed:false,decoded_audio_tail_samples:e.decoded_audio_tail_samples,
         quality_review:e.quality_review,native_qualified:false,replacement_authority:false,upload_authority:false};
     crate::contracts::validate(crate::contracts::Contract::MediaPreviewInspection,&result)?;
-    Ok(result)
+    guard()?;Ok(result)
 }
