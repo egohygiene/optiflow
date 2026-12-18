@@ -119,6 +119,8 @@ source instead of the published baseline, separately run cargo build --locked
 1.89; a build failure remains a failure, not a reason to claim the new paths were
 tested. The benchmark records the actual binary's SHA-256 and version; helper
 checkout identity is not evidence that the subject binary came from that source.
+For the existing local development geometry/preview controls, run task media:verify:source;
+it builds the current checkout and runs the targeted Rust checks locally.
 
 Workspace selection, highest precedence first:
 

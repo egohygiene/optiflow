@@ -11,7 +11,7 @@ const clone = value => JSON.parse(JSON.stringify(value));
 function scan() {
   return {schema: "optiflow.command-result.v1", command: "scan", outcome: {exit_code: 0, class: "success"}, coverage: {status: "complete"},
     result: {schema_version: "optiflow.report.v6", run: {run_id: "r1"},
-      summary: {file_count: 5, total_bytes: 1234, unreadable_files: 0, unstable_observation_count: 0, hard_link_alias_path_count: 0, exact_duplicate_groups: 1, reclaimable_bytes: 200},
+      summary: {file_count: 5, total_bytes: 1234, unreadable_files: 0, unstable_observation_count: 0, hard_link_alias_path_count: 0, unique_object_count: 5, exact_duplicate_groups: 1, reclaimable_bytes: 200},
       duplicate_groups: [{evidence: {member_count: 2, observed_path_count: 2, identical_size_bytes: 200, complete_content_hash: "a".repeat(64)},
         members: expected.duplicate_paths.map(value => ({path: {encoding: "utf8", value}, alias_paths: []})), reclaimable_bytes: 200}]}};
 }

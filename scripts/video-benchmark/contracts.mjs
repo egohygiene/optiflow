@@ -13,7 +13,7 @@ export default function createBenchmarkContracts() {
     need(report.schema_version === "optiflow.report.v6", "unsupported report schema");
     need(typeof report.run?.run_id === "string" && report.run.run_id.length > 0, "missing run identity");
     need(s?.file_count === expected.file_count && s.total_bytes === expected.total_bytes, "input inventory differs");
-    need(s.unreadable_files === 0 && s.unstable_observation_count === 0 && s.hard_link_alias_path_count === 0, "unreadable, unstable, or aliased input");
+    need(s.unreadable_files === 0 && s.unstable_observation_count === 0 && s.hard_link_alias_path_count === 0 && s.unique_object_count === expected.file_count, "unreadable, unstable, or aliased input");
     need(s.exact_duplicate_groups === 1 && report.duplicate_groups?.length === 1, "expected exactly one duplicate group");
     const g = report.duplicate_groups[0], e = g.evidence;
     need(e?.member_count === 2 && e.observed_path_count === 2 && e.identical_size_bytes === expected.duplicate_bytes, "duplicate evidence differs");

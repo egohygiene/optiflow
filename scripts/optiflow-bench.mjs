@@ -239,6 +239,8 @@ function benchmark(root, o, manifest) {
   const expected = {file_count: 5, total_bytes: manifest.inputs.reduce((n, e) => n + e.bytes, 0),
     duplicate_bytes: manifest.inputs.find(e => e.path === manifest.duplicate_pair[0]).bytes,
     duplicate_paths: manifest.duplicate_pair.map(p => path.join(root, p))};
+  const manifestHashBefore = hashFile(path.join(root, "manifest.json"));
+  for (const e of manifest.inputs) check(before[e.path].bytes === e.bytes && before[e.path].sha256 === e.sha256, "input differs from prepared manifest: " + e.path);
   const measurements = [];
   try {
     for (const mode of o.probe ? ["no_probe", "probe"] : ["no_probe"]) {
@@ -258,6 +260,7 @@ function benchmark(root, o, manifest) {
       }
     }
     const after = Object.fromEntries(manifest.inputs.map(e => [e.path, fingerprint(ownedFile(root, e.path))]));
+    check(hashFile(path.join(root, "manifest.json")) === manifestHashBefore, "fixture manifest changed during benchmark");
     check(JSON.stringify(before) === JSON.stringify(after), "input bytes or metadata changed during benchmark");
     check(hashFile(binary.real_path) === binary.sha256, "subject executable changed");
     if (ffprobe) check(hashFile(ffprobe.real_path) === ffprobe.sha256, "probe provider changed");
