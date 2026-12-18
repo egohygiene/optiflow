@@ -1,0 +1,3 @@
+# Preserve raw synthetic frame/audio bytes on every checkout.
+/examples/benchmark-videos/seeds/*.y4m binary
+/examples/benchmark-videos/seeds/*.wav binary

@@ -2,6 +2,56 @@
 version: "3"
 
 tasks:
+  bench:self-test:
+    desc: Check deterministic video seeds and local benchmark result contracts; Node 18+
+    cmds:
+      - node --test tests/video_benchmark.test.mjs
+
+  bench:prepare:
+    desc: Generate and decode-check local MP4 fixtures only; default quick profile
+    env:
+      OPTIFLOW_BENCH_PROFILE: '{{.PROFILE | default "quick"}}'
+    cmds:
+      - node scripts/optiflow-bench.mjs prepare --profile "$OPTIFLOW_BENCH_PROFILE"
+
+  bench:quick:
+    desc: Generate tiny videos, scan twice, and verify read-only duplicate plans
+    requires:
+      vars: [OPTIFLOW_BIN]
+    env:
+      OPTIFLOW_BENCH_BINARY: '{{.OPTIFLOW_BIN}}'
+    cmds:
+      - node scripts/optiflow-bench.mjs quick --binary "$OPTIFLOW_BENCH_BINARY"
+
+  bench:probe:
+    desc: Run the quick pack both without and with optional ffprobe metadata
+    requires:
+      vars: [OPTIFLOW_BIN]
+    env:
+      OPTIFLOW_BENCH_BINARY: '{{.OPTIFLOW_BIN}}'
+    cmds:
+      - node scripts/optiflow-bench.mjs quick --binary "$OPTIFLOW_BENCH_BINARY" --probe
+
+  bench:run:
+    desc: Benchmark a prepared quick or standard pack with an explicitly selected binary
+    requires:
+      vars: [OPTIFLOW_BIN]
+    env:
+      OPTIFLOW_BENCH_BINARY: '{{.OPTIFLOW_BIN}}'
+      OPTIFLOW_BENCH_PROFILE: '{{.PROFILE | default "quick"}}'
+    cmds:
+      - node scripts/optiflow-bench.mjs run --binary "$OPTIFLOW_BENCH_BINARY" --profile "$OPTIFLOW_BENCH_PROFILE"
+
+  bench:standard:
+    desc: Generate 12-second 720p inputs and benchmark scan/plan paths with and without probing
+    requires:
+      vars: [OPTIFLOW_BIN]
+    env:
+      OPTIFLOW_BENCH_BINARY: '{{.OPTIFLOW_BIN}}'
+    cmds:
+      - node scripts/optiflow-bench.mjs prepare --profile standard
+      - node scripts/optiflow-bench.mjs run --profile standard --binary "$OPTIFLOW_BENCH_BINARY" --probe
+
   media:verify:source:
     desc: Build and run local synthetic geometry/preview controls; no native qualification or hosted CI
     cmds:
