@@ -1,0 +1,67 @@
+{
+  "schema": "optiflow.benchmark-seeds.v1",
+  "role": "generated_raw_video_and_audio_seeds_not_native_qualification",
+  "generator": "scripts/video-benchmark/seeds.mjs",
+  "generator_sha256": "f2469f448f1610ed85b9f96c75e8f9286c86be105a58c06e9b436cfe673df220",
+  "license": "MIT (repository license)",
+  "files": [
+    {
+      "file": "landscape-motion.y4m",
+      "bytes": 829862,
+      "format": "yuv4mpeg2",
+      "width": 128,
+      "height": 72,
+      "fps": 30,
+      "frames": 60,
+      "duration_seconds": 2,
+      "frame_bytes": 13824,
+      "sha256": "54a565d412685d99f7c1eaf097026a0b9dc5c11da43fdaa3a02f059a0e452de6"
+    },
+    {
+      "file": "portrait-wrapper.y4m",
+      "bytes": 829862,
+      "format": "yuv4mpeg2",
+      "width": 128,
+      "height": 72,
+      "fps": 30,
+      "frames": 60,
+      "duration_seconds": 2,
+      "frame_bytes": 13824,
+      "sha256": "49e0fedc1c48903d731d2d062c2c3769a7845495916a9cf32fccb586ff52f464"
+    },
+    {
+      "file": "portrait-native.y4m",
+      "bytes": 829862,
+      "format": "yuv4mpeg2",
+      "width": 72,
+      "height": 128,
+      "fps": 30,
+      "frames": 60,
+      "duration_seconds": 2,
+      "frame_bytes": 13824,
+      "sha256": "3599e134867693b3118208ea4f87307047ce68d2b57c862d4d3cb50c3f45601f"
+    },
+    {
+      "file": "letterbox.y4m",
+      "bytes": 829862,
+      "format": "yuv4mpeg2",
+      "width": 128,
+      "height": 72,
+      "fps": 30,
+      "frames": 60,
+      "duration_seconds": 2,
+      "frame_bytes": 13824,
+      "sha256": "e92f003b6bc83c48d4f15bba189ce4578acef20ffa9bdd88aa9c58b4ad7f4532"
+    },
+    {
+      "file": "tone.wav",
+      "bytes": 384044,
+      "format": "wav_pcm_s16le",
+      "channels": 2,
+      "sample_rate": 48000,
+      "samples": 96000,
+      "duration_seconds": 2,
+      "sha256": "6b96de691a783d448cd432bf77238d846c75642128a792e26b22a8c81af3374c"
+    }
+  ]
+}
