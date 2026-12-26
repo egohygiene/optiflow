@@ -105,7 +105,7 @@ fn audio_copy_target_size_and_unknown_request_options_are_not_implicitly_admitte
     assert!(r.validate().is_err());
     let raw=serde_json::to_vec(&request()).unwrap();
     assert!(PreviewRequest::from_json_slice(&raw).is_ok());
-    let mut value=serde_json::from_slice::<serde_json::Value>(&raw).unwrap();value["command"]="sh";
+    let mut value=serde_json::from_slice::<serde_json::Value>(&raw).unwrap();value["command"]="sh".into();
     assert!(PreviewRequest::from_json_slice(&serde_json::to_vec(&value).unwrap()).is_err());
 }
 #[test]

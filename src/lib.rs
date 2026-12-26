@@ -1,4 +1,5 @@
 //! Safe, read-only media inventory and exact-duplicate planning.
+#![recursion_limit = "256"]
 
 pub mod adapters;
 pub mod app;
