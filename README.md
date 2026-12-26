@@ -15,6 +15,14 @@ development source adds approved exact-duplicate quarantine on Linux and an
 [unvalidated macOS/APFS same-volume checkpoint](docs/work/111/HANDOFF.md).
 It cannot permanently delete, replace, or optimize source files.
 
+## Try Optiflow locally
+
+The [completion roadmap](docs/OPTIFLOW-COMPLETION.md) separates the published
+read-only product from the remaining media, Mac, transaction, and release work.
+The [video benchmark quickstart](examples/benchmark-videos/README.md) includes
+small raw video seeds, local MP4 generation, and fresh/reused-state scan and
+duplicate-plan checks. Use its pinned v0.1.1 build for a first Mac trial.
+
 ## Current source: explicit media review
 
 Development source includes [geometry preparation](docs/media-geometry.md),
