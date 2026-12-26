@@ -72,7 +72,7 @@ fn request_and_plan_are_closed_and_subject_specific() {
     let r=request();let p=resolve(&r).unwrap();
     assert!(Request::from_json_slice(&serde_json::to_vec(&r).unwrap()).is_ok());
     let mut changed=p.clone();changed.payload.crop.x+=2;assert!(changed.validate().is_err());
-    let mut raw=serde_json::to_value(&r).unwrap();raw["operation"]["filter"]="movie=/private";
+    let mut raw=serde_json::to_value(&r).unwrap();raw["operation"]["filter"]="movie=/private".into();
     assert!(Request::from_json_slice(&serde_json::to_vec(&raw).unwrap()).is_err());
     let mut changed=r;changed.source.width=1920;
     assert_ne!(resolve(&changed).unwrap().plan_digest,p.plan_digest);
