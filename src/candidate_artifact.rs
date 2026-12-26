@@ -669,6 +669,23 @@ pub(crate) fn read_member(directory: &File, name: &str, maximum: usize) -> Resul
     read_member_guarded(directory, name, maximum, &|| Ok(()))
 }
 
+/// Use a retained expected length as the read ceiling, within the owning format's cap.
+pub(crate) fn read_member_exact_guarded(
+    directory: &File,
+    name: &str,
+    expected: u64,
+    maximum: usize,
+    guard: &impl Fn() -> Result<()>,
+) -> Result<Vec<u8>> {
+    guard()?;
+    let length = usize::try_from(expected).context("candidate member length is not representable")?;
+    ensure!(length <= maximum, "declared candidate member length exceeds its format ceiling");
+    let bytes = read_member_guarded(directory, name, length, guard)?;
+    ensure!(bytes.len() == length, "candidate member differs from its declared length");
+    guard()?;
+    Ok(bytes)
+}
+
 /// Cancellation/deadline checks are cooperative; a blocked syscall cannot be preempted.
 #[cfg(unix)]
 pub(crate) fn read_member_guarded(
@@ -1399,6 +1416,34 @@ mod tests {
         assert_eq!(fs::read_dir(parent.path()).unwrap().count(), 1);
         assert_eq!(fs::read_dir(root.path()).unwrap().count(), 2);
         assert_eq!(fs::read_dir(root.path().join("nested")).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn exact_member_reads_refuse_growth_and_truncation_within_the_larger_format_cap() {
+        let root = private_root();
+        let directory = open_directory(root.path()).unwrap();
+        let path = root.path().join("exact.bin");
+        fs::write(&path, b"abcd").unwrap();
+        assert_eq!(read_member_exact_guarded(&directory, "exact.bin", 4, 4096, &|| Ok(())).unwrap(), b"abcd");
+        fs::write(&path, b"abcde").unwrap();
+        assert!(read_member_exact_guarded(&directory, "exact.bin", 4, 4096, &|| Ok(())).is_err());
+        assert_eq!(fs::read(&path).unwrap(), b"abcde");
+        fs::write(&path, b"abc").unwrap();
+        assert!(read_member_exact_guarded(&directory, "exact.bin", 4, 4096, &|| Ok(())).is_err());
+        assert_eq!(fs::read(&path).unwrap(), b"abc");
+    }
+
+    #[test]
+    fn exact_member_declarations_and_cancellation_refuse_before_missing_path_access() {
+        let root = private_root();
+        let directory = open_directory(root.path()).unwrap();
+        let error = read_member_exact_guarded(&directory, "missing.bin", 4097, 4096, &|| Ok(())).unwrap_err();
+        assert!(error.to_string().contains("format ceiling"));
+        let error = read_member_exact_guarded(&directory, "missing.bin", 1, 4096, &|| {
+            bail!("synthetic exact-read cancellation")
+        }).unwrap_err();
+        assert!(error.to_string().contains("synthetic exact-read cancellation"));
+        assert_eq!(fs::read_dir(root.path()).unwrap().count(), 0);
     }
 
 }

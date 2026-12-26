@@ -6,16 +6,22 @@ remain required after administrative consolidation. **0/6 are verified.**
 
 ## Current source and authorization
 
-PRs #268, #269 and #270 were merged in order. Main was read back at
-`9f3a689117b3d633367b5bcd309e6ab21dff3f31`, with the exact final draft
-source tree and ordered merge parents. This is source integration only.
+The preceding #268 -> #269 -> #270 source batch merged at
+`9f3a689117b3d633367b5bcd309e6ab21dff3f31`. The next batch #278 -> #279 -> #280
+is also merged in order; main was read back at
+`de18450a5fc2186b8fb18ed088449a29fd352f61`, preserving the final draft tree and
+ordered merge parents. These are source integrations, not executed acceptance.
 
-Draft #278 adds cancellable retained preview inspection and guarded reads in
-the existing private member owner. Draft #279 propagates the token/shared
-deadline through comparison's upstream preview checks, member reads,
-publication and final preview readback. They preserve existing schema,
-source/tool/receipt joins and qualification/authority flags. The ordinary
-`inspect` API remains a no-token wrapper.
+The current draft stack continues with #281 (shared plan/run deadlines from API
+entry), #282 (single-basename private member containment), and this exact-bound
+readback checkpoint. Retained reads use recorded lengths within their format
+caps; candidate observation also enforces the frozen request limit. Repeated
+PNG/HTML observations stay joined to their receipt declarations. No schema,
+provider recipe, native guard, source mutation or qualification flag changes.
+
+The existing `task media:verify:source` selection includes the newly authored
+clock, containment and exact-length controls. None has run. Normal `inspect`
+wrappers remain available; cancellable variants propagate the supplied token.
 
 Local builds, tests, schema checks and synthetic native #257 verification are
 explicitly authorized. Paid CI is excluded. Other releases, private-media
@@ -124,6 +130,11 @@ At minimum, observe these generated-fixture cases on the actual runner:
   An interruption after receipt sync may leave a complete private artifact
   despite an error return. Retain and investigate; do not automatically retry
   or adopt a partial directory.
+- Verify elapsed planning limits with missing inputs and exhausted clocks before
+  any file/provider access. Verify that traversal/nested/parent-symlink member
+  names cannot read/create outside entries, and that growth/truncation is refused
+  at the declared member length. Conflicting receipt/raster declarations must
+  refuse even if individual captures fit the larger geometry/format caps.
 
 ## Closing this carried scope
 

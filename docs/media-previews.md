@@ -76,8 +76,10 @@ and clocks are independently checked. Up to2048 extra decoded raw AAC tail
 samples are reported separately from the exact edited presentation window;
 unknown or shorter extents refuse.
 
-One shared operation deadline covers read-only admission, native calls and
-source/tool rechecks. Existing provider subtree-memory/tmpfs quotas, bounded
+Plan and run start their API operation clock before request validation.
+Standalone planning enforces the selected elapsed limit, and execution reuses
+the same start through read-only admission, native calls and source/tool
+rechecks. CLI document reading/parsing precedes this API operation clock. Existing provider subtree-memory/tmpfs quotas, bounded
 stdout/stderr/input/output/working-storage settings and capacity observations
 remain active. They are not universal host RSS or physical-space reservations.
 The input is fully hashed for provenance even though only the selected media
@@ -102,6 +104,14 @@ The existing private reader checks between 64KiB member reads, and candidate
 hashing/container/member checks use the same cancellation callback. Cancellation
 never returns a partial successful Inspection. Individual blocked filesystem
 calls and a single bounded schema/JSON parse cannot be preempted.
+
+Private member names must be single literal basenames. Absolute, parent,
+nested and control-character paths refuse before opening or creating a member;
+normal Unicode, dotfiles and literal metacharacters remain valid names.
+Retained metadata uses its declared exact length within the format cap. The
+candidate is admitted against the receipt length and the frozen request's byte
+limit before hashing/container parsing. Final status rechecks the receipt bytes.
+These observations do not lock the filesystem against concurrent changes.
 
 Status checks the independently selected receipt pin, exact membership/content,
 retained plan/job/argument/probe/trace joins and current candidate container.

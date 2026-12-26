@@ -69,8 +69,17 @@ new artifact. Run is the explicit native processing action. Save its exact resul
 Pin separately; status expects that pin, not the entire command envelope.
 Status does not reopen the original or perform a fresh native decode.
 
-Planning, execution, publication and retained inspection pass their existing
-cancellation/shared deadline through every upstream preview recheck. Retained
+Each retained member's declared byte count is its read ceiling, within the
+owning format/geometry limit. Repeated HTML and PNG reads are checked against
+the receipt as well as reconstructed HTML/raster evidence; a larger cap cannot
+hide growth or conflicting capture declarations. Members use a flat basename
+namespace. These checks do not claim an atomic filesystem snapshot.
+
+Plan/run clocks begin at API entry before request validation; execution shares
+that original start with planning and native work. CLI document parsing occurs
+before the API clock. Planning, execution, publication and retained inspection
+pass their existing cancellation/shared deadline through every upstream preview
+recheck. Retained
 metadata, traces and PNGs use the same guarded private reader. Checks are
 cooperative between bounded reads/hashes/parses; a blocked syscall or one
 bounded schema/JSON operation cannot be preempted. A cancellation does not
