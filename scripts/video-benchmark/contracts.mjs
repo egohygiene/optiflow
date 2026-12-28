@@ -8,31 +8,89 @@ export default function createBenchmarkContracts() {
     need(document.result && typeof document.result === "object", "missing domain result");
     return document.result;
   }
-  function assertScan(document, exitCode, expected) {
-    const report = envelope(document, exitCode, "scan"), s = report.summary;
-    need(report.schema_version === "optiflow.report.v6", "unsupported report schema");
-    need(typeof report.run?.run_id === "string" && report.run.run_id.length > 0, "missing run identity");
-    need(s?.file_count === expected.file_count && s.total_bytes === expected.total_bytes, "input inventory differs");
-    need(s.unreadable_files === 0 && s.unstable_observation_count === 0 && s.hard_link_alias_path_count === 0 && s.unique_object_count === expected.file_count, "unreadable, unstable, or aliased input");
-    need(s.exact_duplicate_groups === 1 && report.duplicate_groups?.length === 1, "expected exactly one duplicate group");
-    const g = report.duplicate_groups[0], e = g.evidence;
-    need(e?.member_count === 2 && e.observed_path_count === 2 && e.identical_size_bytes === expected.duplicate_bytes, "duplicate evidence differs");
-    need(typeof e.complete_content_hash === "string" && /^[a-f0-9]{64}$/i.test(e.complete_content_hash), "missing complete content hash");
-    need(g.members?.length === 2, "duplicate member count differs");
-    const actual = g.members.map(m => {
-      need(m.path?.encoding === "utf8" && typeof m.path.value === "string", "expected lossless UTF-8 test path");
-      need((m.alias_paths || []).length === 0, "duplicate uses a hard-link alias");
-      return m.path.value;
-    }).sort();
-    need(JSON.stringify(actual) === JSON.stringify([...expected.duplicate_paths].sort()), "wrong files reported as duplicates");
-    need(g.reclaimable_bytes === expected.duplicate_bytes && s.reclaimable_bytes === expected.duplicate_bytes, "logical duplicate byte count differs");
-    return {run_id: report.run.run_id, summary: s, duplicate_paths: actual};
+  function memberPath(path) {
+    need(path?.encoding === "utf8" && typeof path.value === "string", "expected a lossless UTF-8 test path");
+    return path.value;
   }
-  function assertPlan(document, exitCode, runId, expected) {
+  function samePair(paths, expected) {
+    need(paths.length === 2 && new Set(paths).size === 2 &&
+      expected.duplicate_paths.every(p => paths.includes(p)), "wrong duplicate pair");
+  }
+  function checkProbe(media, input) {
+    const streams = media?.streams;
+    need(Array.isArray(streams) && streams.length === 2, "probe did not collect both test streams");
+    const v = streams.find(s => s.codec_type === "video"), a = streams.find(s => s.codec_type === "audio");
+    need(v?.codec_name === "h264" && v.width === input.width && v.height === input.height, "unexpected probed video");
+    need(a?.codec_name === "aac" && a.channels === 2 && a.sample_rate === 48000, "unexpected probed audio");
+  }
+  function assertScan(document, exitCode, expected, probe) {
+    const report = envelope(document, exitCode, "scan"), s = report.summary, run = report.run;
+    need(report.schema_version === "optiflow.report.v6", "unsupported report schema");
+    need(typeof run?.run_id === "string" && run.run_id && typeof run.artifact_set_id === "string" &&
+      run.artifact_set_id, "missing run or artifact set identity");
+    need(run.options?.probe_media === probe, "selected probe mode differs");
+    need(s?.file_count === expected.file_count && s.total_bytes === expected.total_bytes &&
+      s.media_files === expected.file_count && s.unsupported_files === 0, "input inventory differs");
+    need(s.unreadable_files === 0 && s.unstable_observation_count === 0 &&
+      s.hard_link_alias_path_count === 0 && s.unique_object_count === expected.file_count,
+      "unreadable, unstable, or aliased input");
+    const pending = new Map(expected.inputs.map(i => [i.path, i]));
+    const observations = new Map();
+    need(Array.isArray(report.observations) && report.observations.length === expected.file_count,
+      "missing file observations");
+    for (const item of report.observations) {
+      const name = memberPath(item.path), input = pending.get(name);
+      need(input && item.size_bytes === input.bytes && item.run_id === run.run_id, "wrong observation subject");
+      need(item.media_kind === "video" && item.status === "analyzed" && item.evidence_validity === "current",
+        "test video lacks current analysis");
+      if (probe) checkProbe(item.media, input);
+      pending.delete(name);
+      observations.set(name, item);
+    }
+    need(pending.size === 0, "missing observation");
+    need(s.exact_duplicate_groups === 1 && s.exact_duplicate_files === 2 && report.duplicate_groups?.length === 1,
+      "expected exactly one duplicate pair");
+    const group = report.duplicate_groups[0], e = group.evidence;
+    need(e?.member_count === 2 && e.observed_path_count === 2 && e.identical_size_bytes === expected.duplicate_bytes,
+      "duplicate evidence differs");
+    need(e.algorithm === "blake3-256" && typeof e.complete_content_hash === "string" &&
+      /^[a-f0-9]{64}$/.test(e.complete_content_hash), "missing complete content hash");
+    need(group.members?.length === 2, "duplicate member count differs");
+    const actual = group.members.map(member => {
+      const name = memberPath(member.path), item = observations.get(name);
+      need(item && item.observation_id === member.observation_id && item.content_hash === e.complete_content_hash &&
+        item.hash_algorithm === e.algorithm && item.size_bytes === e.identical_size_bytes, "duplicate observation differs");
+      need((member.alias_paths || []).length === 0, "duplicate uses a hard-link alias");
+      return name;
+    }).sort();
+    samePair(actual, expected);
+    need(group.reclaimable_bytes === expected.duplicate_bytes && s.reclaimable_bytes === expected.duplicate_bytes,
+      "logical duplicate byte count differs");
+    return {run_id: run.run_id, artifact_set_id: run.artifact_set_id, summary: s, duplicate_paths: actual,
+      duplicate_hash: e.complete_content_hash};
+  }
+  function assertPlan(document, exitCode, scan, expected) {
     const plan = envelope(document, exitCode, "plan");
-    need(plan.schema_version === "optiflow.plan.v5" && plan.source_run_id === runId, "plan source identity differs");
-    need(plan.safety?.mutates_files === false && plan.safety?.requires_explicit_apply === true, "plan does not preserve explicit apply boundary");
-    need(plan.summary?.potential_reclaimable_bytes === expected.duplicate_bytes, "plan logical byte count differs");
+    need(plan.schema_version === "optiflow.plan.v5" && plan.source_run_id === scan.run_id &&
+      plan.source_artifact_set_id === scan.artifact_set_id, "plan source identity differs");
+    need(plan.safety?.mutates_files === false && plan.safety?.requires_explicit_apply === true,
+      "plan does not preserve explicit apply boundary");
+    need(plan.mode === "exact_duplicates_review" && plan.summary?.action_count === 1 &&
+      plan.summary.candidate_file_count === 1 && plan.summary.potential_reclaimable_bytes === expected.duplicate_bytes &&
+      plan.actions?.length === 1, "expected one review action for the duplicate");
+    const action = plan.actions[0];
+    need(action.classification === "exact" && action.proposed_operation === "review_and_select" &&
+      action.candidate_paths?.length === 1 && action.keep_alias_paths?.length === 0, "unexpected action or aliases");
+    samePair([memberPath(action.keep_path), memberPath(action.candidate_paths[0])], expected);
+    need(action.potential_reclaimable_bytes === expected.duplicate_bytes &&
+      action.evidence?.complete_content_hash === scan.duplicate_hash && action.evidence.algorithm === "blake3-256" &&
+      action.evidence.identical_size_bytes === expected.duplicate_bytes, "plan evidence differs from the scan");
+    need(action.preconditions?.length === 2, "missing plan preconditions");
+    samePair(action.preconditions.map(item => {
+      need(item.expected_size_bytes === expected.duplicate_bytes &&
+        item.expected_complete_content_hash === scan.duplicate_hash, "plan preconditions differ");
+      return memberPath(item.path);
+    }), expected);
     return {plan_id: plan.plan_id, summary: plan.summary, mutates_files: false};
   }
   function assertMediaInfo(info, expected) {

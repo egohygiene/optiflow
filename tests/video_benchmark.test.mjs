@@ -6,14 +6,43 @@ import createSeedCodec from "../scripts/video-benchmark/seeds.mjs";
 import createBenchmarkContracts from "../scripts/video-benchmark/contracts.mjs";
 
 const codec = createSeedCodec(), contracts = createBenchmarkContracts();
-const expected = {file_count: 5, total_bytes: 1234, duplicate_bytes: 200, duplicate_paths: ["/test/a.mp4", "/test/a-copy.mp4"]};
 const clone = value => JSON.parse(JSON.stringify(value));
-function scan() {
+const files = ["a.mp4", "a-copy.mp4", "one title.mp4", "作品.mp4", "z.mp4"];
+const expected = {
+  file_count: 5, total_bytes: 1234, duplicate_bytes: 200, duplicate_paths: ["/test/a.mp4", "/test/a-copy.mp4"],
+  inputs: files.map((name, i) => ({path: "/test/" + name, bytes: [200, 200, 300, 400, 134][i], width: 128, height: 72}))
+};
+const native = value => ({encoding: "utf8", value});
+const evidence = {member_count: 2, observed_path_count: 2, identical_size_bytes: 200,
+  algorithm: "blake3-256", complete_content_hash: "a".repeat(64)};
+function scan(probe = false) {
+  const observations = expected.inputs.map((input, i) => ({
+    run_id: "r1", observation_id: "obs-" + i, path: native(input.path), size_bytes: input.bytes,
+    status: "analyzed", media_kind: "video", evidence_validity: "current",
+    content_hash: i < 2 ? evidence.complete_content_hash : null, hash_algorithm: i < 2 ? evidence.algorithm : null,
+    media: probe ? {streams: [
+      {codec_type: "video", codec_name: "h264", width: input.width, height: input.height},
+      {codec_type: "audio", codec_name: "aac", sample_rate: 48000, channels: 2}
+    ]} : null
+  }));
   return {schema: "optiflow.command-result.v1", command: "scan", outcome: {exit_code: 0, class: "success"}, coverage: {status: "complete"},
-    result: {schema_version: "optiflow.report.v6", run: {run_id: "r1"},
-      summary: {file_count: 5, total_bytes: 1234, unreadable_files: 0, unstable_observation_count: 0, hard_link_alias_path_count: 0, unique_object_count: 5, exact_duplicate_groups: 1, reclaimable_bytes: 200},
-      duplicate_groups: [{evidence: {member_count: 2, observed_path_count: 2, identical_size_bytes: 200, complete_content_hash: "a".repeat(64)},
-        members: expected.duplicate_paths.map(value => ({path: {encoding: "utf8", value}, alias_paths: []})), reclaimable_bytes: 200}]}};
+    result: {schema_version: "optiflow.report.v6", run: {run_id: "r1", artifact_set_id: "set1", options: {probe_media: probe}},
+      observations, summary: {file_count: 5, media_files: 5, unsupported_files: 0, total_bytes: 1234, unreadable_files: 0,
+        unstable_observation_count: 0, hard_link_alias_path_count: 0, unique_object_count: 5, exact_duplicate_groups: 1,
+        exact_duplicate_files: 2, reclaimable_bytes: 200},
+      duplicate_groups: [{evidence: clone(evidence), members: expected.duplicate_paths.map((value, i) =>
+        ({path: native(value), observation_id: "obs-" + i, alias_paths: []})), reclaimable_bytes: 200}]}};
+}
+function plan() {
+  return {schema: "optiflow.command-result.v1", command: "plan", outcome: {exit_code: 0, class: "success"},
+    coverage: {status: "complete"}, result: {schema_version: "optiflow.plan.v5", mode: "exact_duplicates_review",
+      source_run_id: "r1", source_artifact_set_id: "set1", plan_id: "p1",
+      safety: {mutates_files: false, requires_explicit_apply: true},
+      summary: {action_count: 1, candidate_file_count: 1, potential_reclaimable_bytes: 200},
+      actions: [{classification: "exact", proposed_operation: "review_and_select", keep_alias_paths: [],
+        keep_path: native(expected.duplicate_paths[1]), candidate_paths: [native(expected.duplicate_paths[0])],
+        potential_reclaimable_bytes: 200, evidence: clone(evidence), preconditions: expected.duplicate_paths.map(name =>
+          ({path: native(name), expected_size_bytes: 200, expected_complete_content_hash: evidence.complete_content_hash}))}]}};
 }
 function media() {
   return {streams: [
@@ -61,28 +90,58 @@ test("WAV duration, stereo alignment, and byte rate are checked", () => {
   assert.throws(() => codec.inspectAudio(damaged));
 });
 test("known independent duplicates are accepted only with complete inventory", () => {
-  assert.equal(contracts.assertScan(scan(), 0, expected).run_id, "r1");
+  assert.equal(contracts.assertScan(scan(), 0, expected, false).run_id, "r1");
   const partial = scan(); partial.coverage.status = "partial";
-  assert.throws(() => contracts.assertScan(partial, 0, expected));
-  assert.throws(() => contracts.assertScan(scan(), 3, expected));
+  assert.throws(() => contracts.assertScan(partial, 0, expected, false));
+  assert.throws(() => contracts.assertScan(scan(), 3, expected, false));
   const changed = scan(); changed.result.summary.total_bytes++;
-  assert.throws(() => contracts.assertScan(changed, 0, expected));
+  assert.throws(() => contracts.assertScan(changed, 0, expected, false));
 });
 test("wrong duplicate paths, aliased objects, and unsupported report schemas fail", () => {
   const wrong = scan(); wrong.result.duplicate_groups[0].members[0].path.value = "/wrong.mp4";
-  assert.throws(() => contracts.assertScan(wrong, 0, expected));
+  assert.throws(() => contracts.assertScan(wrong, 0, expected, false));
   const alias = scan(); alias.result.summary.hard_link_alias_path_count = 1;
-  assert.throws(() => contracts.assertScan(alias, 0, expected));
+  assert.throws(() => contracts.assertScan(alias, 0, expected, false));
   const future = scan(); future.result.schema_version = "future";
-  assert.throws(() => contracts.assertScan(future, 0, expected));
+  assert.throws(() => contracts.assertScan(future, 0, expected, false));
 });
-test("review plans must retain the exact source run and explicit apply boundary", () => {
-  const p = {schema: "optiflow.command-result.v1", command: "plan", outcome: {exit_code: 0, class: "success"}, coverage: {status: "complete"},
-    result: {schema_version: "optiflow.plan.v5", source_run_id: "r1", plan_id: "p1", safety: {mutates_files: false, requires_explicit_apply: true}, summary: {potential_reclaimable_bytes: 200}}};
-  assert.equal(contracts.assertPlan(p, 0, "r1", expected).mutates_files, false);
-  const mutation = clone(p); mutation.result.safety.mutates_files = true;
-  assert.throws(() => contracts.assertPlan(mutation, 0, "r1", expected));
-  assert.throws(() => contracts.assertPlan(p, 0, "another-run", expected));
+test("totals alone cannot hide missing or mismatched file and stream evidence", () => {
+  const inspected = scan(true);
+  assert.equal(contracts.assertScan(inspected, 0, expected, true).artifact_set_id, "set1");
+  for (const mutate of [
+    r => { r.observations = []; },
+    r => { r.observations[3].path = r.observations[2].path; },
+    r => { r.observations[1].content_hash = "b".repeat(64); },
+    r => { r.observations[0].observation_id = "other"; },
+    r => { r.observations[4].size_bytes++; },
+    r => { r.observations[2].media = null; },
+    r => { r.observations[0].media.streams[1].sample_rate = 44100; },
+    r => { r.observations[2].media.streams[0].height++; },
+    r => { r.run.options.probe_media = false; }
+  ]) {
+    const bad = clone(inspected);
+    mutate(bad.result);
+    assert.throws(() => contracts.assertScan(bad, 0, expected, true));
+  }
+});
+test("review plans must bind both file preconditions and one action to the exact scan", () => {
+  const observed = contracts.assertScan(scan(), 0, expected, false);
+  assert.equal(contracts.assertPlan(plan(), 0, observed, expected).mutates_files, false);
+  for (const mutate of [
+    p => { p.safety.mutates_files = true; },
+    p => { p.source_run_id = "other"; },
+    p => { p.source_artifact_set_id = "other-set"; },
+    p => { p.actions = []; },
+    p => { p.actions[0].proposed_operation = "delete"; },
+    p => { p.actions[0].candidate_paths[0].value = "/other.mp4"; },
+    p => { p.actions[0].preconditions.pop(); },
+    p => { p.actions[0].preconditions[1].expected_complete_content_hash = "c".repeat(64); },
+    p => { p.actions[0].evidence.complete_content_hash = "d".repeat(64); }
+  ]) {
+    const bad = plan();
+    mutate(bad.result);
+    assert.throws(() => contracts.assertPlan(bad, 0, observed, expected));
+  }
 });
 test("generation requires decoded frame count, geometry, color, and audio evidence", () => {
   assert.equal(contracts.assertMediaInfo(media(), mediaExpected).frames, 60);

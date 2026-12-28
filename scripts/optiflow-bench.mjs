@@ -238,7 +238,9 @@ function benchmark(root, o, manifest) {
   const before = Object.fromEntries(manifest.inputs.map(e => [e.path, fingerprint(ownedFile(root, e.path))]));
   const expected = {file_count: 5, total_bytes: manifest.inputs.reduce((n, e) => n + e.bytes, 0),
     duplicate_bytes: manifest.inputs.find(e => e.path === manifest.duplicate_pair[0]).bytes,
-    duplicate_paths: manifest.duplicate_pair.map(p => path.join(root, p))};
+    duplicate_paths: manifest.duplicate_pair.map(p => path.join(root, p)),
+    inputs: manifest.inputs.map(e => ({path: path.join(root, e.path), bytes: e.bytes,
+      width: e.expected.width, height: e.expected.height}))};
   const manifestHashBefore = hashFile(path.join(root, "manifest.json"));
   for (const e of manifest.inputs) check(before[e.path].bytes === e.bytes && before[e.path].sha256 === e.sha256, "input differs from prepared manifest: " + e.path);
   const measurements = [];
@@ -250,10 +252,14 @@ function benchmark(root, o, manifest) {
         const args = ["--no-config", "--state-directory", state, "--json", "scan", "--no-follow-symlinks", "--exclude-hidden", "--stay-on-filesystem",
           mode === "probe" ? "--probe" : "--no-probe", path.join(root, "inputs")];
         const result = execute(binary, args, runDirectory, label, {env});
-        const observed = contracts.assertScan(JSON.parse(result.stdout), result.status, expected);
+        const observed = contracts.assertScan(JSON.parse(result.stdout), result.status, expected, mode === "probe");
+        check(!measurements.some(m => m.run_id === observed.run_id || m.artifact_set_id === observed.artifact_set_id),
+          "a previous scan result was replayed");
+        check(measurements.length === 0 || observed.duplicate_hash === measurements[0].duplicate_hash,
+          "duplicate content hash changed between passes");
         const planArgs = ["--no-config", "--state-directory", state, "--json", "plan", "exact-duplicates", "--run", observed.run_id];
         const planResult = execute(binary, planArgs, runDirectory, label + "-plan", {env});
-        const plan = contracts.assertPlan(JSON.parse(planResult.stdout), planResult.status, observed.run_id, expected);
+        const plan = contracts.assertPlan(JSON.parse(planResult.stdout), planResult.status, observed, expected);
         measurements.push({mode, pass, wall_ms: result.elapsed_ms,
           aggregate_input_mib_per_wall_second: expected.total_bytes / MiB / (result.elapsed_ms / 1000),
           ...observed, review_plan: plan});
