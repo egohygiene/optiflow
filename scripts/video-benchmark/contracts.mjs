@@ -1,5 +1,6 @@
 export default function createBenchmarkContracts() {
   function need(condition, message) { if (!condition) throw new Error(message); }
+  function hasId(value) { return typeof value === "string" && value.trim().length > 0; }
   function envelope(document, exitCode, command) {
     need(document?.schema === "optiflow.command-result.v1", "unsupported command-result schema");
     need(exitCode === 0 && document.outcome?.exit_code === exitCode && document.outcome?.class === "success", "command did not succeed completely");
@@ -26,8 +27,7 @@ export default function createBenchmarkContracts() {
   function assertScan(document, exitCode, expected, probe) {
     const report = envelope(document, exitCode, "scan"), s = report.summary, run = report.run;
     need(report.schema_version === "optiflow.report.v6", "unsupported report schema");
-    need(typeof run?.run_id === "string" && run.run_id && typeof run.artifact_set_id === "string" &&
-      run.artifact_set_id, "missing run or artifact set identity");
+    need(hasId(run?.run_id) && hasId(run.artifact_set_id), "missing run or artifact set identity");
     need(run.options?.probe_media === probe, "selected probe mode differs");
     need(s?.file_count === expected.file_count && s.total_bytes === expected.total_bytes &&
       s.media_files === expected.file_count && s.unsupported_files === 0, "input inventory differs");
@@ -35,7 +35,7 @@ export default function createBenchmarkContracts() {
       s.hard_link_alias_path_count === 0 && s.unique_object_count === expected.file_count,
       "unreadable, unstable, or aliased input");
     const pending = new Map(expected.inputs.map(i => [i.path, i]));
-    const observations = new Map();
+    const observations = new Map(), ids = new Set();
     need(Array.isArray(report.observations) && report.observations.length === expected.file_count,
       "missing file observations");
     for (const item of report.observations) {
@@ -43,6 +43,8 @@ export default function createBenchmarkContracts() {
       need(input && item.size_bytes === input.bytes && item.run_id === run.run_id, "wrong observation subject");
       need(item.media_kind === "video" && item.status === "analyzed" && item.evidence_validity === "current",
         "test video lacks current analysis");
+      need(hasId(item.observation_id) && !ids.has(item.observation_id), "missing or repeated observation identity");
+      ids.add(item.observation_id);
       if (probe) checkProbe(item.media, input);
       pending.delete(name);
       observations.set(name, item);
@@ -51,6 +53,7 @@ export default function createBenchmarkContracts() {
     need(s.exact_duplicate_groups === 1 && s.exact_duplicate_files === 2 && report.duplicate_groups?.length === 1,
       "expected exactly one duplicate pair");
     const group = report.duplicate_groups[0], e = group.evidence;
+    need(hasId(group.group_id), "missing duplicate group identity");
     need(e?.member_count === 2 && e.observed_path_count === 2 && e.identical_size_bytes === expected.duplicate_bytes,
       "duplicate evidence differs");
     need(e.algorithm === "blake3-256" && typeof e.complete_content_hash === "string" &&
@@ -79,11 +82,13 @@ export default function createBenchmarkContracts() {
       plan.summary.candidate_file_count === 1 && plan.summary.potential_reclaimable_bytes === expected.duplicate_bytes &&
       plan.actions?.length === 1, "expected one review action for the duplicate");
     const action = plan.actions[0];
+    need(hasId(plan.plan_id) && hasId(action.action_id), "missing plan or action identity");
     need(action.classification === "exact" && action.proposed_operation === "review_and_select" &&
       action.candidate_paths?.length === 1 && action.keep_alias_paths?.length === 0, "unexpected action or aliases");
     samePair([memberPath(action.keep_path), memberPath(action.candidate_paths[0])], expected);
     need(action.potential_reclaimable_bytes === expected.duplicate_bytes &&
       action.evidence?.complete_content_hash === scan.duplicate_hash && action.evidence.algorithm === "blake3-256" &&
+      action.evidence.member_count === 2 && action.evidence.observed_path_count === 2 &&
       action.evidence.identical_size_bytes === expected.duplicate_bytes, "plan evidence differs from the scan");
     need(action.preconditions?.length === 2, "missing plan preconditions");
     samePair(action.preconditions.map(item => {
