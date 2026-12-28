@@ -1,3 +1,4 @@
+import {seekFixture, validateMarkers} from "../scripts/video-benchmark/seek.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -151,4 +152,26 @@ test("generation requires decoded frame count, geometry, color, and audio eviden
   assert.throws(() => contracts.assertMediaInfo(noAudio, mediaExpected));
   const wrongColor = media(); wrongColor.streams[0].color_transfer = "unknown";
   assert.throws(() => contracts.assertMediaInfo(wrongColor, mediaExpected));
+});
+
+test("long source has an independently observed dark-to-bright and bright-to-dark boundary", () => {
+  const capture = [
+    "frame:0    pts:8999000 pts_time:299.967", "lavfi.signalstats.YAVG=16",
+    "frame:1    pts:9000000 pts_time:300", "lavfi.signalstats.YAVG=234.95",
+    "frame:2    pts:9299000 pts_time:309.967", "lavfi.signalstats.YAVG=235",
+    "frame:3    pts:9300000 pts_time:310", "lavfi.signalstats.YAVG=16"
+  ].join("\n");
+  const markers = validateMarkers(capture);
+  assert.equal(markers[2].frame - markers[1].frame + 1, 300);
+  assert.equal(markers[3].pts - markers[1].pts, 300000);
+  assert.throws(() => validateMarkers(capture.replace("8999000", "9000000")));
+  assert.throws(() => validateMarkers(capture.replace("234.95", "16")));
+  assert.throws(() => validateMarkers(capture.replace("YAVG=235", "YAVG=16")));
+  assert.throws(() => validateMarkers(capture.replace("YAVG=16", "YAVG=225")));
+  assert.throws(() => validateMarkers(capture.slice(0, capture.lastIndexOf("\n"))));
+  assert.throws(() => validateMarkers(capture + "\n" + capture));
+  const spec = seekFixture();
+  assert.equal(spec.expected.frames / 30, spec.expected.duration_seconds);
+  assert.equal(spec.target.first_audio_sample / 48000, markers[1].pts / 30000);
+  assert.equal(spec.target.audio_sample_count / 48000, spec.target.frame_count / 30);
 });

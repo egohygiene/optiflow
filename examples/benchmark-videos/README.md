@@ -92,6 +92,34 @@ or incomplete output. These limits do not reserve free disk or implement the
 native Optiflow resource guard. Logs, state, and retained reports use additional
 space. No duration or encoded size is promised beyond these checked limits.
 
+## Long seek source for a ten-second preview
+
+Run `task bench:seek` separately when you need a source longer than five
+minutes. This opt-in task creates one 312-second, 1280×720, 30 fps H.264/AAC
+MP4 with a centered 404×720 moving pattern. Generation is serial and the file
+is capped at 256 MiB. It can take several minutes. The default directory is
+`.cache/optiflow/benchmark-seek` or its XDG equivalent. Select a fresh directory
+for each run. The command leaves any previous fixtures alone.
+
+The centered marker is bright only in the target interval [300 s, 310 s).
+Setup counts 9,360 decoded frames and reads the marker from the encoded file
+at both transitions. The manifest includes the observed presentation timestamps
+and luma values. Inspecting frame numbers alone cannot detect a shifted marker.
+
+| Original frame | Marker | Position relative to the intended preview |
+| --- | --- | --- |
+| 8999 | Dark | Last frame before the cut |
+| 9000 | Bright | Preview frame 0 |
+| 9299 | Bright | Preview frame 299 |
+| 9300 | Dark | First excluded frame |
+
+Use the resulting `seek-portrait.mp4` with the [guarded preview workflow](../../docs/media-previews.md)
+on a supported worker, choosing 300000 ms start and 10000 ms duration. The
+expected window starts at audio sample 14,400,000 and spans 480,000 samples
+at 48 kHz. Fixture generation supplies a source file only. A worker still has
+to observe the actual MP4, select and enforce limits, create the preview and
+perform an independent comparison. This task never starts that process.
+
 ## Commands and settings
 
 ~~~sh
@@ -132,6 +160,7 @@ OPTIFLOW_BENCH_DIRECTORY="$PWD/.cache/optiflow/my-second-trial" \
   task bench:quick OPTIFLOW_BIN="$PWD/.cache/optiflow/stable/bin/optiflow"
 ~~~
 
+For the long seek case, run `node scripts/optiflow-bench.mjs seek --directory NEW_PATH`.
 Node --ffmpeg PATH and --ffprobe PATH override PATH lookup. Probe-enabled Optiflow
 scans discover the selected ffprobe through PATH, so its invocation filename must
 be ffprobe. No provider download or automatic version substitution occurs.
