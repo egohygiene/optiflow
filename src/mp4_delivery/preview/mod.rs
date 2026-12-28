@@ -95,6 +95,35 @@ fn count(time:container::Time,period:container::Time)->Result<u64> {
     ensure!(n%d==0,"preview boundary is not exactly aligned to source frames/samples");
     Ok(u64::try_from(n/d)?)
 }
+// The edit list states an intended playing duration. Check the independently
+// observed sample tables as well. AAC packets may precede zero for priming.
+fn require_audio_extent(
+    audio: &container::TrackSummary,
+    end: container::Time,
+    end_sample: u64,
+) -> Result<()> {
+    let zero = container::Time::new(0, 1)?;
+    ensure!(
+        audio.presentation_start.denominator > 0
+            && audio.presentation_end.denominator > 0
+            && audio.presentation_start <= zero
+            && audio.presentation_end >= end,
+        "AAC sample timeline does not cover the selected presentation"
+    );
+    // Same AAC-LC ceiling as the full decode validator. An edit cannot create
+    // samples beyond the packet budget, even if a duration table claims more.
+    let spare = (u64::from(audio.sample_count) * 1024)
+        .checked_sub(end_sample)
+        .context("AAC packet count cannot cover the selected sample boundary")?;
+    let priming = u128::from(audio.presentation_start.numerator.unsigned_abs())
+        * u128::from(audio.sample_rate);
+    ensure!(
+        priming <= u128::from(spare) * u128::from(audio.presentation_start.denominator),
+        "AAC priming leaves too few samples for the selected presentation"
+    );
+    Ok(())
+}
+
 pub(crate) fn window(selected:&WindowSelection,media:&container::Summary)->Result<Window> {
     ensure!((1..=30_000).contains(&selected.duration_milliseconds) && selected.start_milliseconds<=900_000,
         "bounded preview window required");
@@ -104,15 +133,23 @@ pub(crate) fn window(selected:&WindowSelection,media:&container::Summary)->Resul
     let start=container::Time::new(i128::from(selected.start_milliseconds),1000)?;
     let duration=container::Time::new(i128::from(selected.duration_milliseconds),1000)?;
     let end=start.add(duration)?;
-    ensure!(end<=media.video.edit_duration && end<=media.audio.edit_duration,
-        "preview window exceeds complete edited source");
+    ensure!(
+        media.video.edit_duration.denominator > 0
+            && media.audio.edit_duration.denominator > 0
+            && media.video.presentation_end.denominator > 0
+            && end <= media.video.edit_duration
+            && end <= media.audio.edit_duration
+            && end <= media.video.presentation_end,
+        "preview window exceeds the edited source or video sample timeline"
+    );
     let period=media.video.frame_period.context("CFR frame period required")?;
     let frames=count(duration,period)?;let first=count(start,period)?;
     ensure!((1..=1800).contains(&frames) && first.checked_add(frames).is_some_and(|v|v<=u64::from(media.video.sample_count)),
         "preview frame window exceeds bounded source extent");
     let sample=container::Time::new(1,u64::from(media.audio.sample_rate))?;
-    // Keep selected endpoints exactly representable in original movie/video clocks.
-    for scale in [media.movie_timescale,media.video.timescale] {
+    require_audio_extent(&media.audio, end, count(end, sample)?)?;
+    // Both boundaries must survive the original movie and both track clocks.
+    for scale in [media.movie_timescale, media.video.timescale, media.audio.timescale] {
         count(start,container::Time::new(1,u64::from(scale))?)?;
         count(duration,container::Time::new(1,u64::from(scale))?)?;
     }

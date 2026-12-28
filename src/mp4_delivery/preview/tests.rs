@@ -205,3 +205,59 @@ fn retained_candidate_growth_refuses_at_the_declared_bound_before_container_pars
     assert!(BoundedFileObservation::open_mp4(&path,maximum,&||Ok(())).is_err());
     assert_eq!(std::fs::read(&path).unwrap().len(),513);
 }
+
+#[test]
+fn source_edit_cannot_claim_missing_samples_in_the_five_minute_case() {
+    let selected = request().window;
+    let mut source = media();
+    // Exactly one sample short of the exclusive 310s boundary.
+    source.audio.presentation_end = time(14_879_999, 48_000);
+    assert!(window(&selected, &source).is_err());
+    source.audio.presentation_start = time(-1024, 48_000);
+    source.audio.presentation_end = time(310, 1);
+    assert!(window(&selected, &source).is_ok());
+    source.audio.sample_count = 14_531; // at most 14,879,744 samples
+    assert!(window(&selected, &source).is_err());
+
+    let mut source = media();
+    source.video.presentation_end = time(9_299, 30);
+    assert!(window(&selected, &source).is_err());
+    source.video.presentation_end = time(310, 1);
+    assert!(window(&selected, &source).is_ok());
+}
+
+#[test]
+fn missing_audio_origin_and_inexact_track_ticks_refuse_before_encoding() {
+    let mut source = media();
+    let selected = WindowSelection { start_milliseconds: 0, duration_milliseconds: 100 };
+    source.audio.presentation_start = time(1, 48_000);
+    assert!(window(&selected, &source).is_err());
+    source.audio.presentation_start = time(0, 1);
+    source.audio.timescale = 1001;
+    assert!(window(&selected, &source).is_err());
+    source.audio.timescale = 48_000;
+    assert_eq!(window(&selected, &source).unwrap().audio_sample_count, 4_800);
+}
+
+#[test]
+fn candidate_extent_is_checked_on_the_rebased_clock_with_aac_priming() {
+    let plan = prepared();
+    let mut candidate = media();
+    candidate.video.width = 576;
+    candidate.video.height = 1024;
+    candidate.video.sample_count = 300;
+    candidate.video.edit_duration = time(10, 1);
+    candidate.video.presentation_end = time(10, 1);
+    candidate.audio.edit_duration = time(10, 1);
+    candidate.audio.presentation_start = time(-1024, 48_000);
+    candidate.audio.presentation_end = time(10, 1);
+    candidate.audio.sample_count = 470;
+    validation::compare(&plan, &candidate).unwrap();
+    candidate.audio.presentation_end = time(479_999, 48_000);
+    assert!(validation::compare(&plan, &candidate).is_err());
+    candidate.audio.presentation_end = time(10, 1);
+    candidate.audio.sample_count = 469; // fits only if the priming packet is ignored
+    assert!(validation::compare(&plan, &candidate).is_err());
+    candidate.audio.sample_count = 468;
+    assert!(validation::compare(&plan, &candidate).is_err());
+}
