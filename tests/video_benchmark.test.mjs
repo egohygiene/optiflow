@@ -31,7 +31,7 @@ function scan(probe = false) {
       observations, summary: {file_count: 5, media_files: 5, unsupported_files: 0, total_bytes: 1234, unreadable_files: 0,
         unstable_observation_count: 0, hard_link_alias_path_count: 0, unique_object_count: 5, exact_duplicate_groups: 1,
         exact_duplicate_files: 2, reclaimable_bytes: 200},
-      duplicate_groups: [{evidence: clone(evidence), members: expected.duplicate_paths.map((value, i) =>
+      duplicate_groups: [{group_id: "g1", evidence: clone(evidence), members: expected.duplicate_paths.map((value, i) =>
         ({path: native(value), observation_id: "obs-" + i, alias_paths: []})), reclaimable_bytes: 200}]}};
 }
 function plan() {
@@ -40,7 +40,7 @@ function plan() {
       source_run_id: "r1", source_artifact_set_id: "set1", plan_id: "p1",
       safety: {mutates_files: false, requires_explicit_apply: true},
       summary: {action_count: 1, candidate_file_count: 1, potential_reclaimable_bytes: 200},
-      actions: [{classification: "exact", proposed_operation: "review_and_select", keep_alias_paths: [],
+      actions: [{action_id: "a1", classification: "exact", proposed_operation: "review_and_select", keep_alias_paths: [],
         keep_path: native(expected.duplicate_paths[1]), candidate_paths: [native(expected.duplicate_paths[0])],
         potential_reclaimable_bytes: 200, evidence: clone(evidence), preconditions: expected.duplicate_paths.map(name =>
           ({path: native(name), expected_size_bytes: 200, expected_complete_content_hash: evidence.complete_content_hash}))}]}};
@@ -114,6 +114,10 @@ test("totals alone cannot hide missing or mismatched file and stream evidence", 
     r => { r.observations[3].path = r.observations[2].path; },
     r => { r.observations[1].content_hash = "b".repeat(64); },
     r => { r.observations[0].observation_id = "other"; },
+    r => { delete r.observations[0].observation_id; delete r.duplicate_groups[0].members[0].observation_id; },
+    r => { r.observations[1].observation_id = r.duplicate_groups[0].members[1].observation_id = "obs-0"; },
+    r => { r.observations[4].observation_id = " "; },
+    r => { delete r.duplicate_groups[0].group_id; },
     r => { r.observations[4].size_bytes++; },
     r => { r.observations[2].media = null; },
     r => { r.observations[0].media.streams[1].sample_rate = 44100; },
@@ -132,6 +136,9 @@ test("review plans must bind both file preconditions and one action to the exact
     p => { p.safety.mutates_files = true; },
     p => { p.source_run_id = "other"; },
     p => { p.source_artifact_set_id = "other-set"; },
+    p => { delete p.plan_id; },
+    p => { p.actions[0].action_id = " "; },
+    p => { p.actions[0].evidence.member_count = 3; },
     p => { p.actions = []; },
     p => { p.actions[0].proposed_operation = "delete"; },
     p => { p.actions[0].candidate_paths[0].value = "/other.mp4"; },
