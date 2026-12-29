@@ -1,11 +1,14 @@
-// Optional local evidence capture. No native providers or private input.
+// Optional local evidence capture. --benchmark selects the synthetic quick pack.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
-import {checkHarness, selections} from "./video-benchmark/source-checks.mjs";
+import {createHash} from "node:crypto";
+import {builtBinary, checkHarness, selections, verifyQuick} from "./video-benchmark/source-checks.mjs";
 
+const benchmark = process.argv.length === 3 && process.argv[2] === "--benchmark";
+if (!benchmark && process.argv.length !== 2) throw Error("Only --benchmark is supported");
 const cwd = fs.realpathSync(fileURLToPath(new URL("../", import.meta.url)));
 const cache = process.env.XDG_CACHE_HOME || path.join(cwd, ".cache");
 if (!path.isAbsolute(cache)) throw Error("XDG_CACHE_HOME must be absolute");
@@ -45,6 +48,24 @@ function revision(tag) {
   }
   return sha;
 }
+function runBenchmark() {
+  const binary = builtBinary(run("binary", "cargo", "build", "--locked", "--bin", "optiflow",
+    "--message-format=json"));
+  const hash = file => createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+  const pin = hash(binary);
+  const pack = path.join(fs.realpathSync(dir), "synthetic pack");
+  const summary = JSON.parse(run("quick", process.execPath, "scripts/optiflow-bench.mjs",
+    "quick", "--directory", pack, "--binary", binary, "--probe"));
+  const reports = path.join(pack, "reports");
+  const entries = fs.readdirSync(reports);
+  if (entries.length !== 1 || !entries[0].startsWith("run-")) throw Error("Unexpected report inventory");
+  const file = path.join(reports, entries[0], "benchmark.json");
+  if (summary.report !== file || fs.realpathSync(file) !== file || fs.statSync(file).size > 1024 * 1024 ||
+      hash(binary) !== pin) throw Error("Benchmark path or executable changed");
+  const record = JSON.parse(fs.readFileSync(file, "utf8"));
+  report.benchmark = {file, binary_sha256:pin, report_sha256:hash(file),
+    measurements:verifyQuick(summary, record, pin, hash(path.join(pack, "manifest.json")))};
+}
 try {
   report.revision = revision("before");
   report.rustc = run("rustc", "rustc", "--version", "--verbose").trim();
@@ -57,6 +78,7 @@ try {
   }
   run("benchmark-tests", process.execPath, "--test",
       "tests/video_benchmark.test.mjs", "tests/media_source_checks.test.mjs");
+  if (benchmark) runBenchmark();
   if (report.revision !== revision("after")) throw Error("Source revision changed");
   report.source_checks_passed = true;
 } catch (error) {
