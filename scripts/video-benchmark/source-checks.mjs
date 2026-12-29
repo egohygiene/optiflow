@@ -1,13 +1,22 @@
 // Each Rust test process must run the named regression, even with cached builds.
 export const selections = [
   ["geometry", ["--lib", "media_geometry::tests"],
-    ["contain_preserves_aspect_and_records_every_padding_edge"]],
+    ["contain_preserves_aspect_and_records_every_padding_edge",
+     "reference_case_records_even_crop_and_exact_rounding_distortion",
+     "unsupported_sar_rotation_odd_dimensions_and_alignment_refuse",
+     "rounding_and_upscaling_require_independent_permissions"]],
   ["geometry-cli", ["--test", "media_geometry_cli"],
-    ["public_cli_matches_sdk_and_preserves_the_frozen_request_without_provider_or_state"]],
+    ["public_cli_matches_sdk_and_preserves_the_frozen_request_without_provider_or_state",
+     "public_geometry_matrix_covers_portrait_edges_and_letterboxing",
+     "public_geometry_matrix_refuses_unapproved_pixel_changes"]],
   ["members", ["--lib", "candidate_artifact::tests"],
     ["exact_member_reads_refuse_growth_and_truncation_within_the_larger_format_cap"]],
   ["preview", ["--lib", "mp4_delivery::preview"],
-    ["source_edit_cannot_claim_missing_samples_in_the_five_minute_case",
+    ["exact_window_binds_frames_audio_samples_and_original_offset",
+     "fractional_frame_overlong_outside_or_nonzero_origin_windows_refuse",
+     "preview_argv_is_fixed_seek_and_explicit_lossy_audio_not_an_optimization_recipe",
+     "incomplete_shifted_or_wrong_raster_traces_refuse",
+     "source_edit_cannot_claim_missing_samples_in_the_five_minute_case",
      "candidate_extent_is_checked_on_the_rebased_clock_with_aac_priming",
      "comparison_planning_and_execution_refuse_an_already_exhausted_shared_deadline"]]
 ];
