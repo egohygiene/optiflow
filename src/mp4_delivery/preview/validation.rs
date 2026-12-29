@@ -33,6 +33,7 @@ pub(super) fn compare(plan:&Plan,candidate:&container::Summary)->Result<()> {
         && a.sample_rate==source.audio.sample_rate && a.timescale==source.audio.timescale
         && a.edit_start==zero && a.edit_duration==p.window.duration,
         "preview AAC channels/rate/logical extent differs");
+    require_audio_extent(a, p.window.duration, p.window.audio_sample_count)?;
     Ok(())
 }
 fn validate(e:&Evidence,content:&EvidenceDigest,bytes:u64)->Result<()> {

@@ -57,6 +57,11 @@ millisecond boundaries representable in the source frame/sample/movie clocks.
 Out-of-range, nonaligned or nonzero edited-track origins refuse. The retained
 plan records original first frame/audio sample, frame/sample counts and exact
 rational duration. It performs no rounding of the selected temporal boundaries.
+Planning also checks the sample-table presentation endpoints and both track
+timescales. An edit list cannot supply missing frames or AAC samples. AAC
+priming may start before zero. The original packet budget must reach the
+absolute end of the selection and the candidate budget must reach its rebased
+end. Complete decoded sample and tail checks still run after encoding.
 
 The existing independent source observer binds actual dimensions; native probe
 then confirms stream/codec/color/SAR scope before encoding. Effective backend
