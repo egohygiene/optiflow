@@ -6,6 +6,7 @@ import os from "node:os";
 import {fileURLToPath} from "node:url";
 import {createHash} from "node:crypto";
 import {spawnSync} from "node:child_process";
+import {seekFixture, validateMarkers} from "./video-benchmark/seek.mjs";
 import createSeedCodec from "./video-benchmark/seeds.mjs";
 import createBenchmarkContracts from "./video-benchmark/contracts.mjs";
 
@@ -19,6 +20,7 @@ const usage = [
   "node scripts/optiflow-bench.mjs prepare [--profile quick|standard] [--directory PATH]",
   "node scripts/optiflow-bench.mjs run --binary PATH [--profile quick|standard] [--directory PATH] [--probe]",
   "node scripts/optiflow-bench.mjs quick --binary PATH [--directory PATH] [--probe]",
+  "node scripts/optiflow-bench.mjs seek [--directory NEW_PATH]",
   "Options: --ffmpeg PATH --ffprobe PATH (otherwise PATH lookup).",
   "Directory: --directory > OPTIFLOW_BENCH_DIRECTORY > absolute XDG_CACHE_HOME > repo/.cache.",
   "Only generated inputs are scanned; no apply, replacement, quarantine, or deletion."
@@ -27,7 +29,7 @@ const usage = [
 function check(condition, message) { if (!condition) throw new Error(message); }
 function parse(argv) {
   const command = argv.shift() || "help";
-  check(["help", "prepare", "run", "quick"].includes(command), "unknown command\n" + usage);
+  check(["help", "prepare", "run", "quick", "seek"].includes(command), "unknown command\n" + usage);
   const options = {command, profile: "quick", probe: false};
   const seen = new Set();
   for (let i = 0; i < argv.length; i++) {
@@ -41,6 +43,8 @@ function parse(argv) {
   }
   check(profileNames.includes(options.profile), "profile must be quick or standard");
   check(command !== "quick" || options.profile === "quick", "quick command requires quick profile");
+  if (command === "seek") check(!seen.has("--profile") && !seen.has("--binary") && !options.probe,
+    "seek generates its own long fixture and does not run Optiflow");
   return options;
 }
 function writeJson(file, document) {
@@ -70,7 +74,7 @@ function fingerprint(file) {
 function rootFor(o) {
   const selected = o.directory || process.env.OPTIFLOW_BENCH_DIRECTORY;
   if (selected) return path.resolve(repo, selected);
-  const suffix = o.profile === "quick" ? "benchmark" : "benchmark-standard";
+  const suffix = o.command === "seek" ? "benchmark-seek" : o.profile === "quick" ? "benchmark" : "benchmark-standard";
   const xdg = process.env.XDG_CACHE_HOME;
   if (xdg) {
     check(path.isAbsolute(xdg), "XDG_CACHE_HOME must be absolute");
@@ -159,6 +163,53 @@ function inspectMedia(ffmpeg, ffprobe, file, expected, logs, label) {
   execute(ffmpeg, ["-hide_banner", "-nostdin", "-v", "error", "-xerror", "-err_detect", "explode", "-threads", "1", "-i", file, "-map", "0:v:0", ...(expected.audio ? ["-map", "0:a:0"] : []), "-f", "null", "-"], logs, label + "-decode");
   return observed;
 }
+function encodeArgs(sourceArgs, filters, duration, perFileCap, file) {
+  return ["-hide_banner", "-nostdin", "-loglevel", "error", "-xerror", "-threads", "1", "-filter_threads", "1", ...sourceArgs,
+    "-map", "0:v:0", "-map", "1:a:0", "-vf", filters.join(","),
+    "-c:v", "libx264", "-preset", "fast", "-crf", "20", "-bf", "0", "-g", "30", "-threads:v", "1",
+    "-c:a", "aac", "-profile:a", "aac_low", "-b:a", "128k", "-ar", "48000", "-ac", "2", "-threads:a", "1",
+    "-pix_fmt", "+yuv420p", "-fps_mode:v", "passthrough", "-enc_time_base:v", "1/30000",
+    "-color_range", "tv", "-colorspace", "bt709", "-color_trc", "bt709", "-color_primaries", "bt709",
+    "-avoid_negative_ts", "disabled", "-use_editlist", "1", "-movflags", "+faststart",
+    "-video_track_timescale", "30000", "-movie_timescale", "1000", "-fs", String(perFileCap), "-t", duration.toFixed(3), "-n", file];
+}
+
+function prepareSeek(root, o) {
+  check(!fs.existsSync(root), "seek needs a fresh --directory to preserve earlier fixtures");
+  const env = cleanEnvironment();
+  const ffmpeg = tool(o.ffmpeg || "ffmpeg", env), ffprobe = tool(o.ffprobe || "ffprobe", env);
+  fs.mkdirSync(root, {mode: 0o700});
+  const logs = path.join(root, "generation-logs"), file = path.join(root, "seek-portrait.mp4");
+  fs.mkdirSync(logs, {mode: 0o700});
+  console.log("Preparing the synthetic 312-second source in " + root);
+  const spec = seekFixture();
+  const args = encodeArgs(spec.sources, spec.filters, spec.expected.duration_seconds, spec.maxBytes, file);
+  execute(ffmpeg, args, logs, "seek-encode", {timeout: 1200000});
+  const before = fingerprint(file);
+  check(before.bytes > 0 && before.bytes <= spec.maxBytes, "seek output exceeds size cap");
+  const probe = execute(ffprobe, ["-v", "error", "-count_frames", "-show_streams", "-show_format",
+    "-of", "json", file], logs, "seek-probe", {timeout: 600000});
+  const info = JSON.parse(probe.stdout);
+  const observed = contracts.assertMediaInfo(info, spec.expected);
+  const video = info.streams.find(s => s.codec_type === "video");
+  check(video.time_base === "1/30000" && Number(video.start_pts) === 0, "unexpected seek clock");
+  // Decode the entire fixture and sample the center of the marker around both boundaries.
+  const result = execute(ffmpeg, ["-hide_banner", "-nostdin", "-v", "error", "-xerror", "-err_detect",
+    "explode", "-threads", "1", "-i", file, "-map", "0:v:0", "-map", "0:a:0",
+    "-vf", spec.measure, "-fps_mode:v", "passthrough", "-f", "null", "-"], logs, "seek-decode",
+    {timeout: 600000});
+  const markers = validateMarkers(result.stdout);
+  check(JSON.stringify(fingerprint(file)) === JSON.stringify(before), "seek input changed during verification");
+  check(hashFile(ffmpeg.real_path) === ffmpeg.sha256 && hashFile(ffprobe.real_path) === ffprobe.sha256,
+    "generation provider changed");
+  const manifest = {schema: "optiflow.seek-fixture.v1", source: {file: path.basename(file), ...before},
+    expected: spec.expected, observed, markers, target: spec.target, providers: {ffmpeg, ffprobe},
+    native_qualification: false, preview_executed: false};
+  writeJson(path.join(root, "manifest.json"), manifest);
+  console.log(JSON.stringify({source: file, manifest: path.join(root, "manifest.json"), markers,
+    target: spec.target, preview_executed: false}, null, 2));
+}
+
 function prepare(root, o) {
   const seeds = seedManifest();
   if (fs.existsSync(root)) return loadWorkspace(root, o, seeds);
@@ -180,14 +231,7 @@ function prepare(root, o) {
     const sourceArgs = standard ? ["-f", "lavfi", "-i", "testsrc2=size=" + width + "x" + height + ":rate=30:duration=" + duration,
       "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=" + duration] :
       ["-i", path.join(seedDirectory, spec.name + ".y4m"), "-i", path.join(seedDirectory, "tone.wav")];
-    const args = ["-hide_banner", "-nostdin", "-loglevel", "error", "-xerror", "-threads", "1", "-filter_threads", "1", ...sourceArgs,
-      "-map", "0:v:0", "-map", "1:a:0", "-vf", filters.join(","),
-      "-c:v", "libx264", "-preset", "fast", "-crf", "20", "-bf", "0", "-g", "30", "-threads:v", "1",
-      "-c:a", "aac", "-profile:a", "aac_low", "-b:a", "128k", "-ar", "48000", "-ac", "2", "-threads:a", "1",
-      "-pix_fmt", "+yuv420p", "-fps_mode:v", "passthrough", "-enc_time_base:v", "1/30000",
-      "-color_range", "tv", "-colorspace", "bt709", "-color_trc", "bt709", "-color_primaries", "bt709",
-      "-avoid_negative_ts", "disabled", "-use_editlist", "1", "-movflags", "+faststart",
-      "-video_track_timescale", "30000", "-movie_timescale", "1000", "-fs", String(perFileCap), "-t", duration.toFixed(3), "-n", file];
+    const args = encodeArgs(sourceArgs, filters, duration, perFileCap, file);
     execute(ffmpeg, args, logs, spec.name + "-encode");
     check(fs.statSync(file).size <= perFileCap, "generated output exceeds size cap");
     const expected = {width, height, frames, duration_seconds: duration, audio: true};
@@ -292,6 +336,7 @@ function main() {
   // Normalize parent aliases such as macOS /var -> /private/var; retain a symlink check on the chosen root itself.
   fs.mkdirSync(path.dirname(root), {recursive: true, mode: 0o700});
   const actualRoot = path.join(fs.realpathSync(path.dirname(root)), path.basename(root));
+  if (options.command === "seek") return prepareSeek(actualRoot, options);
   const manifest = options.command === "run" ? loadWorkspace(actualRoot, options, seedManifest()) : prepare(actualRoot, options);
   if (options.command === "prepare") console.log(JSON.stringify({directory: actualRoot, manifest: path.join(actualRoot, "manifest.json"), inputs: manifest.inputs.map(e => e.path), native_qualification: false}, null, 2));
   else benchmark(actualRoot, options, manifest);

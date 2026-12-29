@@ -7,6 +7,11 @@ tasks:
     cmds:
       - node --test tests/video_benchmark.test.mjs
 
+  bench:seek:
+    desc: Create a 312-second synthetic MP4 and verify the 05:00 preview boundaries locally
+    cmds:
+      - node scripts/optiflow-bench.mjs seek
+
   bench:prepare:
     desc: Generate and decode-check local MP4 fixtures only; default quick profile
     env:
