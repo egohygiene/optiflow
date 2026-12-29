@@ -174,6 +174,17 @@ directory after a failed preparation; the helper does not overwrite or delete
 prior artifacts. Existing parent permissions are preserved. The cache is ignored
 by Git; do not commit local reports, which contain local paths.
 
+## Reusing a prepared pack
+
+Both profiles check the original five input names, two negative controls,
+profile dimensions, duplicate pair, byte totals and file hashes on reuse and
+after benchmarking. Keep the manifest and members as ordinary files with a
+single link. Keep the workspace, input, negative and report directories free
+of symlinks. If a pack fails validation, select a fresh directory and preserve
+the old one for inspection. Run `task bench:self-test` to exercise the checks
+without transcoding. Use a private workspace that no other process modifies.
+A matching local manifest alone cannot authenticate the origin of a pack.
+
 ## Reading the result
 
 Each invocation writes a new reports/run-*/benchmark.json and command stdout,
