@@ -14,7 +14,8 @@ export default function createBenchmarkContracts() {
     return path.value;
   }
   function samePair(paths, expected) {
-    need(paths.length === 2 && new Set(paths).size === 2 &&
+    need(Array.isArray(paths) && paths.length === 2 && new Set(paths).size === 2 &&
+      expected.duplicate_paths.length === 2 && new Set(expected.duplicate_paths).size === 2 &&
       expected.duplicate_paths.every(p => paths.includes(p)), "wrong duplicate pair");
   }
   function checkProbe(media, input) {
@@ -115,5 +116,49 @@ export default function createBenchmarkContracts() {
     }
     return {width: v.width, height: v.height, frames: Number(v.nb_read_frames), duration_seconds: Number(v.duration), audio: expected.audio};
   }
-  return {assertScan, assertPlan, assertMediaInfo};
+  // Resolve the contract from the seed definitions before trusting any stored paths or sizes.
+  function assertWorkspaceManifest(m, profile, specs) {
+    need(m?.schema === "optiflow.local-video-pack.v1" && m.complete === true &&
+      ["quick", "standard"].includes(profile) && m.profile === profile && m.native_qualification === false,
+    "incomplete or different benchmark workspace; choose a new --directory");
+    const standard = profile === "standard", seconds = standard ? 12 : 2, mib = 1024 * 1024;
+    const motion = "inputs/landscape-motion.mp4", copy = "inputs/landscape-copy.mp4";
+    const expected = new Map(specs.map(s => ["inputs/" + s.name + ".mp4", {
+      width: standard ? (s.name === "portrait-native" ? 720 : 1280) : s.width,
+      height: standard ? (s.name === "portrait-native" ? 1280 : 720) : s.height,
+      frames: seconds * 30, duration_seconds: seconds, audio: true
+    }]));
+    expected.set(copy, expected.get(motion));
+    const negatives = new Set(["negatives/video-only.mp4", "negatives/truncated.mp4"]);
+    function inventory(entries, names) {
+      need(Array.isArray(entries) && entries.length === names.size &&
+        new Set(entries.map(e => e?.path)).size === names.size && entries.every(e => names.has(e.path)),
+      "unexpected benchmark inventory");
+    }
+    inventory(m.inputs, expected);
+    inventory(m.negatives, negatives);
+    let bytes = 0;
+    for (const e of [...m.inputs, ...m.negatives]) {
+      need(Number.isSafeInteger(e.bytes) && e.bytes > 0 && e.bytes <= (standard ? 64 : 8) * mib &&
+        typeof e.sha256 === "string" && /^[0-9a-f]{64}$/.test(e.sha256), "invalid member identity");
+      bytes += e.bytes;
+    }
+    need(bytes === m.total_generated_bytes && bytes <= (standard ? 256 : 48) * mib,
+      "generated pack size differs");
+    const byPath = new Map(m.inputs.map(e => [e.path, e]));
+    samePair(m.duplicate_pair, {duplicate_paths: [motion, copy]});
+    need(byPath.get(copy).bytes === byPath.get(motion).bytes &&
+      byPath.get(copy).sha256 === byPath.get(motion).sha256 &&
+      new Set(m.inputs.map(e => e.sha256)).size === 4, "unexpected duplicate topology");
+    for (const e of m.inputs) {
+      const shape = expected.get(e.path);
+      need(e.duplicate_of === (e.path === copy ? motion : undefined) &&
+        Object.entries(shape).every(([k, v]) => e.expected?.[k] === v) &&
+        e.observed?.width === shape.width && e.observed.height === shape.height &&
+        e.observed.frames === shape.frames && e.observed.audio === true &&
+        Number.isFinite(e.observed.duration_seconds) && Math.abs(e.observed.duration_seconds - seconds) < 0.05,
+      "unexpected member profile");
+    }
+  }
+  return {assertScan, assertPlan, assertMediaInfo, assertWorkspaceManifest};
 }

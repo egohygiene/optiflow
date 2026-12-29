@@ -2,6 +2,10 @@ import {seekFixture, validateMarkers} from "../scripts/video-benchmark/seek.mjs"
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import {spawnSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
 import {createHash} from "node:crypto";
 import createSeedCodec from "../scripts/video-benchmark/seeds.mjs";
 import createBenchmarkContracts from "../scripts/video-benchmark/contracts.mjs";
@@ -181,4 +185,89 @@ test("long source has an independently observed dark-to-bright and bright-to-dar
   assert.equal(spec.expected.frames / 30, spec.expected.duration_seconds);
   assert.equal(spec.target.first_audio_sample / 48000, markers[1].pts / 30000);
   assert.equal(spec.target.audio_sample_count / 48000, spec.target.frame_count / 30);
+});
+
+function pack(profile = "quick") {
+  const standard = profile === "standard", duration_seconds = standard ? 12 : 2;
+  const inputs = codec.specs.map((spec, i) => {
+    const shape = {width: standard ? (i === 2 ? 720 : 1280) : spec.width,
+      height: standard ? (i === 2 ? 1280 : 720) : spec.height,
+      frames: duration_seconds * 30, duration_seconds, audio: true};
+    return {path: "inputs/" + spec.name + ".mp4", expected: shape, observed: {...shape},
+      bytes: 1000, sha256: String(i).repeat(64)};
+  });
+  inputs.push({...clone(inputs[0]), path: "inputs/landscape-copy.mp4", duplicate_of: inputs[0].path});
+  const negatives = ["video-only", "truncated"].map((name, i) => ({
+    path: "negatives/" + name + ".mp4", sha256: String(i + 4).repeat(64), bytes: 256}));
+  return {schema: "optiflow.local-video-pack.v1", complete: true, native_qualification: false, profile,
+    inputs, negatives, duplicate_pair: [inputs[0].path, inputs[4].path], total_generated_bytes: 5512};
+}
+
+test("replay binds the inventory to the requested profile and exact generated paths", () => {
+  for (const profile of ["quick", "standard"]) {
+    const m = pack(profile);
+    contracts.assertWorkspaceManifest(m, profile, codec.specs);
+    for (const corrupt of [
+      x => x.inputs[0].path = "elsewhere/landscape-motion.mp4",
+      x => x.inputs[1].path = x.inputs[2].path,
+      x => x.negatives[0].path = "../video-only.mp4",
+      x => x.negatives.pop(),
+      x => x.inputs[1].observed.frames--,
+      x => x.inputs[3].expected.width++,
+      x => x.total_generated_bytes--,
+      x => x.inputs[4].sha256 = "a".repeat(64),
+      x => x.inputs[3].sha256 = x.inputs[1].sha256,
+      x => x.inputs[4].duplicate_of = x.inputs[2].path,
+      x => x.duplicate_pair[0] = x.duplicate_pair[1],
+      x => x.duplicate_pair[0] = x.inputs[1].path,
+      x => x.native_qualification = true,
+      x => x.profile = profile === "quick" ? "standard" : "quick"
+    ]) {
+      const copy = clone(m);
+      corrupt(copy);
+      assert.throws(() => contracts.assertWorkspaceManifest(copy, profile, codec.specs));
+    }
+  }
+});
+
+test("a repeated expected duplicate cannot match a scan of two different members", () => {
+  const bad = {...expected, duplicate_paths: [expected.duplicate_paths[0], expected.duplicate_paths[0]]};
+  assert.throws(() => contracts.assertScan(scan(), 0, bad, false));
+});
+
+test("local replay refuses linked members and redirected report directories", {skip: process.platform === "win32"}, t => {
+  const repo = fileURLToPath(new URL("../", import.meta.url));
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), "optiflow pack "));
+  t.after(() => fs.rmSync(temp, {recursive: true, force: true}));
+  const dir = path.join(temp, "作品");
+  for (const name of ["inputs", "negatives"]) fs.mkdirSync(path.join(dir, name), {recursive: true});
+  const manifest = pack();
+  const digest = data => createHash("sha256").update(data).digest("hex");
+  manifest.seed_manifest_sha256 = digest(fs.readFileSync(path.join(repo, "examples/benchmark-videos/seeds/manifest.json")));
+  for (const entry of [...manifest.inputs, ...manifest.negatives]) {
+    const bytes = Buffer.alloc(entry.bytes, Number(entry.sha256[0]));
+    entry.sha256 = digest(bytes);
+    fs.writeFileSync(path.join(dir, entry.path), bytes);
+  }
+  const file = path.join(dir, "manifest.json");
+  fs.writeFileSync(file, JSON.stringify(manifest));
+  const run = (...args) => spawnSync(process.execPath,
+    ["scripts/optiflow-bench.mjs", ...args, "--directory", dir], {cwd: repo, encoding: "utf8", timeout: 15000});
+  const ok = run("prepare");
+  assert.equal(ok.status, 0, ok.stderr);
+  const other = path.join(temp, "redirect");
+  fs.mkdirSync(other);
+  fs.symlinkSync(other, path.join(dir, "reports"), "dir");
+  const report = run("run", "--binary", process.execPath);
+  assert.equal(report.status, 1);
+  assert.match(report.stderr, /ordinary benchmark directory/);
+  assert.deepEqual(fs.readdirSync(other), []);
+  const copy = path.join(dir, manifest.inputs[4].path);
+  fs.unlinkSync(copy);
+  fs.linkSync(path.join(dir, manifest.inputs[0].path), copy);
+  assert.match(run("prepare").stderr, /linked benchmark member/);
+  const moved = path.join(temp, "moved.json");
+  fs.renameSync(file, moved);
+  fs.symlinkSync(moved, file);
+  assert.match(run("prepare").stderr, /symlinked benchmark member/);
 });
