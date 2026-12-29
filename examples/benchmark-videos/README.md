@@ -19,8 +19,7 @@ locally. There are no npm dependencies or hosted CI jobs.
 ~~~sh
 brew install node ffmpeg go-task rust
 
-git clone --branch codex/optiflow-local-benchmark \
-  https://github.com/egohygiene/optiflow.git optiflow-bench
+git clone https://github.com/egohygiene/optiflow.git optiflow-bench
 cd optiflow-bench
 
 cargo install --locked \
@@ -32,11 +31,8 @@ task bench:self-test
 task bench:quick OPTIFLOW_BIN="$PWD/.cache/optiflow/stable/bin/optiflow"
 ~~~
 
-The branch in the clone command contains this draft's benchmark helpers. After
-merge, cloning main provides the same helpers. The explicitly pinned binary
-above is **v0.1.1**, the previously qualified read-only product; its build minimum
-is Rust 1.85. The new benchmark commands have not yet been run on Node/FFmpeg/Rust
-in this session because the execution environment is unavailable. Read the
+The explicitly pinned binary above is **v0.1.1**, the previously qualified
+read-only product. Its build minimum is Rust 1.85. Read the
 [completion roadmap](../../docs/OPTIFLOW-COMPLETION.md) for the unqualified
 development paths and the remaining release work.
 
@@ -160,11 +156,13 @@ For each enabled mode (no probe, optionally probe), the benchmark:
 1. Starts with a new SQLite state directory and scans only the five positive
    MP4s. It requires complete coverage and a matching zero process/envelope exit.
 2. Repeats using that same state and records the reported cache hits.
-3. Checks both results against the known file/byte inventory, one exact duplicate
-   group, the two expected lossless paths, independent object count, and logical
-   potential duplicate bytes.
-4. Creates a review-only plan for each scan, checks its source-run identity and
-   explicit apply boundary, and never invokes apply or quarantine.
+3. Checks all five paths, byte counts and current observations against the pack.
+   Probe mode additionally requires the actual H.264 geometry and stereo 48 kHz
+   AAC metadata for every file. Both passes must report the same content hash
+   for the two known independent duplicates, with fresh run and artifact IDs.
+4. Checks that each plan contains a single review action bound to that scan,
+   both expected paths and both complete hash and size preconditions. The
+   benchmark never invokes apply or quarantine.
 5. Rehashes inputs and verifies file size, modification time, device and inode
    observations before/after. Providers are fingerprinted as well.
 
@@ -188,8 +186,3 @@ The source generator is
 hash and structure. node --test tests/video_benchmark.test.mjs independently
 regenerates seeds and checks byte equality, truncation/delimiter rejection, audio
 alignment, and the benchmark's result-validation contracts.
-
-This session verified raw Y4M/WAV structure and hashes plus pure JavaScript
-contract controls. FFmpeg decode, actual Node command execution, the Rust build,
-and the benchmark itself remain unrun here. No #257 criterion, native platform,
-or release row becomes qualified by adding this pack.

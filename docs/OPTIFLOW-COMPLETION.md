@@ -23,17 +23,17 @@ does not replace the retained acceptance criteria, comments, evidence requiremen
 or cross-repository dependencies in that issue and its
 [immutable source intake](https://github.com/egohygiene/flow/blob/cdd01b9b4f3afc065c2f68ae8c13b552f6ac62a8/docs/work/88/source-intake-20261215/index.json).
 
-Snapshot: main de18450; hardening drafts #281–283 remain unmerged. Their Rust
-controls have not been compiled or run in this session. The six #257 completion
-criteria remain **0/6 verified**. The cloud execution environment is still
-unavailable; the new benchmark commands also await local FFmpeg/Node/Rust execution.
+The three hardening PRs #281–283, the local benchmark #284 and the dependency
+updates through #277 are merged at [22892ec](https://github.com/egohygiene/optiflow/commit/22892ecc1ee48adad0862b7774cf454f9620e01b).
+The six #257 completion criteria still require the evidence in the
+[verification guide](work/257/LOCAL-VERIFICATION-20261216.md).
 
 ## Execution order and exit criteria
 
 | Stage | Work | Finish when |
 | --- | --- | --- |
 | 0. First local trial | Use the pinned v0.1.1 binary with the [synthetic video pack](../examples/benchmark-videos/README.md). Run fresh-state/reused-state scans and duplicate review plans. | Inputs retain their hashes and metadata, all five files are accounted for, the one expected independent duplicate pair is proved, and complete JSON reports and timings are retained. This is a smoke benchmark, not release or optimizer qualification. |
-| 1. Establish a buildable development checkpoint | Review/merge #281 → #282 → #283 in order. Resolve actual compiler, lockfile, SQLite persistence/integer-boundary, native-fixture, and corpus-drift findings retained under #137/#136/#95. Review dependency PRs separately; do not assume their changes are compatible. | The exact checkpoint builds with the documented Rust minimum, targeted controls and contract checks pass locally, and failures have fixes with reproducible evidence. No paid hosted CI is needed. |
+| 1. Establish a buildable development checkpoint | Build the merged media and dependency changes together. Resolve actual compiler, lockfile, SQLite persistence/integer-boundary, native-fixture, and corpus-drift findings retained under #137/#136/#95. Check the updated dependencies against the same controls. | The exact checkpoint builds with the documented Rust minimum, targeted controls and contract checks pass locally, and failures have fixes with reproducible evidence. No paid hosted CI is needed. |
 | 2. Finish media candidates and previews | Complete #257 and the inherited #146/#256 media scope: geometry, bounded preview/comparison, source preservation, artifact joins, cancellation, resource limits, software profiles, and explicitly selected hardware paths. Retain independent validation rules for PNG, SVG, FFV1/Matroska, and lossy MP4. | All six #257 criteria have actual build/test/native evidence; each admitted profile has its own source/candidate integrity and quality evidence. Unsupported providers/formats/platforms refuse honestly. |
 | 3. Qualify Mac and filesystem recovery | Finish #111 and the relevant #93 qualification: cross-volume ACL/properties, same-volume/cross-volume finalization parity, synchronization/collision behavior, crash/persistence/reconnect, disposable APFS and a second filesystem. A Mac native media resource adapter is a separate prerequisite from the filesystem backend. | Native results bind platform, filesystem, provider, source checkpoint, and exact artifacts. Simulated failures and mounted images are labeled separately from real external-drive and physical-disconnect evidence. |
 | 4. Finish replacement and low-space processing | Finish #95 validated lossless-PNG replacement, then #121 recursively bounded processing: one candidate at a time, reservations/capacity, explicit discard authorization, exact original revalidation, commit/recovery/resume, and finalization. | The qualified transaction engine preserves the original until the authorized commit boundary; crashes and full-disk cases recover correctly. Logical potential and physically recovered space are measured separately. No duplicate or quality score grants disposal permission. |
@@ -43,8 +43,7 @@ unavailable; the new benchmark commands also await local FFmpeg/Node/Rust execut
 
 ### The next three concrete implementation pushes
 
-1. **Compile and reconcile the pending media checkpoint.** Review the three
-   hardening drafts, build the exact source, and fix actual failures without
+1. **Compile and reconcile the merged media checkpoint.** Build the exact source, and fix actual failures without
    widening provider permissions or weakening bounds.
 2. **Close #257 with measured native evidence.** Exercise crop, cover, contain,
    and stretch; first/middle/later windows (including a genuinely long source);
