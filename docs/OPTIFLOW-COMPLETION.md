@@ -28,6 +28,24 @@ updates through #277 are merged at [22892ec](https://github.com/egohygiene/optif
 The six #257 completion criteria still require the evidence in the
 [verification guide](work/257/LOCAL-VERIFICATION-20261216.md).
 
+## Capture a local build and test run
+
+From a clean clone on Linux or macOS with Node 18+ and the repository Rust
+toolchain, run `task media:verify:evidence` or `node scripts/verify-media-source.mjs`.
+The existing `task media:verify:source` remains available for development.
+The evidence command records Git revision and status before and after, host
+and toolchain, locked build, Rust test counts and benchmark self-tests.
+It requires named controls including the AAC priming and long-window cases
+from #289 and comparison cancellation. Missing, empty, ignored and truncated
+test results fail. Cargo can fetch missing locked dependencies.
+
+Each run gets a new private directory under `$XDG_CACHE_HOME/optiflow/source-checks`
+or the checkout's `.cache/optiflow/source-checks`. Keep logs private as they
+can contain local paths. Inspect `result.json` and the named stdout/stderr logs
+after failure. An interrupted run without a result is incomplete.
+Source checks establish no native #257 criterion. For the separate long input,
+`task bench:seek` generates the marked fixture added in #288.
+
 ## Execution order and exit criteria
 
 | Stage | Work | Finish when |
