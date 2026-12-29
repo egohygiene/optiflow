@@ -57,6 +57,11 @@ tasks:
       - node scripts/optiflow-bench.mjs prepare --profile standard
       - node scripts/optiflow-bench.mjs run --profile standard --binary "$OPTIFLOW_BENCH_BINARY" --probe
 
+  media:verify:evidence:
+    desc: Record a clean local build, required Rust regressions and benchmark tests
+    cmds:
+      - node scripts/verify-media-source.mjs
+
   media:verify:source:
     desc: Build and run local synthetic geometry/preview controls; no native qualification or hosted CI
     cmds:
