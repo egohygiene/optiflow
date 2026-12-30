@@ -29,7 +29,7 @@ svgtypes = "=0.16.2"
 time = { version = "=0.3.55", default-features = false, features = ["std", "formatting", "parsing"] }
 toml = "1.1"
 uuid = { version = "1.18", features = ["serde", "v7"] }
-walkdir = "2.5"
+walkdir = "3.0"
 which = "8.0"
 
 [target.'cfg(unix)'.dependencies]
