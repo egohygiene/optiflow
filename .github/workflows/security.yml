@@ -81,7 +81,7 @@ jobs:
 
       - name: Scan changed history for secrets
         # trufflesecurity/trufflehog action v3.100.1; scanner remains v3.97.4.
-        uses: trufflesecurity/trufflehog@1b6c76a75e7c73c7b84fab503cc15fe4d3b1a821
+        uses: trufflesecurity/trufflehog@3dc82c45120c916f3c5bbc5d56f4a75bbb70cb47
         with:
           version: "3.97.4"
           extra_args: "--results=verified,unknown"
