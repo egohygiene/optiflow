@@ -10,6 +10,16 @@ The setup command turns them into H.264/AAC MP4s using your local FFmpeg. MP4
 outputs and reports stay in a private local cache; encoded MP4s are not checked
 in. The larger profile uses local FFmpeg test sources instead of enlarging Git.
 
+## Build and measure together
+
+Run `task media:verify:benchmark` or `node scripts/verify-media-source.mjs --benchmark`
+from a clean checkout with Rust, Node, FFmpeg and ffprobe. The opt-in command
+runs the source checks, gets the executable from Cargo's build messages, then
+creates a fresh quick pack and checks all four scan/plan passes against the
+saved report. Look for `result.json` in the printed local run directory.
+A failure retains the logs. The results measure scan times only. They grant
+no optimization, deletion, preview or release approval.
+
 ## Mac quickstart
 
 You need Homebrew, Git, and working Xcode command-line tools. These commands fetch

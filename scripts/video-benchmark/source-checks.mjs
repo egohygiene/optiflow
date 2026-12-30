@@ -31,3 +31,40 @@ export function checkHarness(stdout, required) {
   }
   return names.length;
 }
+
+// Cargo emits one JSON object per line. An old target/debug binary is not evidence.
+export function builtBinary(stdout) {
+  const messages = stdout.trim().split(/\r?\n/).map(line => JSON.parse(line));
+  const bins = messages.filter(m => m.reason === "compiler-artifact" &&
+    m.target?.name === "optiflow" && m.target.kind?.includes("bin") && !m.profile?.test && m.executable);
+  if (bins.length !== 1 || messages.at(-1)?.reason !== "build-finished" ||
+      messages.at(-1).success !== true) throw Error("Missing unambiguous Optiflow build result");
+  return bins[0].executable;
+}
+
+export function verifyQuick(summary, report, binaryHash, manifestHash) {
+  const rows = report?.measurements;
+  if (report?.schema !== "optiflow.local-benchmark.v1" || report.fixture_profile !== "quick" ||
+      report.subject_binary?.sha256 !== binaryHash || report.fixture_manifest_sha256 !== manifestHash ||
+      !/^[0-9a-f]{64}$/.test(binaryHash) || !/^[0-9a-f]{64}$/.test(manifestHash) ||
+      report.expected?.file_count !== 5 || report.expected.duplicate_paths?.length !== 2 ||
+      new Set(report.expected.duplicate_paths).size !== 2 || report.inputs_unchanged !== true ||
+      summary.inputs_unchanged !== true || report.native_qualification !== false ||
+      report.physical_reclaimed_bytes !== null || !Array.isArray(rows) || rows.length !== 4 ||
+      JSON.stringify(summary.measurements) !== JSON.stringify(rows)) throw Error("Unbound quick benchmark");
+  const runs = new Set(), artifacts = new Set();
+  for (const [i, row] of rows.entries()) {
+    const plan = row.review_plan;
+    if (row.mode !== (i < 2 ? "no_probe" : "probe") ||
+        row.pass !== (i % 2 ? "reused_state" : "fresh_state") ||
+        !row.run_id || !row.artifact_set_id || runs.has(row.run_id) || artifacts.has(row.artifact_set_id) ||
+        !Number.isFinite(row.wall_ms) || row.wall_ms <= 0 ||
+        !row.duplicate_hash || row.duplicate_hash !== rows[0].duplicate_hash ||
+        !plan?.plan_id || plan.mutates_files !== false || plan.summary?.action_count !== 1) {
+      throw Error("Incomplete, repeated or unsafe benchmark pass");
+    }
+    runs.add(row.run_id);
+    artifacts.add(row.artifact_set_id);
+  }
+  return rows.map(({mode, pass, wall_ms, run_id}) => ({mode, pass, wall_ms, run_id}));
+}
