@@ -60,7 +60,7 @@ pub fn discover(
             break;
         }
         let absolute_input = absolute_path(input)?;
-        let link_metadata = match fs::symlink_metadata(&absolute_input) {
+        let link_metadata = match walkdir::symlink_metadata(&absolute_input) {
             Ok(metadata) => metadata,
             Err(error) => {
                 issues.push(DiscoveryIssue {
@@ -249,13 +249,13 @@ fn is_hidden(path: &Path, root: &Path) -> bool {
 }
 
 #[cfg(unix)]
-fn device_id(metadata: &fs::Metadata) -> Option<u64> {
-    use std::os::unix::fs::MetadataExt;
+fn device_id(metadata: &walkdir::Metadata) -> Option<u64> {
+    use walkdir::os::unix::MetadataExt;
     Some(metadata.dev())
 }
 
 #[cfg(not(unix))]
-fn device_id(_metadata: &fs::Metadata) -> Option<u64> {
+fn device_id(_metadata: &walkdir::Metadata) -> Option<u64> {
     None
 }
 
@@ -266,6 +266,26 @@ mod tests {
     use tempfile::tempdir;
 
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn traversal_and_file_identity_agree_on_device() {
+        use std::os::unix::fs::MetadataExt;
+
+        let root = tempdir().expect("temporary directory");
+        let entry = WalkDir::new(root.path())
+            .into_iter()
+            .next()
+            .expect("root entry")
+            .expect("read directory");
+        let expected = fs::symlink_metadata(root.path())
+            .expect("file metadata")
+            .dev();
+        let observed = entry.metadata().expect("entry metadata");
+        assert_eq!(device_id(&observed), Some(expected));
+        let input = walkdir::symlink_metadata(root.path()).expect("input metadata");
+        assert_eq!(device_id(&input), Some(expected));
+    }
 
     #[test]
     fn hidden_files_are_excluded_by_default() {
