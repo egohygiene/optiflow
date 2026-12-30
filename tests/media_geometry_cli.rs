@@ -90,3 +90,81 @@ fn public_cli_refuses_out_of_bounds_geometry_and_unknown_filters_without_artifac
     assert!(!root.path().join("unused-state").exists());
     assert_eq!(fs::read_dir(root.path()).unwrap().count(), 3);
 }
+
+#[test]
+fn public_geometry_matrix_covers_portrait_edges_and_letterboxing() {
+    let root = tempfile::tempdir().unwrap();
+    let selected = root.path().join("portrait 夢.json");
+    let mut request: Value =
+        serde_json::from_slice(include_bytes!("../examples/media/geometry-request.json")).unwrap();
+    let check = |request: &Value| {
+        let bytes = serde_json::to_vec(request).unwrap();
+        fs::write(&selected, &bytes).unwrap();
+        let output = execute(root.path(), &selected);
+        let response = envelope(&output);
+        assert!(output.status.success(), "{response}");
+        let typed = Request::from_json_slice(&bytes).unwrap();
+        let expected = media_geometry::resolve(&typed).unwrap();
+        expected.validate().unwrap();
+        assert_eq!(response["result"], serde_json::to_value(expected).unwrap());
+        assert_eq!(fs::read(&selected).unwrap(), bytes);
+        let result = response["result"]["payload"].clone();
+        for key in ["provider_invoked", "native_qualified", "source_mutation"] {
+            assert_eq!(result[key], false);
+        }
+        assert_eq!(result["canvas"], serde_json::json!({"width":576,"height":1024}));
+        result
+    };
+    for (offset, x) in [(-438, 0), (0, 438), (20, 458), (438, 876)] {
+        request["operation"]["offset_x"] = serde_json::json!(offset);
+        let result = check(&request);
+        assert_eq!(result["crop"], serde_json::json!({"x":x,"y":0,"width":404,"height":720}));
+    }
+    request["operation"]["offset_x"] = serde_json::json!(0);
+    request["operation"]["rounding"] = serde_json::json!("exact_aspect");
+    request["allow_aspect_distortion"] = serde_json::json!(false);
+    let exact = check(&request);
+    assert_eq!(exact["crop"], serde_json::json!({"x":442,"y":8,"width":396,"height":704}));
+
+    request["allow_upscale"] = serde_json::json!(false);
+    request["operation"] = serde_json::json!({
+        "kind":"contain","canvas":{"width":576,"height":1024},"anchor":"center",
+        "offset_x":0,"offset_y":0,"background":{"red":0,"green":0,"blue":0}
+    });
+    let contained = check(&request);
+    assert_eq!(contained["scaled"], serde_json::json!({"width":576,"height":324}));
+    assert_eq!(contained["padding"], serde_json::json!([0,350,0,350]));
+    assert_eq!(contained["upscaling"], false);
+    assert!(!root.path().join("unused-state").exists());
+    assert_eq!(fs::read_dir(root.path()).unwrap().count(), 2);
+}
+
+#[test]
+fn public_geometry_matrix_refuses_unapproved_pixel_changes() {
+    let root = tempfile::tempdir().unwrap();
+    let selected = root.path().join("refuse.json");
+    let base: Value =
+        serde_json::from_slice(include_bytes!("../examples/media/geometry-request.json")).unwrap();
+    for (pointer, changed) in [
+        ("/source/width", serde_json::json!(1279)),
+        ("/source/rotation_degrees", serde_json::json!(90)),
+        ("/source/sample_aspect_ratio/numerator", serde_json::json!(2)),
+        ("/operation/offset_x", serde_json::json!(1)),
+        ("/operation/offset_x", serde_json::json!(440)),
+        ("/operation/offset_x", serde_json::json!(-440)),
+        ("/allow_upscale", serde_json::json!(false)),
+        ("/allow_aspect_distortion", serde_json::json!(false)),
+    ] {
+        let mut request = base.clone();
+        *request.pointer_mut(pointer).unwrap() = changed;
+        let bytes = serde_json::to_vec(&request).unwrap();
+        fs::write(&selected, &bytes).unwrap();
+        assert!(Request::from_json_slice(&bytes).is_err(), "{pointer}");
+        let output = execute(root.path(), &selected);
+        assert!(!output.status.success(), "{pointer}");
+        assert!(envelope(&output)["result"].is_null());
+        assert_eq!(fs::read(&selected).unwrap(), bytes);
+    }
+    assert!(!root.path().join("unused-state").exists());
+    assert_eq!(fs::read_dir(root.path()).unwrap().count(), 2);
+}
